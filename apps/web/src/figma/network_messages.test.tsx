@@ -25,8 +25,7 @@ vi.mock("./NetworkColdStart", () => ({
 }));
 vi.mock("./FeedCards", () => ({ PeopleCarousel: () => null, JobsForYou: () => null, PostSkeleton: () => null }));
 import { ErrorState, LoadingState } from "./NetworkStates";
-import { Messenger } from "./rap_social";
-import { Network } from "./rap_jobs";
+import { Messenger } from "./inbox/Messages";
 import { CoProfile } from "./rap_pages";
 
 beforeEach(() => {
@@ -62,7 +61,7 @@ it("messenger shows a retryable error when conversations fail to load", () => {
 it("messenger shows a loading state for a thread before its messages arrive", () => {
   get.mockReturnValue(new Promise(() => {}));
   query.mockReturnValue({
-    data: [{ id: "c1", other_participant: { full_name: "Ada Lovelace" }, unread_count: 0 }],
+    data: [{ id: "c1", other_participant: { id: "u9", full_name: "Ada Lovelace" }, unread_count: 0 }],
     loading: false,
     error: null,
     reload: vi.fn(),
@@ -70,32 +69,7 @@ it("messenger shows a loading state for a thread before its messages arrive", ()
   render(<Messenger />);
   expect(screen.getByText("Loading messages…")).toBeInTheDocument();
   expect(screen.queryByText(/say hello/)).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Conversation details" })).toHaveAttribute("aria-expanded", "false");
-});
-
-it("invitation actions name the sender and ignore double clicks", async () => {
-  let resolve: () => void = () => {};
-  patch.mockReturnValue(new Promise<void>((r) => (resolve = r)));
-  query.mockImplementation((path: string | null) =>
-    path === "/connections"
-      ? {
-          data: [{ id: "i1", status: "PENDING", receiver_id: "me", sender: { id: "s", full_name: "Grace Hopper" } }],
-          loading: false,
-          error: null,
-          reload: vi.fn(),
-        }
-      : { data: [], loading: false, error: null, reload: vi.fn() },
-  );
-  render(<Network view="invitations" />);
-  const accept = screen.getByRole("button", { name: "Accept invitation from Grace Hopper" });
-  fireEvent.click(accept);
-  fireEvent.click(accept);
-  expect(patch).toHaveBeenCalledTimes(1);
-  expect(accept).toBeDisabled();
-  resolve();
-  await waitFor(() => expect(accept).not.toBeDisabled());
-  // One navigation per page (D-30): the section rail marks the current screen, not an in-page panel.
-  expect(screen.queryByText("Manage my network")).toBeNull();
+  expect(screen.getByRole("button", { name: "Schedule a meeting with Ada Lovelace" })).toBeInTheDocument();
 });
 
 it("company page shows an error, not a blank create form, when loading fails", async () => {

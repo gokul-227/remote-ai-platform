@@ -1,5 +1,6 @@
 /* v4 layer for the staff console (docs/design-v4/DESIGN_SYSTEM.md): the same tokens as the
-   member app, flat surfaces, one brand accent, no illustrations or gradients. Imported last. */
+   member app and one brand accent for navigation. energy.css, imported after it, adds the colour
+   layer (page heads, summary tiles, pictures). */
 :root {
   --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   --brand-tint: var(--rap-primary-soft);
@@ -18,13 +19,8 @@ body {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Illustrations are decoration: hidden everywhere. */
-.hero-art,
-.empty-art,
-.signin-art,
-.art-float,
-.art-float-slow,
-.art-float-fast {
+/* The old dashboard banner picture stays retired. */
+.hero-art {
   display: none !important;
 }
 

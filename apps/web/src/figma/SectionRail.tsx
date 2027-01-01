@@ -8,7 +8,8 @@ import { Ic } from "./rap_kit";
  * section-specific cards so a page with little of its own content still reads as a full page.
  * Every card hides itself when it has nothing real to show.
  */
-const JOBS = ["recs", "saved", "applications", "dash", "codash", "cojobs", "candidates", "ride", "postjob"];
+// Hiring screens are left out: someone reviewing applicants needs the width, not jobs to apply for.
+const JOBS = ["recs", "saved", "applications", "dash"];
 const WORK = [
   "freelancework",
   "taskmarket",
@@ -19,19 +20,7 @@ const WORK = [
   "reviews",
   "copayments",
 ];
-const PEOPLE = [
-  "network",
-  "suggestions",
-  "invitations",
-  "companies",
-  "groups",
-  "events",
-  "notifications",
-  "calls",
-  "meetings",
-  "assistant",
-  "search",
-];
+const PEOPLE = ["companies", "groups", "events", "notifications", "calls", "meetings", "assistant", "search"];
 const ACCOUNT = ["settings", "notifysettings", "privacydata", "security", "billing", "apps", "help", "support"];
 
 export const SECTION_RAIL_ROUTES = new Set([...JOBS, ...WORK, ...PEOPLE, ...ACCOUNT]);
@@ -43,7 +32,6 @@ export function SectionRail({ route }: { route: string }) {
         <ProfileStrengthRail />
         {route !== "recs" && <JobsRail />}
         <AlertsRail />
-        {route === "ride" || route === "candidates" || route === "codash" ? <PeopleRail /> : null}
       </>
     );
   if (WORK.includes(route))
@@ -64,7 +52,7 @@ export function SectionRail({ route }: { route: string }) {
     );
   return (
     <>
-      {route !== "suggestions" && <PeopleRail />}
+      <PeopleRail />
       {route !== "events" && <EventsRail />}
       <JobsRail />
     </>
@@ -89,7 +77,7 @@ function ProfileStrengthRail() {
   return (
     <section aria-label="Profile strength" className="rap-rail-card">
       <div className="rap-rail-head">
-        <h3>Profile strength</h3>
+        <h2>Profile strength</h2>
         <button onClick={() => goRoute("profile")}>Edit profile</button>
       </div>
       <p className="rap-rail-figure">
@@ -114,8 +102,10 @@ function AlertsRail() {
   return (
     <section aria-label="Your job alerts" className="rap-rail-card">
       <div className="rap-rail-head">
-        <h3>Your job alerts</h3>
-        <button onClick={() => goRoute(rows.length ? "alerts" : "jobs")}>{rows.length ? "Manage" : "Search jobs"}</button>
+        <h2>Your job alerts</h2>
+        <button onClick={() => goRoute(rows.length ? "alerts" : "jobs")}>
+          {rows.length ? "Manage" : "Search jobs"}
+        </button>
       </div>
       {rows.length ? (
         rows.map((s) => (
@@ -150,7 +140,7 @@ function CreditsRail() {
   return (
     <section aria-label="Proposal credits" className="rap-rail-card">
       <div className="rap-rail-head">
-        <h3>Proposal credits</h3>
+        <h2>Proposal credits</h2>
         <button onClick={() => goRoute("billing")}>Details</button>
       </div>
       <p className="rap-rail-figure">
@@ -178,17 +168,13 @@ function AccountRail() {
   return (
     <section aria-label="Account checklist" className="rap-rail-card">
       <div className="rap-rail-head">
-        <h3>Your account</h3>
+        <h2>Your account</h2>
         <span className="rap-rail-count">
           {done} of {items.length} done
         </span>
       </div>
       {items.map(([label, ok, to]) => (
-        <button
-          key={label}
-          className="rap-rail-row"
-          onClick={() => goRoute(to)}
-        >
+        <button key={label} className="rap-rail-row" onClick={() => goRoute(to)}>
           <span className={ok ? "rap-rail-icon done" : "rap-rail-icon"} aria-hidden="true">
             <Ic n={ok ? "check" : "plus"} s={18} />
           </span>
@@ -212,7 +198,7 @@ function HelpRail() {
   return (
     <section aria-label="Help" className="rap-rail-card">
       <div className="rap-rail-head">
-        <h3>Help</h3>
+        <h2>Help</h2>
       </div>
       {links.map(([label, sub, to]) => (
         <button key={to} className="rap-rail-row" onClick={() => goRoute(to)}>

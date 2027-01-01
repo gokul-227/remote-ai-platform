@@ -8,7 +8,7 @@ vi.mock("@/lib/api", () => ({
   extractErrorMessage: () => "Request failed",
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me", full_name: "Ada Lovelace" } }) }));
-import { Notifications } from "./rap_social";
+import { Notifications } from "./account/Notifications";
 
 describe("notification kind icons", () => {
   it("renders a toned icon tile per notification and no title initials", async () => {

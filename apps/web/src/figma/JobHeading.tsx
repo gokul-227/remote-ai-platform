@@ -1,6 +1,6 @@
 import { geography, workStyle } from "@/lib/workStyle";
 import { safeHref, toFigmaJob, type ApiJob } from "./live";
-import { Lg, Tag, RichText } from "./rap_kit";
+import { Ic, Lg, Tag, RichText } from "./rap_kit";
 
 export function JobHeading({
   job,
@@ -17,22 +17,26 @@ export function JobHeading({
 }) {
   const fj = toFigmaJob(job);
   const workplace = workStyle(job);
-  const terms = [job.timeline, job.remote_preference === "Any" ? "Any time zone" : job.remote_preference]
-    .filter(Boolean)
-    .join(" · ");
   const logo = safeHref(job.company_logo);
+  const facts: [icon: string, label: string, value: string | undefined | null][] = [
+    ["wallet", "Pay", fj.pay || "Not stated"],
+    ["pin", "Where", workplace || geography(job)],
+    ["chart", "Level", fj.lvl],
+    ["clock", "Type", [fj.type, job.timeline].filter(Boolean).join(" · ")],
+    ["globe", "Time zone", job.remote_preference === "Any" ? "Any time zone" : job.remote_preference],
+  ];
   return (
     <div className="rap-post-heading">
-      <div className="flex items-center gap-3">
+      <div className="rap-post-co">
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="h-12 w-12 rounded-lg object-contain" src={logo} alt="" />
+          <img src={logo} alt="" />
         ) : (
-          <Lg name={fj.co} />
+          <Lg name={fj.co} s={60} r={18} />
         )}
         <div>
-          <p className="font-semibold">{fj.co}</p>
-          <p className="text-sm text-slate-500">
+          <p className="rap-post-co-name">{fj.co}</p>
+          <p className="rap-job-detail-meta">
             {[
               geography(job),
               fj.post && "Posted " + fj.post,
@@ -45,20 +49,27 @@ export function JobHeading({
           </p>
         </div>
       </div>
-      <Title className="my-3 text-2xl font-bold">{fj.t}</Title>
-      <div className="flex flex-wrap gap-2">
-        {job.promotions?.map((label) => (
-          <Tag key={label} v="blue">
-            {label}
-          </Tag>
-        ))}
-        {[...new Set([fj.type, fj.lvl, fj.pay, workplace])].filter(Boolean).map((x) => (
-          <Tag key={x} v="gray">
-            {x}
-          </Tag>
-        ))}
-      </div>
-      {terms && <p className="mt-2 text-sm">{terms}</p>}
+      <Title className="rap-post-title">{fj.t}</Title>
+      {!!job.promotions?.length && (
+        <div className="flex flex-wrap gap-2">
+          {job.promotions.map((label) => (
+            <Tag key={label} v="blue">
+              {label}
+            </Tag>
+          ))}
+        </div>
+      )}
+      <ul className="rap-post-facts" aria-label="Job highlights">
+        {facts
+          .filter(([, , value]) => value)
+          .map(([icon, label, value]) => (
+            <li key={label} data-fact={label}>
+              <Ic n={icon} s={20} />
+              <span>{label}</span>
+              <b>{value}</b>
+            </li>
+          ))}
+      </ul>
     </div>
   );
 }

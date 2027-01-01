@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./v4.css";
+import "./energy.css";
+import "./look.css";
 import { ErrorReporting } from "./ErrorReporting";
 
 export const metadata: Metadata = {

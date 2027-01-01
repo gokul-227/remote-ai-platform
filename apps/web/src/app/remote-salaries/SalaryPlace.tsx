@@ -1,3 +1,4 @@
+import { Art } from "@/components/Art";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -70,8 +71,12 @@ export async function SalaryPlace({ role, place }: { role: string; place: string
   return (
     <PublicFrame>
       <div className="salaryPage">
-        <Breadcrumbs trail={trail} />
-        <h1 className="text-2xl font-bold">{title}</h1>
+        <header className="rap-pub-tint" data-cat="emerald">
+          <Art name="salary" className="rap-head-art" />
+          <Breadcrumbs trail={trail} />
+          <h1 className="text-2xl font-bold">{title}</h1>
+          <p>Only pay that the ads themselves state.</p>
+        </header>
         {!data ? (
           <p role="alert">Salary data is unavailable. Please try again later.</p>
         ) : groups.length ? (

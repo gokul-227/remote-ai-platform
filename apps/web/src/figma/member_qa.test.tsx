@@ -7,7 +7,7 @@ import { Notice } from "./rap_kit";
 import { WorkspaceBar } from "./WorkspaceBar";
 import { NewsRail } from "./FeedCards";
 import { Projects } from "./rap_projects";
-import { HelpCenter } from "./rap_enterprise";
+import { HelpCenter } from "./account/Help";
 
 const mocks = vi.hoisted(() => ({ put: vi.fn(), del: vi.fn(), resources: {} as Record<string, unknown> }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me", role: "ENGINEER" } }) }));
@@ -30,7 +30,7 @@ it.each([
   const reload = vi.fn();
   const view = render(<ProfileHistory section={section} rows={[]} reload={reload} />);
   const click = (action: string) => fireEvent.click(screen.getByRole("button", { name: action + " " + section }));
-  click("Edit");
+  // An empty block opens with one entry ready to fill in.
   click("Add");
   fireEvent.change(screen.getByLabelText(first), { target: { value: "One" } });
   fireEvent.change(screen.getByLabelText(second), { target: { value: "Place" } });

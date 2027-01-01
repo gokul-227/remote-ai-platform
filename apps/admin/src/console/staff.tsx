@@ -19,6 +19,7 @@ import {
   useSort,
   Chips,
   NoMatches,
+  MoreInfo,
 } from "./kit";
 
 /* Staff roles and feature flags. The API decides every permission; this page
@@ -168,7 +169,7 @@ export function StaffRoles({ writable, meId }: { writable: boolean; meId: string
       )}
       {editing && confirm && (
         <ReasonDialog
-          title={`Set roles for ${editing.email} to ${draft.join(", ")}`}
+          title={`Set roles for ${editing.full_name || editing.email} (${editing.email}) to ${draft.map(human).join(", ")}`}
           onCancel={() => setConfirm(false)}
           onConfirm={async (reason) => {
             try {
@@ -220,10 +221,11 @@ export function FeatureFlags({ writable }: { writable: boolean }) {
   const [err, setErr] = useState("");
   return (
     <Section title="Feature flags">
-      <p className="muted">
+      <p className="muted">An override applies within a minute and is logged with its reason.</p>
+      <MoreInfo summary="Where defaults come from">
         The deployment&apos;s environment sets each default. An override here applies to every API instance within a
         minute and is recorded in the audit log with its reason.
-      </p>
+      </MoreInfo>
       {err && <p role="alert">{err}</p>}
       <State
         loading={q.loading && !q.data}

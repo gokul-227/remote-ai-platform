@@ -1,0 +1,327 @@
+/*
+ * Motion layer (owner brief 2027-01-01, "show, don't tell"). Shared patterns, tokens only:
+ * durations --rap-duration-fast/normal/slow/slower (120/200/400/700 ms), easings standard + spring.
+ * Rules: animate transform and opacity only (one hero layer animates background-position); nothing on
+ * the first screen starts hidden; long-running motion stops off-screen (data-playing="false", set by
+ * components/Motion.tsx), when the visitor presses "Pause motion" (html[data-motion="paused"]) and
+ * always under prefers-reduced-motion. Content stays visible without JavaScript and to crawlers.
+ */
+
+/* ---------- Page changes: cross-fade with the View Transitions API where supported ---------- */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--rap-duration-normal);
+  animation-timing-function: var(--rap-ease-standard);
+}
+
+/* ---------- Aurora: slow moving brand light behind a hero (the one background-position layer) ---------- */
+.rap-aurora {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.rap-aurora::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 60% at 20% 30%, color-mix(in srgb, var(--rap-hero-3) 38%, transparent), transparent 70%),
+    radial-gradient(45% 65% at 80% 20%, color-mix(in srgb, var(--rap-hero-2) 34%, transparent), transparent 70%),
+    radial-gradient(50% 70% at 60% 90%, color-mix(in srgb, var(--rap-hero-1) 30%, transparent), transparent 70%);
+  background-size: 180% 180%;
+  background-position: 0% 0%;
+  animation: rap-aurora 22s ease-in-out infinite alternate;
+}
+/* On the strong (white text) hero the light stays on the picture side, so text keeps its contrast. */
+.rap-hero-strong.rap-aurora::after {
+  background:
+    radial-gradient(35% 60% at 85% 20%, #ffffff30, transparent 70%),
+    radial-gradient(40% 70% at 70% 90%, color-mix(in srgb, var(--rap-hero-3) 55%, transparent), transparent 70%);
+  background-size: 160% 160%;
+}
+@keyframes rap-aurora {
+  0% { background-position: 0% 0%; }
+  50% { background-position: 60% 40%; }
+  100% { background-position: 100% 100%; }
+}
+
+/* ---------- Floating product pieces, with light parallax on pointer devices ---------- */
+.rap-float-stage {
+  position: relative;
+  --px: 0;
+  --py: 0;
+}
+.rap-float {
+  animation: rap-float 7s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.rap-float:nth-child(2n) { animation-duration: 9s; animation-delay: -3s; }
+.rap-float:nth-child(3n) { animation-duration: 8s; animation-delay: -5s; }
+.rap-float-layer {
+  transition: transform var(--rap-duration-slower) var(--rap-ease-standard);
+  transform: translate3d(calc(var(--px) * var(--depth, 8) * 1px), calc(var(--py) * var(--depth, 8) * 1px), 0);
+}
+@keyframes rap-float {
+  from { transform: translate3d(0, -6px, 0); }
+  to { transform: translate3d(0, 6px, 0); }
+}
+
+/* ---------- Reveal once on scroll, with a small stagger (CSS scroll-driven; no JS, nothing hidden at load) ---------- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rap-reveal,
+    .rap-stagger > * {
+      animation: rap-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+    .rap-stagger > :nth-child(2) { animation-range: entry 4% entry 46%; }
+    .rap-stagger > :nth-child(3) { animation-range: entry 8% entry 52%; }
+    .rap-stagger > :nth-child(4) { animation-range: entry 12% entry 58%; }
+    .rap-stagger > :nth-child(n + 5) { animation-range: entry 16% entry 64%; }
+  }
+}
+@keyframes rap-rise {
+  from { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Cards: lift, picture zoom and gradient border glow on hover ---------- */
+.rap-card-fx {
+  position: relative;
+  isolation: isolate;
+  transition: transform var(--rap-duration-normal) var(--rap-ease-standard), box-shadow var(--rap-duration-normal) var(--rap-ease-standard);
+}
+.rap-card-fx::before {
+  /* Gradient ring that fades in on hover (opacity only). */
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: var(--cat-grad, var(--rap-gradient-hero));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity var(--rap-duration-normal) var(--rap-ease-standard);
+  pointer-events: none;
+}
+.rap-card-fx:is(:hover, :focus-visible, :focus-within) {
+  transform: translateY(-3px);
+  box-shadow: var(--rap-shadow-hover);
+}
+.rap-card-fx:is(:hover, :focus-visible, :focus-within)::before { opacity: 1; }
+.rap-zoom { overflow: hidden; }
+.rap-zoom :is(img, svg, .rap-zoom-pic) {
+  transition: transform var(--rap-duration-slow) var(--rap-ease-standard);
+}
+:is(.rap-card-fx, .rap-zoom):hover :is(img, svg, .rap-zoom-pic) { transform: scale(1.04); }
+.rap-card-fx:hover .rap-no-zoom { transform: none; }
+
+/* ---------- Buttons press ---------- */
+:where(button, [role="button"], .rap-pub-cta, .rap-press):not(:disabled):not([aria-disabled="true"]) {
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: var(--rap-duration-fast);
+  transition-timing-function: var(--rap-ease-standard);
+}
+:where(button, [role="button"], .rap-pub-cta, .rap-press):not(:disabled):not([aria-disabled="true"]):active {
+  transform: scale(0.97);
+}
+
+/* ---------- Sliding marker for tabs and the active navigation item ---------- */
+.rap-slide-tabs {
+  position: relative;
+}
+.rap-slide-marker {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: var(--w, 0px);
+  border-radius: 3px;
+  background: var(--rap-primary);
+  transform: translateX(var(--x, 0px));
+  transition: transform var(--rap-duration-slow) var(--rap-ease-spring), width var(--rap-duration-slow) var(--rap-ease-standard);
+  pointer-events: none;
+}
+
+/* ---------- Feedback: pop on like/save/interested, count-up, self-drawing check ---------- */
+.rap-pop[aria-pressed="true"] :is(svg, .rap-pop-icon),
+.rap-pop[data-on="true"] :is(svg, .rap-pop-icon) {
+  animation: rap-pop var(--rap-duration-slow) var(--rap-ease-spring);
+}
+@keyframes rap-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+.rap-draw-check path {
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: rap-draw var(--rap-duration-slower) var(--rap-ease-standard) 120ms forwards;
+}
+@keyframes rap-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ---------- Progress and match rings ---------- */
+.rap-ring {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  flex: 0 0 auto;
+}
+.rap-ring svg { transform: rotate(-90deg); }
+.rap-ring-track { fill: none; stroke: var(--rap-surface-3); }
+.rap-ring-value {
+  fill: none;
+  stroke: var(--cat-fg, var(--rap-primary));
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--rap-duration-slower) var(--rap-ease-standard);
+}
+@starting-style {
+  .rap-ring-value { stroke-dashoffset: var(--len); }
+}
+.rap-ring-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.8em;
+  color: var(--rap-text);
+}
+
+/* ---------- Marquee of real items (pauses on hover, focus and "Pause motion") ---------- */
+.rap-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.rap-marquee-track {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  animation: rap-marquee var(--rap-marquee-time, 40s) linear infinite;
+}
+.rap-marquee:is(:hover, :focus-within) .rap-marquee-track { animation-play-state: paused; }
+@keyframes rap-marquee {
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+/* ---------- Moving dots on the remote-work map ---------- */
+.rap-map-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rap-ping 2.8s var(--rap-ease-standard) infinite;
+}
+.rap-map-ping:nth-of-type(3n) { animation-delay: -0.9s; }
+.rap-map-ping:nth-of-type(3n + 1) { animation-delay: -1.8s; }
+@keyframes rap-ping {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+.rap-map-traveller {
+  offset-rotate: 0deg;
+  animation: rap-travel 6s var(--rap-ease-standard) infinite;
+}
+@keyframes rap-travel {
+  0% { offset-distance: 0%; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+
+/* ---------- Product demonstration (auto-playing, pausable) ---------- */
+.rap-demo-step {
+  transition: opacity var(--rap-duration-slow) var(--rap-ease-standard), transform var(--rap-duration-slow) var(--rap-ease-standard);
+}
+.rap-demo-step[data-active="false"] {
+  opacity: 0.35;
+  transform: scale(0.97);
+}
+.rap-demo-progress {
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+.rap-demo-step[data-active="true"] .rap-demo-progress {
+  animation: rap-progress var(--rap-demo-time, 3200ms) linear forwards;
+}
+@keyframes rap-progress {
+  to { transform: scaleX(1); }
+}
+
+/* ---------- Stop: off-screen, paused by the visitor, hidden tab (browsers throttle), reduced motion ---------- */
+[data-playing="false"] :is(.rap-float, .rap-marquee-track, .rap-map-ping, .rap-map-traveller, .rap-demo-progress),
+[data-playing="false"].rap-aurora::after,
+html[data-motion="paused"] :is(.rap-float, .rap-marquee-track, .rap-map-ping, .rap-map-traveller, .rap-demo-progress),
+html[data-motion="paused"] .rap-aurora::after {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rap-aurora::after,
+  .rap-float,
+  .rap-marquee-track,
+  .rap-map-ping,
+  .rap-map-traveller,
+  .rap-demo-progress,
+  .rap-pop :is(svg, .rap-pop-icon),
+  .rap-draw-check path {
+    animation: none !important;
+  }
+  .rap-draw-check path { stroke-dashoffset: 0; }
+  .rap-map-traveller { opacity: 0; }
+  .rap-float-layer,
+  .rap-card-fx,
+  .rap-zoom :is(img, svg, .rap-zoom-pic),
+  .rap-slide-marker,
+  .rap-ring-value,
+  .rap-demo-step {
+    transition: none !important;
+  }
+  .rap-float-layer { transform: none; }
+  .rap-card-fx:is(:hover, :focus-visible, :focus-within),
+  :is(.rap-card-fx, .rap-zoom):hover :is(img, svg, .rap-zoom-pic),
+  :where(button, [role="button"], .rap-pub-cta, .rap-press):active {
+    transform: none;
+  }
+  .rap-demo-step[data-active="false"] { transform: none; }
+  .rap-marquee { overflow-x: auto; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* The visitor's motion switch (shown on heroes with long-running motion). */
+.rap-motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  border-radius: var(--rap-radius-pill);
+  padding: 4px 12px;
+  font-size: var(--rap-font-size-caption);
+  font-weight: 700;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  opacity: 0.85;
+  cursor: pointer;
+}
+.rap-motion-toggle:hover { opacity: 1; }
+.rap-motion-toggle:focus-visible { outline: 3px solid var(--rap-focus, var(--rap-primary)); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .rap-motion-toggle { display: none; }
+}
+@media (max-width: 720px) {
+  .rap-motion-toggle { min-height: 44px; }
+}

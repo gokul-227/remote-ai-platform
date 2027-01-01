@@ -104,10 +104,6 @@
     --rap-primary-soft: #ebf5ff;
     --rap-primary-text: var(--rap-primary-hover);
   }
-  :root[data-theme="dark"] & {
-    --rap-bg: #1c1c1d;
-    --rap-surface: #252728;
-  }
   & button[data-control] {
     border-radius: 6px;
     min-height: 36px;

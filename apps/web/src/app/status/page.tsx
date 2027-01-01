@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PublicFrame } from "../PublicChrome";
 import { API_URL } from "@/lib/site";
 import { STATUS_PAGE_URL } from "@/lib/statusPage";
+import { Art } from "@/components/Art";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -29,8 +30,11 @@ export default async function StatusPage() {
   ];
   return (
     <PublicFrame>
-      <h1 className="text-2xl font-bold text-navy">Service status</h1>
-      <p className="mt-2 text-slate-600">Checked {new Date().toUTCString()}.</p>
+      <header className="rap-pub-tint" data-cat="emerald">
+        <Art name="trust" className="rap-head-art" />
+        <h1 className="text-2xl font-bold text-navy">Service status</h1>
+        <p className="mt-2 text-slate-600">Checked {new Date().toUTCString()}.</p>
+      </header>
       <ul className="mt-6 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white" aria-live="polite">
         {rows.map(([name, ok]) => (
           <li key={name} className="flex items-center justify-between p-4">

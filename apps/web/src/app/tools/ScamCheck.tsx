@@ -2,70 +2,69 @@
 import { useState } from "react";
 import { FLAGS, SOURCES, hintsFromText, verdict } from "./scam";
 
-const field = "mt-2 mb-4 min-w-0 max-w-full w-full rounded-xl border border-slate-400 bg-surface p-3 font-normal";
+const HEAD = { none: "Nothing found yet", some: "Stop and check", many: "This looks like a scam" } as const;
 
-/** The checklist. Answers and pasted text stay in this tab; nothing is sent anywhere. */
+/** The checklist: tap what you noticed. Answers and pasted text stay in this tab; nothing is sent anywhere. */
 export function ScamCheck() {
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const [ad, setAd] = useState("");
   const hints = new Set(hintsFromText(ad));
-  const yes = FLAGS.filter((f) => answers[f.id]).length;
-  const result = verdict(yes);
+  const yes = FLAGS.filter((f) => answers[f.id]);
+  const result = verdict(yes.length);
   return (
-    <>
-      <p className="mb-4">Answer each question about the job. Your answers and any text you paste stay in this tab.</p>
-      <label className="font-semibold">
-        Optional: paste the job ad or message to highlight likely warning signs
-        <textarea className={field} rows={5} value={ad} onChange={(e) => setAd(e.target.value)} />
-      </label>
+    <div className="rap-sc">
+      <div className="rap-sc-says" data-level={result.level}>
+        <b aria-hidden="true">{yes.length}</b>
+        <div role="status" aria-live="polite">
+          <strong>{HEAD[result.level]}</strong>
+          <span>{result.text}</span>
+        </div>
+      </div>
       <fieldset>
-        <legend className="mb-2 font-bold">Warning signs</legend>
-        <ol className="grid gap-3">
+        <legend>What did you notice?</legend>
+        <ul>
           {FLAGS.map((f) => (
-            <li key={f.id} className="rounded-xl border border-slate-200 p-3">
-              <label className="flex gap-3 font-semibold">
+            <li key={f.id}>
+              <label data-hint={hints.has(f.id) || undefined}>
                 <input
                   type="checkbox"
-                  className="mt-1 h-5 w-5"
                   checked={!!answers[f.id]}
                   onChange={(e) => setAnswers({ ...answers, [f.id]: e.target.checked })}
                 />
                 <span>
-                  {f.question}
-                  {hints.has(f.id) && (
-                    <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">
-                      Your text mentions this
-                    </span>
-                  )}
+                  <b>{f.label}</b>
+                  {f.hint && <small>{f.hint}</small>}
+                  {hints.has(f.id) && <em>Your text mentions this</em>}
                 </span>
               </label>
-              <p className="mt-1 text-sm text-slate-700">
-                {f.why}{" "}
-                {f.sources.map((s, i) => (
-                  <span key={s}>
-                    {i > 0 && " · "}
-                    <a className="underline" href={SOURCES[s].url} target="_blank" rel="noopener noreferrer">
-                      Source: {SOURCES[s].name}
-                    </a>
-                  </span>
-                ))}
-              </p>
             </li>
           ))}
-        </ol>
+        </ul>
       </fieldset>
-      <p
-        role="status"
-        aria-live="polite"
-        className={`mt-4 rounded-xl p-4 font-semibold ${
-          result.level === "many" ? "bg-red-50 text-red-900" : result.level === "some" ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-900"
-        }`}
-      >
-        {result.text}
-      </p>
-      <p className="mt-3 text-sm text-slate-700">
-        A checklist cannot prove a job is real. It only shows the warning signs official fraud advice names.
-      </p>
-    </>
+      <label className="rap-sc-paste">
+        Or paste the job ad: we mark what it mentions
+        <textarea rows={4} value={ad} onChange={(e) => setAd(e.target.value)} />
+        <small>Your text stays in this tab.</small>
+      </label>
+      {yes.length > 0 && (
+        <section className="rap-sc-why" aria-labelledby="sc-why">
+          <h2 id="sc-why">Why it matters</h2>
+          <ul>
+            {yes.map((f) => (
+              <li key={f.id}>
+                <b>{f.label}</b>
+                <p>{f.why}</p>
+                {f.sources.map((s) => (
+                  <a key={s} href={SOURCES[s].url} target="_blank" rel="noopener noreferrer">
+                    {SOURCES[s].name}
+                  </a>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <p className="rap-sc-note">A checklist cannot prove that a job is real. It shows the signs official fraud advice names.</p>
+    </div>
   );
 }

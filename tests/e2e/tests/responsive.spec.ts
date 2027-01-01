@@ -154,7 +154,7 @@ test("every section stays reachable on a phone through the menu drawer", async (
     await expect(drawer).toBeVisible();
     // The phone menu holds the account menu, every place and the current place's screens.
     await expect(drawer.getByRole("button", { name: "Settings and privacy" })).toBeVisible();
-    await drawer.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Work" }).click();
+    await drawer.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Workplace" }).click();
     await expect(page).toHaveURL(/#workspace/);
     await bar.getByRole("button", { name: "Menu" }).click();
     await expect(

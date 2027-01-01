@@ -9,7 +9,7 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "member", full_name: "Member" } }) }));
 import { ExternalReading } from "./ExternalReading";
 import { Feed } from "./rap_social";
-import { InviteBanner, InviteLink, PeopleYouMayKnow } from "./NetworkColdStart";
+import { InviteBanner, InviteLink } from "./NetworkColdStart";
 
 const item = {
   id: "n1",
@@ -52,24 +52,6 @@ describe("network cold start", () => {
     get.mockReset();
     post.mockReset();
     localStorage.clear();
-  });
-  it("shows suggestions with reasons and sends a request", async () => {
-    get.mockResolvedValue({
-      data: [{ id: "u2", full_name: "Ada", headline: "Backend", reasons: ["Same organisation"] }],
-      headers: {},
-    });
-    post.mockResolvedValue({ data: {} });
-    const notice = vi.fn();
-    render(<PeopleYouMayKnow onNotice={notice} />);
-    expect(await screen.findByText("Same organisation")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Connect" }));
-    await waitFor(() => expect(post).toHaveBeenCalledWith("/connections", { receiver_id: "u2" }));
-    await screen.findByRole("button", { name: "Requested" });
-  });
-  it("guides people when there are no suggestions", async () => {
-    get.mockResolvedValue({ data: [], headers: {} });
-    render(<PeopleYouMayKnow onNotice={() => {}} />);
-    await screen.findByRole("button", { name: "Find a community" });
   });
   it("creates a personal invite link without asking for anyone's address", async () => {
     post.mockResolvedValue({ data: { token: "tok123" } });

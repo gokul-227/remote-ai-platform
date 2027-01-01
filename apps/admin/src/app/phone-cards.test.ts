@@ -25,4 +25,13 @@ describe("staff console look", () => {
     expect(phone).toMatch(/border-radius: 0;/);
     expect(phone).toMatch(/margin-bottom: 8px;/);
   });
+
+  it("bar charts in phone cards stretch across the card", () => {
+    expect(css).toContain(".card:has(> table) :is(td:first-child, td[data-label=\"\"], td:not([data-label])) > * {");
+    expect(block(".card:has(> table) td.funnel-bar-cell .bar-track")).toMatch(/justify-self: stretch;/);
+  });
+
+  it("wrapped table text keeps a minimum width so ordinary words are not split", () => {
+    expect(block(".cell-text")).toMatch(/min-width: 14ch;/);
+  });
 });

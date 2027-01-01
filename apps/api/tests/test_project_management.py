@@ -182,6 +182,10 @@ async def test_task_offer_qualification_acceptance_and_reassignment(client: Asyn
     offers = await client.get("/api/v1/projects/task-offers", headers=engineer_headers)
     assert offers.status_code == 200
     offer_id = offers.json()[0]["offer"]["id"]
+    sent = (await client.get("/api/v1/projects/client-work", headers=company_headers)).json()
+    assert [(o["offer"]["id"], o["project_title"], o["person"]["full_name"]) for o in sent["offers"]] == [(offer_id, "Dispatch Flow", "Worker")]
+    assert "email" not in sent["offers"][0]["person"]
+    assert (await client.get("/api/v1/projects/client-work", headers=engineer_headers)).json() == {"offers": [], "submissions": []}
     accepted = await client.patch(f"/api/v1/projects/task-offers/{offer_id}", headers=engineer_headers, json={"status": "ACCEPTED"})
     assert accepted.status_code == 200
     assert accepted.json()["status"] == "ACCEPTED"
@@ -227,6 +231,8 @@ async def test_work_submission_review_revision_and_ai_quality_check(client: Asyn
     assert changes.status_code == 200
     revised = await client.post(f"/api/v1/projects/tasks/{task_id}/submissions", headers=engineer_headers, json={"summary": "Added integration coverage", "artifact_urls": ["https://example.com/v2.zip"]})
     assert revised.status_code == 201
+    to_check = (await client.get("/api/v1/projects/client-work", headers=company_headers)).json()["submissions"]
+    assert [(s["submission"]["summary"], s["submission"]["version"], s["task"]["title"], s["person"]["full_name"]) for s in to_check] == [("Added integration coverage", 2, "Deliver API", "Submitter")]
     approved = await client.patch(f"/api/v1/projects/submissions/{revised.json()['id']}/review", headers=company_headers, json={"status": "APPROVED", "review_note": "Accepted."})
     assert approved.status_code == 200
     detail = await client.get(f"/api/v1/projects/{project_id}", headers=company_headers)

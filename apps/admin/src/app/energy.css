@@ -1,0 +1,556 @@
+/* Visual layer of the staff console (imported after v4.css). Tokens first, then the few places that
+   carry colour: page heads, summary tiles, icon tiles, empty states, sign-in and error pages.
+   Work lists and tables stay calm. Text on a gradient always sits on the scrimmed hero, which keeps
+   white text at 4.5:1 or more at every point of the gradient. */
+:root {
+  /* Hero: blue → indigo → cyan. */
+  --rap-hero-1: #0866ff;
+  --rap-hero-2: #4f46e5;
+  --rap-hero-3: #06b6d4;
+  --rap-hero-gradient: linear-gradient(135deg, var(--rap-hero-1) 0%, var(--rap-hero-2) 55%, var(--rap-hero-3) 100%);
+  --rap-hero-scrim: rgb(8 20 60 / 0.4);
+  --rap-hero-on: linear-gradient(var(--rap-hero-scrim), var(--rap-hero-scrim)), var(--rap-hero-gradient);
+  /* Page heads: a soft tint of the section colour fading through indigo and cyan. */
+  --rap-head-tint: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent, var(--rap-hero-1)) 16%, var(--panel)) 0%,
+    color-mix(in srgb, var(--rap-hero-2) 8%, var(--panel)) 58%,
+    color-mix(in srgb, var(--rap-hero-3) 10%, var(--panel)) 100%
+  );
+  --rap-head-glow: radial-gradient(
+    60% 120% at 88% 50%,
+    color-mix(in srgb, var(--accent, var(--rap-hero-1)) 22%, transparent),
+    transparent 70%
+  );
+  --rap-card-hover: 0 6px 18px rgb(8 20 60 / 0.12), 0 1px 3px rgb(0 0 0 / 0.08);
+
+  /* Category colours: soft background, strong foreground (4.5:1 on soft and on panel), gradient. */
+  --cat-blue: #0866ff;
+  --cat-blue-soft: #e8f1ff;
+  --cat-blue-strong: #0052cc;
+  --cat-indigo: #4f46e5;
+  --cat-indigo-soft: #eeedfd;
+  --cat-indigo-strong: #3f37c9;
+  --cat-violet: #8b5cf6;
+  --cat-violet-soft: #f3edff;
+  --cat-violet-strong: #6d3fd9;
+  --cat-emerald: #10b981;
+  --cat-emerald-soft: #e3f7ef;
+  --cat-emerald-strong: #047857;
+  --cat-amber: #f59e0b;
+  --cat-amber-soft: #fff4dc;
+  --cat-amber-strong: #92400e;
+  --cat-rose: #f43f5e;
+  --cat-rose-soft: #ffe9ed;
+  --cat-rose-strong: #be123c;
+  --cat-cyan: #06b6d4;
+  --cat-cyan-soft: #e0f7fb;
+  --cat-cyan-strong: #0e7490;
+
+  /* Section accents point at the categories, so a section always has the same colour. */
+  --accent-blue: var(--cat-blue);
+  --accent-indigo: var(--cat-indigo);
+  --accent-violet: var(--cat-violet);
+  --accent-green: var(--cat-emerald);
+  --accent-teal: var(--cat-cyan);
+  --accent-slate: var(--cat-cyan);
+  --accent-orange: var(--cat-amber);
+  --accent-amber: var(--cat-amber);
+  --accent-red: var(--cat-rose);
+  --accent-pink: var(--cat-rose);
+}
+:root[data-theme="dark"] {
+  --rap-hero-1: #2f7bff;
+  --rap-hero-2: #5b52ee;
+  --rap-hero-3: #0fb5cf;
+  --rap-hero-scrim: rgb(4 10 30 / 0.45);
+  --rap-card-hover: 0 8px 24px rgb(0 0 0 / 0.5);
+  --cat-blue: #5aa7ff;
+  --cat-blue-soft: #15294a;
+  --cat-blue-strong: #9cc9ff;
+  --cat-indigo: #8b85ff;
+  --cat-indigo-soft: #242350;
+  --cat-indigo-strong: #c2beff;
+  --cat-violet: #a78bfa;
+  --cat-violet-soft: #2a2145;
+  --cat-violet-strong: #d3c4ff;
+  --cat-emerald: #34d399;
+  --cat-emerald-soft: #12302a;
+  --cat-emerald-strong: #8ee8c4;
+  --cat-amber: #fbbf24;
+  --cat-amber-soft: #36290f;
+  --cat-amber-strong: #fcd68a;
+  --cat-rose: #fb7185;
+  --cat-rose-soft: #3d1a22;
+  --cat-rose-strong: #ffb3c0;
+  --cat-cyan: #22d3ee;
+  --cat-cyan-soft: #0f3038;
+  --cat-cyan-strong: #94eaf7;
+}
+
+/* Each accent class carries its soft and strong pair. */
+.accent-blue { --accent-soft: var(--cat-blue-soft); --accent-strong: var(--cat-blue-strong); }
+.accent-indigo { --accent-soft: var(--cat-indigo-soft); --accent-strong: var(--cat-indigo-strong); }
+.accent-violet { --accent-soft: var(--cat-violet-soft); --accent-strong: var(--cat-violet-strong); }
+:is(.accent-green) { --accent-soft: var(--cat-emerald-soft); --accent-strong: var(--cat-emerald-strong); }
+:is(.accent-teal, .accent-slate) { --accent-soft: var(--cat-cyan-soft); --accent-strong: var(--cat-cyan-strong); }
+:is(.accent-orange, .accent-amber) { --accent-soft: var(--cat-amber-soft); --accent-strong: var(--cat-amber-strong); }
+:is(.accent-red, .accent-pink) { --accent-soft: var(--cat-rose-soft); --accent-strong: var(--cat-rose-strong); }
+
+/* ---- Page head: tinted gradient, faint glow, section picture on the right ---------------------------- */
+.main > .page-head {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent, var(--rap-hero-1)) 22%, var(--line));
+  border-radius: var(--rap-radius-card);
+  background: var(--rap-head-glow), var(--rap-head-tint);
+  box-shadow: var(--card-shadow);
+}
+.main > .page-head .page-head-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent, var(--rap-hero-1)), color-mix(in srgb, var(--accent, var(--rap-hero-1)) 62%, var(--rap-hero-2)));
+  color: #fff;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, var(--rap-hero-1)) 32%, transparent);
+}
+.page-head .page-head-copy {
+  position: relative;
+  z-index: 1;
+}
+.page-head-art {
+  position: relative;
+  flex: none;
+  width: 184px;
+  height: 84px;
+  margin-left: auto;
+  pointer-events: none;
+}
+.page-head-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.page-head-art .pha-badge {
+  position: absolute;
+  right: 14px;
+  top: 22px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--accent-strong, var(--brand-text));
+  box-shadow: 0 6px 14px rgb(8 20 60 / 0.16);
+}
+.pha-blob-a { fill: var(--accent, var(--rap-hero-1)); opacity: 0.22; }
+.pha-blob-b { fill: var(--rap-hero-2); opacity: 0.16; }
+.pha-blob-c { fill: var(--rap-hero-3); opacity: 0.22; }
+.pha-window { fill: var(--panel); }
+.pha-window-bar { fill: color-mix(in srgb, var(--accent, var(--rap-hero-1)) 14%, var(--panel)); }
+.pha-line { fill: var(--line); }
+.pha-bar-1 { fill: var(--accent, var(--rap-hero-1)); }
+.pha-bar-2 { fill: var(--rap-hero-2); opacity: 0.85; }
+.pha-bar-3 { fill: var(--rap-hero-3); }
+.pha-dot { fill: var(--accent, var(--rap-hero-1)); }
+.pha-spark { fill: var(--cat-amber); }
+/* Pages whose header carries buttons keep the room for them; phones drop the picture. */
+@media (min-width: 901px) {
+  .main:has(> .page > section:first-child > .module-head > h2 + *) > .page-head .page-head-art {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .page-head-art {
+    display: none;
+  }
+}
+
+/* First-steps guidance sits on the brand tint so it reads as help, not as data. */
+.first-steps {
+  --accent: var(--rap-hero-1);
+  border: 1px solid color-mix(in srgb, var(--rap-hero-1) 20%, var(--line));
+  background: var(--rap-head-tint);
+}
+
+/* ---- Summary tiles: coloured soft tint, icon tile, lift on hover ------------------------------------ */
+.kpi-grid > .card:not([class*="accent-"]):nth-child(6n + 1) { --accent: var(--cat-blue); --accent-soft: var(--cat-blue-soft); --accent-strong: var(--cat-blue-strong); }
+.kpi-grid > .card:not([class*="accent-"]):nth-child(6n + 2) { --accent: var(--cat-violet); --accent-soft: var(--cat-violet-soft); --accent-strong: var(--cat-violet-strong); }
+.kpi-grid > .card:not([class*="accent-"]):nth-child(6n + 3) { --accent: var(--cat-emerald); --accent-soft: var(--cat-emerald-soft); --accent-strong: var(--cat-emerald-strong); }
+.kpi-grid > .card:not([class*="accent-"]):nth-child(6n + 4) { --accent: var(--cat-amber); --accent-soft: var(--cat-amber-soft); --accent-strong: var(--cat-amber-strong); }
+.kpi-grid > .card:not([class*="accent-"]):nth-child(6n + 5) { --accent: var(--cat-rose); --accent-soft: var(--cat-rose-soft); --accent-strong: var(--cat-rose-strong); }
+.kpi-grid > .card:not([class*="accent-"]):nth-child(6n) { --accent: var(--cat-cyan); --accent-soft: var(--cat-cyan-soft); --accent-strong: var(--cat-cyan-strong); }
+.kpi-grid > .card,
+.queue-grid > .card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--accent, var(--rap-hero-1)) 11%, var(--panel)) 0%, var(--panel) 62%);
+  border-top: 0;
+  border-left: 0;
+}
+.kpi-grid > .card::before,
+.queue-grid > .card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent, var(--rap-hero-1)), color-mix(in srgb, var(--accent, var(--rap-hero-1)) 35%, var(--panel)));
+}
+.kpi-grid .kpi-label svg,
+.kpi-grid .kpi-label .nav-icon,
+.queue .nav-icon {
+  background: var(--accent-soft, var(--brand-tint));
+  color: var(--accent-strong, var(--brand-text));
+  border-radius: 10px;
+}
+a:is(.kpi, .queue):hover,
+a:is(.kpi, .queue):focus-visible {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--accent, var(--rap-hero-1)) 18%, var(--panel)) 0%, var(--panel) 70%);
+  box-shadow: var(--rap-card-hover);
+  transform: translateY(-1px);
+}
+.kpi-meter {
+  background: color-mix(in srgb, var(--accent, var(--brand)) 16%, var(--chip));
+}
+
+/* Icon tiles in cards and lists use the category pair. */
+.nav-icon[class*="accent-"],
+[class*="accent-"] > .card-title-row .nav-icon {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+/* ---- Empty states: the picture is back, drawn in the theme's colours -------------------------------- */
+.empty-state .empty-art {
+  display: block;
+  width: 160px;
+  height: 100px;
+  margin: 0 auto 8px;
+}
+.empty-state {
+  background:
+    radial-gradient(50% 60% at 50% 0%, color-mix(in srgb, var(--ea-main, var(--rap-hero-1)) 8%, transparent), transparent 70%),
+    var(--panel);
+}
+.ea-bg { fill: var(--ea-soft, var(--cat-blue-soft)); }
+.ea-main { fill: var(--ea-main, var(--cat-blue)); }
+.ea-main-stroke { stroke: var(--ea-main, var(--cat-blue)); }
+.ea-accent { fill: var(--ea-accent, var(--cat-violet)); }
+.ea-accent-stroke { stroke: var(--ea-accent, var(--cat-violet)); }
+.ea-spark { fill: var(--ea-spark, var(--cat-amber)); }
+.ea-paper { fill: var(--panel); }
+.empty-art[data-variant="search"] { --ea-main: var(--cat-blue); --ea-soft: var(--cat-blue-soft); --ea-accent: var(--cat-violet); --ea-spark: var(--cat-amber); }
+.empty-art[data-variant="check"] { --ea-main: var(--cat-emerald); --ea-soft: var(--cat-emerald-soft); --ea-accent: var(--cat-cyan); --ea-spark: var(--cat-amber); }
+.empty-art[data-variant="flag"] { --ea-main: var(--cat-rose); --ea-soft: var(--cat-rose-soft); --ea-accent: var(--cat-amber); --ea-spark: var(--cat-violet); }
+.empty-art[data-variant="list"] { --ea-main: var(--cat-amber); --ea-soft: var(--cat-amber-soft); --ea-accent: var(--cat-blue); --ea-spark: var(--cat-emerald); }
+.empty-art[data-variant="layers"] { --ea-main: var(--cat-cyan); --ea-soft: var(--cat-cyan-soft); --ea-accent: var(--cat-blue); --ea-spark: var(--cat-violet); }
+.empty-art[data-variant="shield"] { --ea-main: var(--cat-violet); --ea-soft: var(--cat-violet-soft); --ea-accent: var(--cat-blue); --ea-spark: var(--cat-emerald); }
+.empty-art[data-variant="inbox"] { --ea-main: var(--cat-indigo); --ea-soft: var(--cat-indigo-soft); --ea-accent: var(--cat-emerald); --ea-spark: var(--cat-amber); }
+
+/* ---- Sign-in and error pages: a real hero on the left ----------------------------------------------- */
+.auth-shell {
+  background:
+    radial-gradient(40% 50% at 12% 10%, color-mix(in srgb, var(--rap-hero-3) 14%, transparent), transparent 70%),
+    radial-gradient(45% 55% at 90% 90%, color-mix(in srgb, var(--rap-hero-2) 12%, transparent), transparent 70%),
+    var(--bg);
+}
+.auth-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 32px;
+  border-radius: 16px;
+  background: var(--rap-hero-on);
+  color: #fff;
+  box-shadow: 0 18px 40px rgb(8 20 60 / 0.22);
+}
+.auth-hero .auth-product {
+  color: #fff;
+}
+.auth-hero p:not(.auth-product) {
+  color: rgb(255 255 255 / 0.92);
+}
+.auth-hero .auth-badges span {
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+}
+.auth-hero-inner {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 900px) {
+  .auth-hero {
+    padding: 20px 16px;
+  }
+  .auth-hero .signin-art {
+    max-width: 200px;
+    margin: 4px auto 12px;
+  }
+}
+@media (max-width: 520px) {
+  .auth-hero .signin-art {
+    display: none;
+  }
+}
+
+/* ---- Finished jobs: a short check pop (off under reduced motion via v4.css) ------------------------- */
+.done-pop {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--cat-emerald-soft);
+  color: var(--cat-emerald-strong);
+  animation: done-pop 420ms var(--rap-ease-enter) both;
+}
+@keyframes done-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+/* 404: the search picture above the message. */
+.not-found-card .empty-art {
+  display: block;
+  width: 160px;
+  height: 100px;
+  margin: 16px auto 0;
+}
+
+/* ---- Funnel: one row per step, gradient bar, share kept from the previous step ------------------------ */
+.funnel-viz {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.funnel-viz li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.funnel-label {
+  font-size: 14px;
+  min-width: 0;
+}
+.funnel-figure {
+  font-size: 13px;
+  white-space: nowrap;
+  text-align: right;
+}
+.funnel-figure strong {
+  font-size: 15px;
+}
+.funnel-track {
+  grid-column: 1 / -1;
+  height: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cat-cyan) 12%, var(--panel));
+  overflow: hidden;
+}
+.funnel-fill {
+  display: block;
+  height: 100%;
+  width: var(--w);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cat-cyan), var(--rap-hero-1) 60%, var(--cat-indigo));
+  transform-origin: left center;
+  animation: funnel-grow 700ms var(--rap-ease-enter) both;
+  animation-delay: calc(var(--step, 0) * 60ms);
+}
+.funnel-kept {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--cat-cyan-soft);
+  white-space: nowrap;
+  color: var(--cat-cyan-strong);
+  font-weight: 600;
+}
+@keyframes funnel-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* "How this is counted": a small link-like switch instead of a grey paragraph under every chart. */
+.more-info {
+  margin: 12px 0 16px;
+  font-size: 13px;
+}
+p + .more-info {
+  margin-top: -6px;
+}
+.card > .more-info:last-child {
+  margin-bottom: 0;
+}
+.more-info summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  color: var(--brand-soft-text);
+  font-weight: 600;
+}
+.more-info summary::-webkit-details-marker {
+  display: none;
+}
+.more-info summary::before {
+  content: "i";
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font: 700 11px/1 ui-serif, Georgia, serif;
+  background: var(--cat-blue-soft);
+  color: var(--cat-blue-strong);
+}
+.more-info > div {
+  margin-top: 6px;
+  line-height: 1.5;
+}
+
+/* ---- Service health ring: one segment per service that is switched on ------------------------------- */
+.overall-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 4px;
+}
+.overall-row p {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.overall-count {
+  flex-basis: 100%;
+  font-size: 13px;
+}
+.health-ring {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+}
+.health-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.health-ring circle {
+  fill: none;
+  stroke-width: 8;
+}
+.health-ring-base {
+  stroke: color-mix(in srgb, var(--muted) 18%, transparent);
+}
+.health-ring-seg {
+  stroke-linecap: butt;
+  stroke: var(--muted);
+  animation: ring-in 400ms var(--rap-ease-enter) both;
+  animation-delay: calc(var(--step, 0) * 70ms);
+}
+.health-ring-seg.ok { stroke: var(--cat-emerald); }
+.health-ring-seg.warn { stroke: var(--cat-amber); }
+.health-ring-seg.bad { stroke: var(--cat-rose); }
+.health-ring-figure {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.health-ring-figure strong {
+  font-size: 17px;
+  color: var(--text);
+}
+@keyframes ring-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---- First steps as three coloured tiles instead of a paragraph ---------------------------------------- */
+.first-steps-row {
+  list-style: none;
+  counter-reset: step;
+  margin: 10px 0 12px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.step-tile {
+  counter-increment: step;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--tile) 30%, var(--line));
+  font-weight: 600;
+  font-size: 14px;
+}
+.step-tile.cat-amber { --tile: var(--cat-amber); --tile-soft: var(--cat-amber-soft); --tile-strong: var(--cat-amber-strong); }
+.step-tile.cat-violet { --tile: var(--cat-violet); --tile-soft: var(--cat-violet-soft); --tile-strong: var(--cat-violet-strong); }
+.step-tile.cat-cyan { --tile: var(--cat-cyan); --tile-soft: var(--cat-cyan-soft); --tile-strong: var(--cat-cyan-strong); }
+.step-icon {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--tile-soft);
+  color: var(--tile-strong);
+}
+.step-icon::after {
+  content: counter(step);
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--tile-strong);
+  color: var(--panel);
+}
+.link-btn {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 24px;
+  font: inherit;
+  color: var(--brand-soft-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+@media (max-width: 520px) {
+  /* The words stay for screen readers and in the tooltip; the pill shows the share. */
+  .funnel-kept-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

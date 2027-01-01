@@ -106,7 +106,7 @@ it("adds, renames, reorders and deletes sheet tabs with cross-sheet formulas", a
   fireEvent.click(screen.getByRole("tab", { name: "Sheet2" }));
   vi.spyOn(window, "confirm").mockReturnValueOnce(true);
   fireEvent.click(sheetMenu("Sheet2", "Delete sheet"));
-  expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Data set"]);
+  await waitFor(() => expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Data set"]));
   expect(sheetMenu("Data set", "Delete sheet")).toBeDisabled();
 });
 it("persists slide settings and reveals points with presenter notes", async () => {
@@ -276,7 +276,7 @@ it("expands the gallery and sorts recent files within the ownership filter", asy
 it("navigates grouped commands by keyboard and toggles the workspace bar", async () => {
   mocks.get.mockResolvedValue({ data: makeDoc("SHEET", { cells: {}, cols: 3, rows: 20 }) });
   render(<Office />);
-  const bar = await screen.findByRole("button", { name: "Workspace apps" });
+  const bar = await screen.findByRole("button", { name: "Workplace apps" });
   expect(bar).toHaveAttribute("aria-expanded", "false");
   fireEvent.click(bar);
   expect(bar).toHaveAttribute("aria-expanded", "true");

@@ -7,10 +7,15 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { Ic, Av, Btn, Modal, Field, inputCls, cx } from "./rap_kit";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useApi, dateTime, timeAgo, displayName, goRoute } from "./live";
+import { useApi, useWide, dateTime, timeAgo, displayName, goRoute } from "./live";
 import { LoadingState } from "./NetworkStates";
 import { Page, Empty, Failed } from "./collab_shared";
 import { CallRoom, type Meeting } from "./collab_meetings";
+import { Conversation, type ConversationRow } from "./inbox/Conversation";
+import { startConversation } from "./inbox/Messages";
+import { PeoplePicker } from "./inbox/PeoplePicker";
+import { useFitHeight } from "./inbox/useFitHeight";
+import { sure } from "./sure";
 
 /* ---------------- Channels (Slack-style workspace with Facebook visuals) ---------------- */
 
@@ -56,12 +61,6 @@ const QUICK_EMOJI = ["👍", "🎉", "❤️", "👀", "✅", "🙏", "😂", "�
 const token = () =>
   (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).replace(/-/g, "").slice(0, 32);
 
-type Conversation = {
-  id: string;
-  unread_count: number;
-  other_participant: { display_name: string; avatar_url?: string } | null;
-};
-type DirectMessage = { id: string; sender_id: string; content: string; created_at: string; attachments?: Attachment[] };
 type Section = "Messages" | "Threads" | "Mentions" | "Pinned" | "Files" | "Canvas";
 const TABS: { key: Section; icon: string }[] = [
   { key: "Messages", icon: "chat" },
@@ -133,133 +132,17 @@ function MessageHead({ grouped, name, at, src }: { grouped: boolean; name: strin
   );
 }
 
-function DirectChat({
-  conversation,
-  onBack,
-  onRead,
-}: {
-  conversation: Conversation;
-  onBack: () => void;
-  onRead: () => void;
-}) {
-  const { user } = useAuth();
-  const name = displayName(conversation.other_participant);
-  const path = `/conversations/${conversation.id}/messages`;
-  const { data, error, loading, reload } = useApi<DirectMessage[]>(path);
-  const [body, setBody] = useState("");
-  const [ids, setIds] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
-  const last = data?.at(-1)?.id;
-  const scroll = useLatest(last);
-  useEffect(() => {
-    if (last) onRead();
-  }, [last, onRead]);
-  useEffect(() => {
-    const t = setInterval(() => {
-      if (!document.hidden) reload();
-    }, 8000);
-    return () => clearInterval(t);
-  }, [reload]);
-  const send = async () => {
-    if (!body.trim() || busy) return;
-    setBusy(true);
-    try {
-      await api.post(path, { content: body.trim(), attachment_ids: ids });
-      setBody("");
-      setIds([]);
-      setProblem("");
-      reload();
-      onRead();
-    } catch (e) {
-      setProblem(extractErrorMessage(e, "Message not sent. Try again."));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <section className="rap-chat-pane" aria-label={`Chat with ${name}`}>
-      <header className="rap-chat-heading">
-        <button className="rap-chat-back" aria-label="Back to channels" onClick={onBack}>
-          <Ic n="right" s={20} c="rap-chat-flip" />
-        </button>
-        <Av name={name} src={conversation.other_participant?.avatar_url} s={36} />
-        <div className="rap-chat-title">
-          <h2>{name}</h2>
-          <p>Direct message</p>
-        </div>
-      </header>
-      <div {...scroll} className="rap-chat-scroll">
-        {loading && !data && <LoadingState text="Loading messages…" />}
-        {!!error && <Failed retry={reload} />}
-        <ol className="rap-slack-list" aria-live="polite">
-          {!error && data?.length === 0 && (
-            <li className="rap-chan-intro">
-              <Av name={name} src={conversation.other_participant?.avatar_url} s={72} />
-              <h3>{name}</h3>
-              <p>This is the start of your direct messages with {name}.</p>
-            </li>
-          )}
-          {!error &&
-            data?.map((m, i) => {
-              const mine = m.sender_id === user?.id;
-              const prev = data[i - 1];
-              const sender = mine ? "You" : name;
-              const { grouped, heading } = messageGroup(m, prev, prev?.sender_id === m.sender_id);
-              return (
-                <Fragment key={m.id}>
-                  {heading}
-                  <li className="rap-slack-msg" data-grouped={grouped || undefined}>
-                    <MessageHead
-                      grouped={grouped}
-                      name={sender}
-                      at={m.created_at}
-                      src={mine ? null : conversation.other_participant?.avatar_url}
-                    />
-                    <div className="rap-slack-body">
-                      <MessageText text={m.content} />
-                      <MessageAttachments
-                        conversationId={conversation.id}
-                        messageId={m.id}
-                        attachments={m.attachments}
-                      />
-                    </div>
-                  </li>
-                </Fragment>
-              );
-            })}
-        </ol>
-      </div>
-      <footer className="rap-chat-compose">
-        <Composer
-          label="Direct message"
-          value={body}
-          onChange={(v) => setBody(v.slice(0, 10000))}
-          onSend={send}
-          sending={busy}
-          disabled={busy}
-          placeholder={`Message ${name}`}
-          attach={<AttachmentPicker selected={ids} onChange={setIds} disabled={busy} />}
-        />
-        {problem && (
-          <p role="alert" className="rap-chat-error">
-            {problem}
-          </p>
-        )}
-      </footer>
-    </section>
-  );
-}
-
 export function Channels() {
   const { user } = useAuth();
   const list = useApi<ChannelRow[]>(user ? "/channels" : null);
-  const conversations = useApi<Conversation[]>(user ? "/conversations" : null);
+  const conversations = useApi<ConversationRow[]>(user ? "/conversations" : null);
   const [dm, setDm] = useState<string | null>(null);
   const [savedView, setSavedView] = useState(false);
   const [section, setSection] = useState<Section>("Messages");
   const [sel, setSel] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [pickingDm, setPickingDm] = useState(false);
+  const pane = useFitHeight<HTMLDivElement>(16);
   const [search, setSearch] = useState("");
   const [folded, setFolded] = useState<{ channels?: boolean; dms?: boolean }>({});
   // Desktop opens the most recently active channel once (like Slack); phones keep the list first.
@@ -294,7 +177,7 @@ export function Channels() {
   };
   return (
     <>
-      <div className="rap-channel-layout" data-open={savedView || !!current || !!direct}>
+      <div className="rap-channel-layout rap-ib-channels" ref={pane} data-open={savedView || !!current || !!direct}>
         <nav aria-label="Channels" className="rap-channel-list">
           <header className="rap-chan-head">
             <h1>Channels</h1>
@@ -401,7 +284,7 @@ export function Channels() {
               <Ic n="down" s={14} />
               Direct messages
             </button>
-            <button className="rap-chan-add" aria-label="Start a direct message" onClick={() => goRoute("messenger")}>
+            <button className="rap-chan-add" aria-label="Start a direct message" onClick={() => setPickingDm(true)}>
               <Ic n="plus" s={16} />
             </button>
           </h2>
@@ -446,7 +329,7 @@ export function Channels() {
             }}
           />
         ) : direct ? (
-          <DirectChat key={direct.id} conversation={direct} onBack={() => open(null)} onRead={conversations.reload} />
+          <Conversation key={direct.id} conversation={direct} onBack={() => open(null)} onChanged={conversations.reload} />
         ) : current ? (
           <ChannelView
             key={current.id}
@@ -457,24 +340,37 @@ export function Channels() {
             onSection={setSection}
           />
         ) : (
-          <section className="rap-chat-pane rap-chat-none">
-            <Empty
-              icon="chat"
-              title={rows.length ? "No channel selected" : "No channels yet"}
-              text={
-                rows.length
-                  ? "Choose a channel or a direct message from the list to read and reply."
-                  : "Create a channel to keep project conversations, files and decisions together."
-              }
-              action={
-                <Btn icon="plus" onClick={() => setCreating(true)}>
-                  Create a channel
-                </Btn>
-              }
-            />
+          <section className="rap-chat-pane rap-chat-none rap-ib-empty">
+            <span className="rap-ib-none-art" aria-hidden="true">
+              #
+            </span>
+            <b>{rows.length ? "Choose a channel" : "No channels yet"}</b>
+            <p>
+              {rows.length
+                ? "Pick a channel or a direct message on the left."
+                : "A channel keeps a team’s conversations, files and decisions in one place."}
+            </p>
+            <button className="rap-ib-cta" onClick={() => setCreating(true)}>
+              <Ic n="plus" s={17} /> Create a channel
+            </button>
           </section>
         )}
       </div>
+      {pickingDm && (
+        <PeoplePicker
+          title="New direct message"
+          action="Message"
+          onClose={() => setPickingDm(false)}
+          onPick={async (p) => {
+            const id = await startConversation(p.id);
+            setPickingDm(false);
+            conversations.reload();
+            setDm(id);
+            setSel(null);
+            setSavedView(false);
+          }}
+        />
+      )}
       {creating && (
         <NewChannel
           onClose={() => setCreating(false)}
@@ -538,6 +434,8 @@ function ChannelFeed({
   const [sending, setSending] = useState(false);
   const sendToken = useRef<string | null>(null);
   const reportTyping = useTypingReporter(channel.id);
+  const wide = useWide();
+  const members = useApi<{ user_id: string; name: string }[]>(`/channels/${channel.id}/members`);
   const q = useApi<ChannelMsg[]>(`/channels/${channel.id}/messages`, thread ? { thread: thread.id } : undefined);
   const scope = thread?.id ?? "channel";
   useEffect(() => {
@@ -548,8 +446,9 @@ function ChannelFeed({
   const viewingHistory = history?.scope === scope;
   const messages = viewingHistory ? [...history.messages, ...(q.data ?? [])] : (q.data ?? []);
   const authors = new Map<string, string>();
+  for (const p of members.data ?? []) authors.set(p.user_id, displayName(p.name));
   for (const m of thread ? [thread, ...messages] : messages)
-    if (m.author_id && m.author_name) authors.set(m.author_id, m.author_name);
+    if (m.author_id && m.author_name && !authors.has(m.author_id)) authors.set(m.author_id, displayName(m.author_name));
   const visible = messages.filter((m) =>
     section === "Mentions"
       ? !!user && m.mentions?.includes(user.id)
@@ -609,6 +508,7 @@ function ChannelFeed({
         parent_id: thread?.id ?? null,
         client_token: sendToken.current,
         attachment_ids: attachmentIds,
+        share_attachments: attachmentIds.length > 0,
         mentions: Object.keys(mentions),
       });
       setBody("");
@@ -645,7 +545,7 @@ function ChannelFeed({
       .catch((e) => setErr(extractErrorMessage(e, "Could not update this channel.")));
     onRead();
   };
-  const recent = Array.from(authors).slice(-4);
+  const recent = Array.from(authors).filter(([id]) => (messages ?? []).some((m) => m.author_id === id)).slice(-4);
   const hasOlder = messages.length > 0 && (viewingHistory ? history.more : (q.data?.length ?? 0) === 50);
   const showList = section !== "Canvas" && section !== "Threads" && section !== "Pinned";
   return (
@@ -690,7 +590,7 @@ function ChannelFeed({
                 aria-label="Delete channel"
                 className="rap-chat-icon"
                 onClick={async () => {
-                  if (!window.confirm("Delete this channel for everyone?")) return;
+                  if (!(await sure("Delete this channel for everyone?", "Delete channel"))) return;
                   try {
                     await api.delete(`/channels/${channel.id}`);
                     onBack?.();
@@ -703,7 +603,7 @@ function ChannelFeed({
                 <Ic n="trash" />
               </button>
             )}
-            <ChannelPeople channelId={channel.id} />
+            <ChannelPeople key={members.data?.length ?? 0} channel={channel} onChange={members.reload} onLeft={() => { onBack?.(); onRead(); }} />
             <button
               className="rap-chat-icon"
               aria-label="Search this channel"
@@ -820,16 +720,21 @@ function ChannelFeed({
             ) : null}
             <ol className="rap-slack-list" aria-live="polite">
               {!q.error && q.data && !thread && (section === "Messages" ? !hasOlder : !visible.length) && (
-                <li className="rap-chan-intro">
-                  <span className="rap-chan-intro-icon" aria-hidden="true">
-                    #
+                <li className="rap-chan-intro rap-ib-intro">
+                  <span className="rap-ib-intro-mark" aria-hidden="true">
+                    {section === "Messages" ? "#" : <Ic n={section === "Files" ? "file" : "bell"} s={22} />}
                   </span>
-                  <h3>{section === "Messages" ? `Welcome to #${channel.name}` : `No ${section.toLowerCase()} yet`}</h3>
-                  <p>
-                    {section === "Messages"
-                      ? `This is the start of the channel.${visible.length ? "" : " Write the first message below."}`
-                      : `No ${section.toLowerCase()} in the loaded messages.`}
-                  </p>
+                  <div>
+                    <h3>{section === "Messages" ? `#${channel.name}` : `No ${section.toLowerCase()} yet`}</h3>
+                    <p>
+                      {section === "Messages"
+                        ? `${channel.topic ? channel.topic + " · " : ""}The start of this channel.${visible.length ? "" : " Write the first message below."}`
+                        : `No ${section.toLowerCase()} in the loaded messages.`}
+                    </p>
+                    {section === "Messages" && channel.kind === "GROUP" && user?.id === channel.owner_id && (members.data?.length ?? 2) < 2 && (
+                      <ChannelPeople channel={channel} cta onChange={members.reload} />
+                    )}
+                  </div>
                 </li>
               )}
               {!q.error && q.data && !visible.length && thread && (
@@ -842,7 +747,7 @@ function ChannelFeed({
                   const canEdit = m.author_id === user?.id;
                   const canDelete = canEdit || channel.owner_id === user?.id;
                   const open = menu?.id === m.id ? menu.kind : null;
-                  const name = m.author_name || "Former member";
+                  const name = m.author_name ? displayName(m.author_name) : "Former member";
                   return (
                     <Fragment key={m.id}>
                       {heading}
@@ -1010,6 +915,7 @@ function ChannelFeed({
           <footer className="rap-chat-compose">
             <Composer
               label="Message"
+              compact={!wide}
               disabled={sending}
               attach={
                 <>
@@ -1023,7 +929,7 @@ function ChannelFeed({
                   />
                   <select
                     className="rap-chat-mention"
-                    aria-label="Mention a recent author"
+                    aria-label="Mention someone in this channel"
                     value=""
                     disabled={sending || Object.keys(mentions).length >= 20}
                     onChange={(e) => {

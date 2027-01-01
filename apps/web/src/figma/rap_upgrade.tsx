@@ -39,7 +39,7 @@ const HEADINGS: Record<UpgradeReason, string> = {
   HIRE_REQUIRED: "Hiring needs Max or Ultra",
   HIRE_PRO_REQUIRED: "Talent search is part of Ultra",
   JOB_LIMIT: "Your plan's active job limit is reached",
-  NO_SEAT: "No free seat on your organization's plan",
+  NO_SEAT: "No free seat on your organisation's plan",
 };
 
 /** Which plan the sheet offers for each reason (NO_SEAT offers none: the owner adds seats). */
@@ -120,7 +120,7 @@ export function UpgradeSheetView({ detail, onClose }: { detail: UpgradeDetail | 
           <p>Free during launch. Existing usage limits still apply.</p>
         ) : !offer ? (
           <p className="text-slate-600">
-            The organization&apos;s owner can add seats or free one in Settings &gt; Team.
+            The organisation&apos;s owner can add seats or free one in Settings &gt; Team.
           </p>
         ) : plan ? (
           <div className="rounded-lg border border-slate-200 p-4">

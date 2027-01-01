@@ -136,7 +136,7 @@ describe("upgrade sheet", () => {
   it("sends members without a seat to the owner instead of checkout", async () => {
     render(<UpgradeSheet />);
     fire("NO_SEAT");
-    expect(await screen.findByText("No free seat on your organization's plan")).toBeInTheDocument();
+    expect(await screen.findByText("No free seat on your organisation's plan")).toBeInTheDocument();
     expect(screen.getByText(/owner can add seats/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Get / })).toBeNull();
   });

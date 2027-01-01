@@ -18,6 +18,7 @@ Member instructions start at the [member guide](product/member-guide.md); staff 
 | Product | [features](product/features.md) · [feature visibility audit](product/feature-audit.md) · [job ingestion and sources](product/job-ingestion.md) · [privacy and data handling](product/privacy-and-data.md) · [community content](product/community-content.md) |
 | Analytics | [event taxonomy and privacy](analytics/EVENTS.md) · [PostHog setup checklist](analytics/POSTHOG_SETUP.md) · staff Growth screen ([console manual](operations/staff-console.md#growth)) |
 | Decisions | [ADR log](decisions/README.md) · [companion repo absorbed](decisions/internal-repo-absorbed.md) |
+| Design | [image sources](design/IMAGE-SOURCES.md) · [enterprise foundations](design/enterprise-foundations.md) |
 | Research | [competitor research](research/competitors.md) |
 
 Production in one line: one Oracle Cloud VM running docker compose, Cloudflare in front for DNS and

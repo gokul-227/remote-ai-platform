@@ -1,3 +1,4 @@
+import { Photo } from "@/components/Photo";
 import { useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -15,6 +16,7 @@ import { holdImport } from "./io";
 import { APP_NAME, KIND_LABEL, KIND_ROUTE, type DocFile, type Kind } from "./model";
 import { KindIcon, OpenFile } from "./Shell";
 import { SlideView } from "./SlideView";
+import { sure } from "../sure";
 
 const ACCEPT: Record<Kind, string> = { DOC: ".docx", SHEET: ".xlsx,.csv", SLIDES: "" };
 const BLURB: Record<Kind, string> = {
@@ -174,8 +176,8 @@ function Start({
       danger: true,
       line: true,
       off: d.my_role !== "OWNER",
-      run: () => {
-        if (window.confirm(`Delete “${d.title}”? This can’t be undone.`))
+      run: async () => {
+        if (await sure(`Move “${d.title}” to Trash?`, "Move to Trash", "You can restore it for 30 days."))
           void act(() => api.delete(`/documents/${d.id}`), "Couldn’t delete this file.");
       },
     },
@@ -183,7 +185,8 @@ function Start({
   const kind1 = kinds[0];
   return (
     <div className="rap-of-start">
-      <header>
+      <header className="rap-of-hero" data-kind={initial ?? "ALL"}>
+        <Photo name={initial === "SHEET" ? "supplies" : initial === "SLIDES" ? "palette" : "desk"} sizes="1300px" />
         {initial && <KindIcon kind={initial} s={24} />}
         <div>
           <h1>{initial ? APP_NAME[initial] : "Docs, Sheets and Slides"}</h1>

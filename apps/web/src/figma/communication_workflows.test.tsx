@@ -24,23 +24,23 @@ describe("private group requests and direct-message files", () => {
     });
     const approved = vi.fn();
     render(<PrivateGroupAccess groupId="private" onApproved={approved} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Request to join" }));
-    await screen.findByText(/Your request is pending/);
+    fireEvent.click(await screen.findByRole("button", { name: "Ask to join" }));
+    await screen.findByText("Request sent");
     expect(approved).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Cancel request" }));
-    await screen.findByRole("button", { name: "Request to join" });
+    await screen.findByRole("button", { name: "Ask to join" });
     expect(post).toHaveBeenLastCalledWith("/groups/private/leave");
-    fireEvent.click(screen.getByRole("button", { name: "Request to join" }));
-    await screen.findByText(/Your request is pending/);
+    fireEvent.click(screen.getByRole("button", { name: "Ask to join" }));
+    await screen.findByText("Request sent");
     status = "active";
-    fireEvent.click(screen.getByRole("button", { name: "Check approval" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
     await waitFor(() => expect(approved).toHaveBeenCalled());
   });
   it("hides request controls for banned users", async () => {
     get.mockResolvedValue({ data: { status: "banned" } });
     render(<PrivateGroupAccess groupId="private" onApproved={vi.fn()} />);
     await screen.findByText(/access to this group is restricted/);
-    expect(screen.queryByRole("button", { name: "Request to join" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ask to join" })).not.toBeInTheDocument();
   });
   it("uses a conversation-scoped download and removes a previous link after revocation", async () => {
     get.mockResolvedValueOnce({ data: { url: "https://storage.test/signed" } });
@@ -52,7 +52,7 @@ describe("private group requests and direct-message files", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /Plan.txt/ }));
-    expect(await screen.findByRole("link", { name: "Download file" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: /Open/ })).toHaveAttribute(
       "href",
       "https://storage.test/signed",
     );
@@ -60,6 +60,6 @@ describe("private group requests and direct-message files", () => {
     get.mockRejectedValueOnce({ response: { status: 404 } });
     fireEvent.click(screen.getByRole("button", { name: /Plan.txt/ }));
     await screen.findByRole("alert");
-    expect(screen.queryByRole("link", { name: "Download file" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Open/ })).not.toBeInTheDocument();
   });
 });

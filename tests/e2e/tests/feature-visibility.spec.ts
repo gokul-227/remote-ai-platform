@@ -23,7 +23,7 @@ test("sign-in lands on a home overview with a checklist and every area", async (
   const steps = page.getByRole("list", { name: "Getting started" });
   await expect(steps).toBeVisible();
   await expect(steps.getByRole("button", { name: "Join a community" })).toBeVisible();
-  for (const area of ["Jobs", "Work", "People", "Inbox", "Account"])
+  for (const area of ["People", "Jobs", "Freelance", "Workplace", "Inbox", "Account"])
     await expect(page.getByRole("heading", { level: 3, name: area, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Hiring overview" }).click();
   await expect(page).toHaveURL(/#codash/);
@@ -46,7 +46,7 @@ test("on a phone, the Home tab and the menu reach the overview, feed, assistant 
   const drawer = page.getByRole("dialog", { name: "Menu" });
   for (const item of ["Dashboard", "AI assistant", "Settings and privacy"])
     await expect(drawer.getByRole("button", { name: item, exact: true })).toBeVisible();
-  await drawer.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Work", exact: true }).click();
+  await drawer.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Workplace", exact: true }).click();
   await mobile.getByRole("button", { name: "Menu" }).click();
   await expect(
     page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: "Files", exact: true }),
@@ -78,7 +78,7 @@ test("a member creates a community and a channel and posts in it", async ({ page
   await page.getByRole("button", { name: "Create group" }).first().click();
   const guild = unique("Remote QA guild").split("@")[0];
   await page.getByLabel("Group name").fill(guild);
-  await page.getByLabel("Description").fill("People who test remote products.");
+  await page.getByLabel("What is it about?").fill("People who test remote products.");
   await page.getByRole("button", { name: "Create group" }).last().click();
   await expect(page).toHaveURL(/#group\//);
   await expect(page.getByRole("heading", { level: 1, name: guild })).toBeVisible();

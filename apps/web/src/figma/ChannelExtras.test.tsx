@@ -29,11 +29,13 @@ vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "u1", email: "a@exa
 import { ChannelPeople, ChannelPins, SavedMessages } from "./ChannelExtras";
 
 describe("channel extras", () => {
-  it("lists members with the owner marked", async () => {
-    render(<ChannelPeople channelId="c1" />);
+  it("lists members with the owner marked, and lets the owner add and remove people", async () => {
+    render(<ChannelPeople channel={{ id: "c1", kind: "GROUP", owner_id: "u1", name: "launch" }} />);
     expect(await screen.findByLabelText("Members, 2")).toBeTruthy();
     expect(screen.getByText("Grace Hopper")).toBeTruthy();
     expect(screen.getByText("Owner")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Add people/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove" })).toBeTruthy();
   });
 
   it("unpins a pinned message", async () => {

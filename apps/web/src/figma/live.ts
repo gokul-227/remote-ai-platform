@@ -110,7 +110,7 @@ export function formatPay(j: ApiJob): string {
   const lo = pos(salary ? j.salary_min : j.budget_min),
     hi = pos(salary ? j.salary_max : j.budget_max);
   if (lo == null && hi == null) return "";
-  const sym = !j.currency || j.currency === "USD" ? "$" : `${j.currency} `;
+  const sym = { USD: "$", EUR: "€", GBP: "£" }[j.currency || "USD"] ?? `${j.currency} `;
   const f = (n: number) => `${sym}${n >= 10000 ? Math.round(n / 1000) + "K" : n.toLocaleString()}`;
   const amount = lo != null && hi != null && lo !== hi ? `${f(lo)} - ${f(hi)}` : f((lo ?? hi) as number);
   // Some sources tag hourly rates as yearly; a "yearly" figure under 1,000 is not a salary, so show no period.
@@ -138,24 +138,12 @@ export function toFigmaJob(j: ApiJob): FigmaJob {
   };
 }
 
-/**
- * A link from user or third-party data, only if it is http(s); otherwise
- * undefined, so javascript:/data: URLs never reach an href, src or window.open.
- * (The API rejects them on input; this covers anything stored earlier.)
- */
-export function safeHref(url: string | null | undefined): string | undefined {
-  if (!url) return undefined;
-  try {
-    const u = new URL(url.trim());
-    return u.protocol === "https:" || u.protocol === "http:" ? u.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
+import { safeHref } from "@/lib/href";
+export { safeHref };
 
 // Kept in a dependency-free module so public pages can remember a destination
 // without loading the API client (Supabase + axios); re-exported for the app.
-export { AUTH_ROUTES, registrationRoute, rememberReturnTo, takeReturnTo } from "@/lib/returnTo";
+export { AUTH_ROUTES, registrationRoute, peekReturnTo, rememberReturnTo, takeReturnTo } from "@/lib/returnTo";
 
 /** Navigate the hash router. Kept in one place so components never write window state directly. */
 export function goRoute(route: string) {

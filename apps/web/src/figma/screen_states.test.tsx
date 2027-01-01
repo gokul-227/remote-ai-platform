@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Loading, error, empty and populated states for app screens that had no test (PAGE_LEDGER.md):
@@ -47,13 +47,13 @@ vi.mock("./live", async (importOriginal) => {
 
 import { REG } from "./App";
 import { goRoute } from "./live";
-import { CoPayments, Earnings } from "./rap_work";
-import { Dashboard, Engineers } from "./rap_home";
+import { CoPayments, Earnings } from "./FreelanceMoney";
+import { Dashboard } from "./rap_home";
 import { CodeReview } from "./github/CodeReview";
 import { GitHub } from "./github/GitHub";
 import { GroupDetail } from "./rap_pages";
 import { SharedFile } from "./rap_files";
-import { WorkLedger } from "./rap_enterprise";
+import { WorkLedger } from "./FreelanceDiary";
 
 const fail = (status = 500) => ({ response: { status } });
 const loading: Res = { loading: true };
@@ -153,14 +153,47 @@ describe("#earnings and #copayments", () => {
     h.res["/payments/transactions"] = { error: fail() };
     render(<CoPayments />);
     expect(screen.getByText("We couldn't load your payment records.")).toBeInTheDocument();
-    expect(screen.queryByText("Your transaction history starts here")).toBeNull();
+    expect(screen.queryByText("No payments yet")).toBeNull();
   });
   it("invites to view contracts when nothing is recorded", () => {
     h.res["/payments/wallet"] = { data: { currency: "USD", total_earned: 0 } };
     h.res["/payments/transactions"] = { data: [] };
     render(<Earnings />);
-    expect(screen.getByText("Your transaction history starts here")).toBeInTheDocument();
-    expect(screen.getByText("Payments aren’t live yet")).toBeInTheDocument();
+    expect(screen.getByText("No payments yet")).toBeInTheDocument();
+    expect(screen.getByText(/We never hold or move your money/)).toBeInTheDocument();
+  });
+  it("adds up contract steps per currency and never mixes currencies", () => {
+    h.res["/payments/transactions"] = { data: [] };
+    const step = (id: string, status: string, amount: number) => ({ id, status, amount, title: id });
+    const contract = { worker_id: "me", client_id: "c", status: "ACTIVE", client: { full_name: "Cleo Client" } };
+    h.res["/contracts/me"] = {
+      data: [
+        {
+          ...contract,
+          id: "a",
+          title: "Logo",
+          currency: "EUR",
+          milestones: [step("Draft", "APPROVED", 200), step("Final", "PENDING", 300)],
+        },
+        { ...contract, id: "b", title: "Site", currency: "USD", milestones: [step("Build", "PENDING", 50)] },
+        {
+          ...contract,
+          id: "x",
+          title: "Unsigned",
+          status: "OFFERED",
+          currency: "EUR",
+          milestones: [step("Hidden", "PENDING", 999)],
+        },
+      ],
+    };
+    render(<Earnings />);
+    const euro = screen.getByRole("region", { name: "Payments in EUR" });
+    expect(euro).toHaveTextContent("Approved€200");
+    expect(euro).toHaveTextContent("Still to come€300");
+    expect(euro).not.toHaveTextContent("Paid");
+    expect(screen.getByRole("region", { name: "Payments in USD" })).toHaveTextContent("Still to come$50");
+    expect(screen.queryByText("Hidden")).toBeNull();
+    delete h.res["/contracts/me"];
   });
   it("lists recorded payments", () => {
     h.res["/payments/wallet"] = { data: { currency: "USD", total_spent: 120 } };
@@ -213,6 +246,27 @@ describe("#dash", () => {
     };
     render(<Dashboard />);
     expect(screen.getByText("Remote Copywriter")).toBeInTheDocument();
+    expect(screen.getByText("1 role matched to you")).toBeInTheDocument();
+  });
+});
+
+describe("#dash insights", () => {
+  it("counts how far applications got and which missing skills come back most", () => {
+    const row = (status: string) => ({ application: { status } });
+    h.res["/applications/me"] = { data: ["SUBMITTED", "REVIEWING", "SHORTLISTED", "WITHDRAWN"].map(row) };
+    const match = (id: string, missing_skills: string[]) => ({
+      id,
+      overall_score: 80,
+      missing_skills,
+      job: { id, title: id },
+    });
+    h.res["/matching/recommendations"] = { data: [match("A", ["Go", "Rust"]), match("B", ["Go"])] };
+    render(<Dashboard />);
+    const steps = within(screen.getByRole("region", { name: "Your applications" })).getAllByRole("listitem");
+    expect(steps.map((s) => s.textContent)).toEqual(["3Applied", "2In review", "1Interview", "0Yes"]);
+    const learn = within(screen.getByRole("region", { name: "Worth learning next" })).getAllByRole("listitem");
+    expect(learn.map((s) => s.textContent)).toEqual(["Goin 2 of 2 matches", "Rustin 1 of 2 matches"]);
+    delete h.res["/applications/me"];
   });
 });
 
@@ -307,34 +361,6 @@ describe("#sharedfile", () => {
   });
 });
 
-describe("#suggestions", () => {
-  it("shows loading, an error with retry, no matches and professionals", () => {
-    h.res["/engineers"] = loading;
-    const a = render(<Engineers />);
-    expect(screen.getByText("Loading…")).toBeInTheDocument();
-    a.unmount();
-
-    h.res["/engineers"] = { error: fail() };
-    const b = render(<Engineers />);
-    expect(screen.getByText("We couldn’t load professionals.")).toBeInTheDocument();
-    expect(screen.queryByText(/No professionals match/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(h.reload).toHaveBeenCalled();
-    b.unmount();
-
-    h.res["/engineers"] = { data: [] };
-    const c = render(<Engineers />);
-    expect(screen.getByText(/No professionals match these filters/)).toBeInTheDocument();
-    c.unmount();
-
-    h.res["/engineers"] = {
-      data: [{ id: "e1", user_id: "u1", full_name: "Robin Writer", headline: "Copywriter", skills: ["SEO"] }],
-    };
-    render(<Engineers />);
-    expect(screen.getByRole("button", { name: "Robin Writer" })).toBeInTheDocument();
-  });
-});
-
 describe("#worklog", () => {
   it("shows a loading row, then the empty state", async () => {
     h.res["/projects/my-tasks"] = loading;
@@ -378,10 +404,10 @@ describe("#worklog", () => {
     });
     render(<WorkLedger />);
     expect(await screen.findByText("Drafted")).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "Write brief" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Write brief" })).toBeInTheDocument();
     expect(screen.getByText(/totals may be incomplete/)).toBeInTheDocument();
     await act(async () => {});
-    await waitFor(() => expect(screen.getAllByText("1.5").length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText("1h 30m").length).toBeGreaterThan(0));
   });
   it("counts my recorded minutes by local week and keeps voided entries in the list", async () => {
     h.res["/projects/my-tasks"] = { data: [{ project_id: "p", task: { id: "t", title: "Draft" } }] };
@@ -406,14 +432,16 @@ describe("#worklog", () => {
       },
     });
     render(<WorkLedger />);
-    expect(await screen.findByText(/voided: Duplicate/)).toBeInTheDocument();
+    expect(await screen.findByText("Not counted: Duplicate")).toBeInTheDocument();
     expect(screen.queryByText("Private")).toBeNull();
-    expect(screen.getByRole("article")).toHaveTextContent("1h 15m Draft");
-    expect(screen.getAllByRole("cell", { name: "1.25" })).toHaveLength(2);
-    expect(screen.getByText("1.58 hours · 2 entries · 1 project")).toBeInTheDocument();
+    const week = screen.getByRole("region", { name: "Your week" });
+    const total = () => week.querySelector("b")!.textContent;
+    expect(total()).toBe("1h 15m");
+    expect(screen.getByRole("heading", { name: "1h 35m in total" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: "Draft" })).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
-    expect(screen.getByRole("article")).toHaveTextContent("20m Draft");
+    expect(total()).toBe("20m");
     fireEvent.click(screen.getByRole("button", { name: "This week" }));
-    expect(screen.getByRole("article")).toHaveTextContent("1h 15m Draft");
+    expect(total()).toBe("1h 15m");
   });
 });

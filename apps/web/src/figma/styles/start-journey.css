@@ -1,0 +1,59 @@
+/* A new member: one question, one page that fills itself, then the jobs that fit. */
+.rap-why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.rap-why > button { position: relative; display: grid; align-content: end; gap: 8px; min-height: 330px; padding: 28px; border-radius: 32px; text-align: left; color: #fff; background: linear-gradient(150deg, #0b5cf0, #0a3aa8); overflow: hidden; transition: transform .35s var(--rap-ease-glide), box-shadow .35s; animation: rap-why-in .5s var(--rap-ease-glide) backwards; }
+.rap-why > button:nth-child(2) { background: linear-gradient(150deg, #0a8f6c, #075a5f); animation-delay: .07s; }
+.rap-why > button:nth-child(3) { background: linear-gradient(150deg, #8a45f5, #4a22b8); animation-delay: .14s; }
+.rap-why > button:hover { transform: translateY(-6px); box-shadow: 0 30px 60px -28px rgb(7 30 90 / .8); }
+@keyframes rap-why-in { from { opacity: 0; transform: translateY(26px); } }
+.rap-why span { position: absolute; top: 28px; left: 28px; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 24px; background: rgb(255 255 255 / .18); }
+.rap-why strong { font-size: clamp(28px, 2.6vw, 38px); font-weight: 800; line-height: 1; letter-spacing: -.045em; }
+.rap-why em { max-width: 26ch; font-size: 17px; font-style: normal; line-height: 1.4; }
+.rap-why > button > svg { position: absolute; top: 52px; right: 28px; transition: transform .3s; }
+.rap-why > button:hover > svg { transform: translateX(6px); }
+.rap-why-later { margin: 22px 4px; font-size: 16px; color: var(--jj-mute); }
+.rap-cv { position: relative; display: flex; align-items: center; gap: 18px; padding: 22px 24px; border-radius: 28px; color: #fff; background: linear-gradient(120deg, #0b5cf0, #0a3aa8); cursor: pointer; transition: box-shadow .25s; }
+.rap-cv:hover, .rap-cv:focus-within { box-shadow: 0 0 0 4px rgb(7 87 224 / .3); }
+.rap-cv > span:nth-child(2) { display: grid; flex: 1; min-width: 0; gap: 2px; font-size: 15px; }
+.rap-cv strong { font-size: 22px; font-weight: 800; letter-spacing: -.03em; }
+.rap-cv-icon { display: grid; flex: none; place-items: center; width: 60px; height: 60px; border-radius: 20px; background: rgb(255 255 255 / .18); }
+.rap-cv[data-busy="true"] .rap-cv-icon { animation: rap-cv-read 1s ease-in-out infinite alternate; }
+@keyframes rap-cv-read { to { transform: translateY(-6px) rotate(-6deg); } }
+.rap-cv-pick { flex: none; padding: 12px 18px; border-radius: 15px; font-weight: 750; color: #0a3aa8; background: #fff; }
+.rap-pj-choices.four { grid-template-columns: repeat(4, 1fr); }
+.rap-pj-see-me { display: flex; align-items: flex-start; gap: 14px; padding: 18px; border-radius: 20px; color: var(--jj-ink); background: var(--jj-soft); cursor: pointer; }
+.rap-pj-see-me > input { margin-top: 3px; }
+.rap-pj-see-me > span { display: grid; gap: 2px; font-size: 15px; }
+.rap-pj-see-me strong { font-size: 16px; }
+:root:root .rap-pj-bar > .rap-pj-later { margin-right: auto; padding-inline: 14px; font-size: 16px; font-weight: 650; color: var(--jj-mute); }
+.rap-me-card { display: grid; justify-items: center; gap: 6px; padding: 34px 24px; border-radius: 32px; text-align: center; color: var(--jj-mute); background: linear-gradient(#0b5cf0 0 96px, var(--rap-surface) 96px); }
+:root:root .rap-me-card h2 { margin-top: 6px; font-size: 27px; font-weight: 800; letter-spacing: -.04em; color: var(--jj-ink); }
+.rap-me-card > p { font-size: 17px; color: var(--jj-ink); }
+.rap-me-card > .rap-me-where { font-size: 15px; color: var(--jj-mute); }
+.rap-me-card > b { padding: 6px 14px; border-radius: 99px; font-size: 14px; color: var(--jj-good); background: var(--jj-good-soft); }
+.rap-me-card .rap-tm-skills { justify-content: center; }
+.rap-ready-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0; }
+.rap-ready-head > div { display: flex; flex-wrap: wrap; gap: 8px; }
+:root:root .rap-ready-head h2 { font-size: 24px; font-weight: 800; letter-spacing: -.035em; color: var(--jj-ink); }
+:root:root .rap-ready-head button { min-height: 46px; padding-inline: 18px; border-radius: 15px; font-weight: 700; }
+.rap-ready-job { display: grid; align-content: start; gap: 10px; width: 100%; height: 100%; text-align: left; color: var(--jj-mute); }
+.rap-ready-job > .rap-tm-top > span:nth-child(2) { flex: 1; min-width: 0; font-weight: 650; }
+.rap-ready-job > strong { font-size: 20px; font-weight: 800; line-height: 1.15; letter-spacing: -.03em; color: var(--jj-ink); }
+@media (max-width: 1100px) { .rap-pj > .rap-me:not([data-open="true"]) { display: none; } }
+@media (max-width: 720px) {
+  .rap-why { grid-template-columns: 1fr; gap: 12px; padding-inline: 12px; }
+  .rap-why > button { min-height: 156px; padding: 20px 20px 20px 104px; align-content: center; }
+  .rap-why span { top: 50%; left: 18px; width: 66px; height: 66px; translate: 0 -50%; }
+  .rap-why > button > svg { top: 20px; right: 18px; }
+  .rap-why-later { padding-inline: 16px; }
+  .rap-cv { flex-wrap: wrap; padding: 20px 16px; }
+  .rap-cv-pick { flex: 1 1 100%; text-align: center; }
+  .rap-pj-choices.four { grid-template-columns: 1fr 1fr; }
+  .rap-ready-head { padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .rap-why > button, .rap-cv .rap-cv-icon { animation: none !important; } }
+/* first set-up: one thing to do, so the account menu steps back until it is finished */
+@media (min-width: 901px) {
+  body:has(.rap-first-setup) .rap-sidebar:not(.open) { display: none; }
+  :root:root .rap-main:has(.rap-first-setup) { padding-left: 0; }
+  .rap-main:has(.rap-first-setup) .rap-jx-page { max-width: 1180px; margin-inline: auto; }
+}

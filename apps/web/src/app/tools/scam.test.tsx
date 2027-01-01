@@ -31,11 +31,12 @@ describe("job scam checklist", () => {
 
   it("updates the result as boxes are ticked", () => {
     render(<ScamCheck />);
-    expect(screen.getByRole("status").textContent).toContain("None of these warning signs");
+    expect(screen.getByRole("status").textContent).toContain("Nothing found yet");
     const boxes = screen.getAllByRole("checkbox");
     fireEvent.click(boxes[0]);
     fireEvent.click(boxes[1]);
     expect(screen.getByRole("status").textContent).toContain("2 warning signs");
+    expect(screen.getByRole("heading", { name: "Why it matters" })).toBeTruthy();
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Please pay the registration fee before starting work" } });
     expect(screen.getByText("Your text mentions this")).toBeTruthy();
   });

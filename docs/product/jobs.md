@@ -268,11 +268,10 @@ is your own, the whole comparison is refused (RAP-F-053).
 
 ### Hiring analytics
 
-**Hiring overview** shows **Hiring analytics** for the organisation you act for, over applications from the last
-30, 90 or 365 days: totals (in progress, hired, not selected, withdrawn or cancelled), a funnel with how many
-applications reached each stage and how many are in it now, the median time from applying to each stage, where
-applicants came from (applied directly or invited by your team) and the same counts per job with the median time
-to hire (`GET /api/v1/companies/me/hiring-analytics?days=&job_id=`). It is built from the pipeline's own data, so a
+**Hiring overview** shows **Your numbers** for the organisation you act for, over the applications of the last month,
+three months or year: how many reached each stage with the usual time from applying, how many are in progress, not
+selected or withdrawn, where applicants came from, and each job with its applicants and hires; a job opens its
+applicants (`GET /api/v1/companies/me/hiring-analytics?days=&job_id=`). It is built from the pipeline's own data, so a
 stage's "now" count equals its pipeline column; it holds counts only, never names (RAP-F-055).
 
 ### How to review applicants

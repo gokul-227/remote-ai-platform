@@ -1,4 +1,5 @@
-import { Btn, Card, Ic } from "./rap_kit";
+import { Art } from "@/components/Art";
+import { Btn, Card } from "./rap_kit";
 import { goRoute, statusOf } from "./live";
 
 /** The hiring APIs answer 404 "Create your organization profile first" to members without one (A-08). */
@@ -12,11 +13,11 @@ export function OrgSetup({ what }: { what: string }) {
   return (
     <Card>
       <div role="status" data-testid="org-setup" className="v2-empty">
-        <Ic n="building" s={28} c="mx-auto" />
-        <h3>Set up your organization page first</h3>
-        <p>{what} require an organization. Setting one up publishes a public company page.</p>
+        <Art name="companies" className="rap-empty-art" />
+        <h3>Set up your organisation page first</h3>
+        <p>{what} live on your public organisation page.</p>
         <Btn c="mt-4" onClick={() => goRoute(what === "Project boards" ? "coprofile/projects" : what === "Job postings" ? "coprofile/postjob" : "coprofile")}>
-          Set up organization page
+          Set up organisation page
         </Btn>
       </div>
     </Card>

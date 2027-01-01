@@ -33,7 +33,7 @@ from app.domains.channels.typing import clear_typing, mark_typing, who_is_typing
 from app.domains.companies.models import CompanyProfile
 from app.domains.documents.schemas import CanvasOut
 from app.domains.files.attachments import accessible_file as _file_for
-from app.domains.files.attachments import accessible_files
+from app.domains.files.attachments import accessible_files, share_for_viewing
 from app.domains.files.schemas import DownloadLink
 from app.domains.meetings.router import may_invite
 from app.domains.meetings.schemas import MeetingResponse
@@ -62,6 +62,8 @@ class MessageIn(BaseModel):
     mentions: list[uuid.UUID] = Field(default_factory=list, max_length=20)
     client_token: str | None = Field(default=None, min_length=8, max_length=64)
     attachment_ids: list[uuid.UUID] = Field(default_factory=list, max_length=10)
+    # Give the channel's members view access in Files to the attached files.
+    share_attachments: bool = False
 
 
 class EditIn(BaseModel):
@@ -457,9 +459,20 @@ async def post_message(
         if parent is None or parent.channel_id != ch.id or parent.parent_id is not None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Replies go on a top-level message in this channel")
     attachment_ids = list(dict.fromkeys(payload.attachment_ids))
+    attached = []
     for node_id in attachment_ids:
-        if not await _file_for(db, node_id, current_user):
+        node = await _file_for(db, node_id, current_user)
+        if not node:
             raise HTTPException(404, "Attachment not found")
+        attached.append(node)
+    if payload.share_attachments and attached:
+        if ch.kind == "PROJECT":
+            await share_for_viewing(db, attached, current_user, project_id=ch.project_id)
+        else:
+            members = list(await db.scalars(select(ChannelMember.user_id).where(
+                ChannelMember.channel_id == ch.id, ChannelMember.active.is_(True)
+            )))
+            await share_for_viewing(db, attached, current_user, user_ids=members)
     mentioned: list[uuid.UUID] = []
     for uid in dict.fromkeys(payload.mentions):
         user = await db.get(User, uid)

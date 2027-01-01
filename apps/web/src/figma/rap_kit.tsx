@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 export { RichText } from "./richtext";
+import { Art, PLACE_CAT, type ArtName } from "@/components/Art";
 export const cx = (...a: unknown[]) => a.filter(Boolean).join(" ");
 
 export { Ic } from "./icons";
@@ -57,6 +58,10 @@ export function Av({
           height={s}
           loading="lazy"
           referrerPolicy="no-referrer"
+          // On server-rendered pages the photo can fail before React attaches onError.
+          ref={(el) => {
+            if (el?.complete && el.naturalWidth === 0 && el.currentSrc) setFailed(photo);
+          }}
           onError={() => setFailed(photo)}
           className={cx("h-full w-full rounded-full object-cover", ring && "ring-2 ring-brand ring-offset-2")}
         />
@@ -122,11 +127,13 @@ export function Btn({
   c = "",
   type,
   "aria-label": ariaLabel,
+  "aria-expanded": ariaExpanded,
 }: {
   children?: ReactNode;
   /** "button" inside a form so a click does not submit it; unset keeps the browser default. */
   type?: "button" | "submit";
   "aria-label"?: string;
+  "aria-expanded"?: boolean;
   v?: string;
   sm?: boolean;
   onClick?: () => void;
@@ -156,6 +163,7 @@ export function Btn({
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
+      aria-expanded={ariaExpanded}
       data-control={v}
       className={cx(
         base,
@@ -459,29 +467,55 @@ export function Stars({ v }: { v: number }) {
   );
 }
 
+/** The bold title of a place: colour, picture and its one main action. */
+export function TitleBand({
+  title,
+  tone,
+  art,
+  action,
+}: {
+  title: string;
+  tone?: "violet" | "green" | "orange" | "pink" | "teal";
+  art: ArtName;
+  action?: ReactNode;
+}) {
+  return (
+    <header className="rap-ac-hero rap-band" data-tone={tone}>
+      <div>
+        <h1>{title}</h1>
+        {action && <div className="rap-band-do">{action}</div>}
+      </div>
+      <Art name={art} className="rap-ac-art" />
+    </header>
+  );
+}
+
 /**
- * The one page header used on every member screen: a white card with the
- * page's h1, a short description and its primary actions on the right.
+ * The one page header used on every member screen: a soft brand-tint gradient with the page's h1,
+ * a short description, its primary actions, and (with `art`) a picture of the place on the right.
  */
 export function PageHeader({
   title,
   sub,
   actions,
   children,
+  art,
 }: {
   title: ReactNode;
   sub?: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
+  art?: ArtName;
 }) {
   return (
-    <header className="rap-page-head">
-      <div className="min-w-0">
+    <header className="rap-page-head rap-head-visual" data-cat={art ? PLACE_CAT[art] : undefined}>
+      <div className="min-w-0 rap-head-copy">
         <h1>{title}</h1>
         {sub && <p>{sub}</p>}
         {children}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="rap-head-actions flex flex-wrap items-center gap-2">{actions}</div>}
+      {art && <Art name={art} className="rap-head-art" />}
     </header>
   );
 }

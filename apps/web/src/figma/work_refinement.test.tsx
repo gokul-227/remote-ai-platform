@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "u1", role: "ENGINEER" } }) }));
 vi.mock("@/lib/api", () => ({
-  default: { post: vi.fn(async () => ({})), delete: vi.fn(async () => ({})) },
+  default: { post: vi.fn(async () => ({})), patch: vi.fn(async () => ({})), delete: vi.fn(async () => ({})) },
   extractErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 const job = { id: "j1", title: "Contract design", job_type: "contract", company_name: "Acme", posted_at: "2026-11-23" };
@@ -25,9 +25,27 @@ vi.mock("./live", async (importOriginal) => {
               : []
             : path === "/saved-jobs"
               ? [saved]
-              : path === "/files"
-                ? [{ id: "doc", kind: "file", name: "Portfolio" }]
-                : undefined,
+              : path === "/matching/recommendations" && params?.kind === "freelance"
+                ? [
+                    {
+                      id: "m1",
+                      status: "new",
+                      overall_score: 71,
+                      job,
+                      matching_skills: ["Figma"],
+                      missing_skills: ["Blender"],
+                    },
+                    { id: "m2", status: "new", overall_score: 90, job: saved },
+                    {
+                      id: "m3",
+                      status: "dismissed",
+                      overall_score: 99,
+                      job: { ...job, id: "no", title: "Hidden one" },
+                    },
+                  ]
+                : path === "/files"
+                  ? [{ id: "doc", kind: "file", name: "Portfolio" }]
+                  : undefined,
         loading: false,
         error: null,
         reload: vi.fn(),
@@ -35,7 +53,9 @@ vi.mock("./live", async (importOriginal) => {
     },
   };
 });
-import { Work, WorkTabs, AI_TAB } from "./rap_work";
+import api from "@/lib/api";
+import { Work } from "./FreelanceFind";
+import { WorkTabs, AI_TAB } from "./rap_work";
 
 describe("Work refinements", () => {
   beforeEach(() => {
@@ -44,10 +64,23 @@ describe("Work refinements", () => {
   });
   it("shows saved contracts beyond the current search page", async () => {
     render(<Work />);
-    await userEvent.click(screen.getByRole("tab", { name: "Saved jobs (1)" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Saved (1)" }));
     expect(screen.getByRole("button", { name: "Older saved contract" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Contract design" })).not.toBeInTheDocument();
     expect(within(screen.getByRole("tablist", { name: "Projects" })).getAllByRole("tab")).toHaveLength(4);
+  });
+  it("shows matched projects best first, says why they fit and hides one that does not", async () => {
+    render(<Work matched />);
+    expect(screen.getByRole("heading", { name: "Best matches", level: 1 })).toBeInTheDocument();
+    const titles = within(screen.getByRole("list", { name: "Available projects" })).getAllByRole("heading", {
+      level: 2,
+    });
+    expect(titles.map((t) => t.textContent)).toEqual(["Older saved contract", "Contract design"]);
+    await userEvent.click(screen.getByRole("button", { name: "Contract design" }));
+    expect(screen.getByRole("list", { name: "Skills you have" })).toHaveTextContent("Figma");
+    expect(screen.getByRole("list", { name: "Skills you could add" })).toHaveTextContent("Blender");
+    await userEvent.click(screen.getByRole("button", { name: "Not for me" }));
+    expect(api.patch).toHaveBeenCalledWith("/matching/m1/status", { status: "dismissed" });
   });
   it("preserves the selected list tab when returning from AI matches", async () => {
     render(

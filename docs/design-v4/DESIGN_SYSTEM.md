@@ -62,8 +62,13 @@ Focus: 2px brand outline, 2px offset, never removed. Icons: lucide-style set in 
   area); bottom tabs Home, Jobs, Work, People, Inbox, Menu (current one blue with a bar); popovers become
   bottom sheets with a grab bar; Menu opens the account menu, places and the current place's screens.
 
-- Staff console (`apps/admin`): same tokens and top bar, 320px left menu, tables, grey pill filters; its sign-in
-  follows the member one (blue product name, sentence and points on the grey page, 396px card), no gradient.
+- Staff console (`apps/admin`): same tokens and top bar, 320px left menu, tables, grey pill filters. Its colour
+  layer lives in `apps/admin/src/app/energy.css` (owner direction of 2027-01-01, replacing the flat rule below
+  for the console): hero gradient blue #0866FF → indigo #4F46E5 → cyan #06B6D4, six category colours (soft,
+  strong, gradient) per theme, page heads tinted in the section's colour with a small console picture on the
+  right (hidden on phones and when screen actions sit in the head), coloured summary tiles and icon tiles,
+  theme-coloured empty-state pictures, and a sign-in hero where white text sits on a scrim (4.5:1 at every
+  point). Work lists and tables stay calm.
 - Public pages signed out (`PublicChrome.tsx` `SiteNav`, styles in `fb-shell.css`): the same 56px white top
   bar with the 40px logo, a 240px job search pill (a plain GET form to `/remote-jobs`), the main section links
   (one row from 1280px, a scrolling second row below; same links for search engines), **Log in** and

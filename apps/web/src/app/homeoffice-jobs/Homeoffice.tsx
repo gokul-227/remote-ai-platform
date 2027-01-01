@@ -18,6 +18,7 @@ import { socialMetadata } from "@/lib/share";
 import { SITE_URL, type PublicJob } from "@/lib/site";
 import { FaqSection } from "../Faq";
 import { Breadcrumbs, JsonLd, PublicFrame } from "../PublicChrome";
+import { Art } from "@/components/Art";
 
 export type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -104,7 +105,8 @@ export async function HomeofficePage({ thema: t, searchParams }: { thema: Thema 
   return (
     <PublicFrame wide>
       <div lang="de">
-        <header className="rap-pub-hero rap-page-hero rap-page-hero-flat">
+        <header className="rap-pub-hero rap-page-hero rap-page-hero-flat rap-pub-tint" data-cat="cyan">
+          <Art name="home" className="rap-head-art" />
           <Breadcrumbs trail={trail(t)} />
           <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{t.heading}</h1>
           <p className="mt-2 max-w-3xl">{t.intro}</p>

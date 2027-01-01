@@ -1,3 +1,4 @@
+import { Photo, photoFor } from "@/components/Photo";
 import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -121,7 +122,9 @@ export function PersonCard({
     goRoute(p.profileId ? `engineer/${encodeURIComponent(p.profileId)}` : `member/${encodeURIComponent(p.userId)}`);
   return (
     <article className="rap-netcard" aria-label={p.name}>
-      <div className="rap-netcard-cover" data-tone={tone(p.name)} />
+      <div className="rap-netcard-cover" data-tone={tone(p.name)}>
+        <Photo name={photoFor(p.headline || "", p.userId)} sizes="260px" />
+      </div>
       <button aria-label={`Dismiss ${p.name}`} className="rap-netcard-dismiss" onClick={onDismiss}>
         <Ic n="x" s={16} />
       </button>

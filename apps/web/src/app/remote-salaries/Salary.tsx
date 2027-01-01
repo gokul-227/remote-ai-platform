@@ -10,6 +10,7 @@ import { buildDescription, buildTitle, titleMonth } from "@/lib/seoContent";
 import { socialMetadata } from "@/lib/share";
 import { SITE_URL } from "@/lib/site";
 import { Breadcrumbs, JsonLd, PublicFrame } from "../PublicChrome";
+import { Art } from "@/components/Art";
 import { placesWithPay } from "./SalaryPlace";
 
 const read = cache(() => snapshot());
@@ -123,8 +124,12 @@ export async function Salary({ role }: { role?: string }) {
   return (
     <PublicFrame>
       <div className="salaryPage">
-        <Breadcrumbs trail={trail} />
-        <h1 className="text-2xl font-bold">{title}</h1>
+        <header className="rap-pub-tint" data-cat="emerald">
+          <Art name="salary" className="rap-head-art" />
+          <Breadcrumbs trail={trail} />
+          <h1 className="text-2xl font-bold">{title}</h1>
+          <p>Advertised pay from recent remote job postings that state a salary.</p>
+        </header>
         {!data ? (
           <p role="alert">Salary data is unavailable. Please try again later.</p>
         ) : (

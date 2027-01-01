@@ -63,6 +63,16 @@ async def test_application_status_lifecycle(client: AsyncClient):
     second_withdraw = await client.patch(f"/api/v1/applications/{application_id}/withdraw", headers=headers)
     assert second_withdraw.status_code == 409
 
+    # Changing your mind works: the same application starts again, counted as one applicant.
+    again = await client.post(f"/api/v1/applications/jobs/{job_id}", headers=headers, json={"cover_note": "Back"})
+    assert again.status_code == 201, again.text
+    assert again.json()["id"] == application_id
+    assert (again.json()["status"], again.json()["cover_note"]) == ("SUBMITTED", "Back")
+    twice = await client.post(f"/api/v1/applications/jobs/{job_id}", headers=headers, json={})
+    assert twice.status_code == 409
+    async with TestingSessionLocal() as db:
+        assert (await db.get(JobPost, uuid.UUID(job_id))).applicant_count == 1
+
 
 @pytest.mark.asyncio
 async def test_company_can_review_owned_job_application(client: AsyncClient):
@@ -118,7 +128,8 @@ async def test_company_can_review_owned_job_application(client: AsyncClient):
 
     invited = await client.post(f"/api/v1/applications/jobs/{job_id}/invite/{profile_id}", headers=company_headers)
     assert invited.status_code == 201
-    assert invited.json()["status"] == "INVITED"
+    # They already applied: the application stays in the queue instead of turning into an invitation.
+    assert invited.json()["status"] == "SUBMITTED"
 
     company_list = await client.get("/api/v1/applications/company", headers=company_headers)
     assert company_list.status_code == 200

@@ -131,7 +131,7 @@ features:
     icon: concepts/life-buoy
     name: Help & legal
     personas: [visitor, professional, organisation]
-    screens: [help, support, terms, privacy, impressum]
+    screens: [help, explore, support, terms, privacy, impressum]
     api: [support]
     uses: [resend]
 

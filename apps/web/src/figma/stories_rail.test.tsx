@@ -31,21 +31,21 @@ vi.mock("./live", async (importOriginal) => {
 });
 
 import { StoriesRail } from "./StoriesRail";
+import { goRoute } from "./live";
 
 describe("StoriesRail", () => {
-  it("shows a create card, one card per job and an all-jobs card", async () => {
-    const onCreate = vi.fn();
-    render(<StoriesRail onCreate={onCreate} />);
+  it("shows one card per job and an all-jobs card", async () => {
+    render(<StoriesRail />);
     expect(screen.getByRole("button", { name: /Backend Engineer Acme/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Designer/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "All jobs" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /Create post/ }));
-    expect(onCreate).toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: /^Designer/ }));
+    expect(goRoute).toHaveBeenCalledWith(expect.stringMatching(/^job\//));
   });
 
   it("shows the member's best matches instead of the newest jobs when there are any", () => {
     recs.data = [{ job: { id: "m1", title: "Data Engineer", company_name: "Globex" } }, { job: null }];
-    render(<StoriesRail onCreate={() => {}} />);
+    render(<StoriesRail />);
     expect(screen.getByRole("button", { name: /Data Engineer Globex/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Backend Engineer Acme/ })).not.toBeInTheDocument();
     recs.data = [];
@@ -53,7 +53,7 @@ describe("StoriesRail", () => {
 
   it("is hidden for guests", () => {
     auth.user = null;
-    const { container } = render(<StoriesRail onCreate={() => {}} />);
+    const { container } = render(<StoriesRail />);
     expect(container).toBeEmptyDOMElement();
   });
 });

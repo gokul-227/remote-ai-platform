@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Av, Btn, Card, Tag, Notice, PageHeader, inputCls } from "./rap_kit";
+import { Av, Btn, Card, Ic, Modal, Notice, TitleBand, } from "./rap_kit";
+import { JobMatch } from "./JobMatch";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { goRoute, useApi, uniqueSkills, displayName, safeHref } from "./live";
@@ -44,25 +45,47 @@ interface Candidate {
   } | null;
 }
 
-const FACTORS: [keyof Candidate, string][] = [
-  ["skill_score", "Skills"],
-  ["experience_score", "Experience"],
-  ["role_score", "Role fit"],
-  ["timezone_score", "Time zone"],
-  ["availability_score", "Availability"],
-  ["compensation_score", "Compensation"],
-  ["remote_score", "Remote fit"],
-];
-const pct = (v: number) => Math.round(v);
+const HAS: Record<string, string> = {
+  SUBMITTED: "Applied",
+  APPLIED: "Applied",
+  INVITED: "Invited",
+  REVIEWING: "In review",
+  SHORTLISTED: "Interview",
+  ACCEPTED: "Hired",
+};
 
 export function TalentMatching() {
   const { user } = useAuth();
   const postings = useApi<Posting[]>(user ? "/jobs/company" : null, { limit: 100 });
-  const [jobId, setJobId] = useState("");
+  const [jobId, setJobId] = useState(() =>
+    typeof window === "undefined"
+      ? ""
+      : (new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("job") ?? ""),
+  );
   const selected = jobId || postings.data?.[0]?.id || "";
   const matches = useApi<Candidate[]>(selected ? `/matching/candidates/${selected}` : null, { limit: 25 });
   const [open, setOpen] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [invited, setInvited] = useState<string[]>([]);
+  // Who already has an application here: they are opened on the board, not invited a second time.
+  const apps = useApi<{ application: { status: string }; candidate: { id?: string } }[]>(
+    selected ? "/applications/company" : null,
+    { limit: 100, job_id: selected },
+  );
+  const standing = new Map(
+    (Array.isArray(apps.data) ? apps.data : []).map((a) => [String(a.candidate?.id), a.application?.status]),
+  );
+  const invite = async (c: Candidate) => {
+    if (!c.engineer) return;
+    const key = `${selected}:${c.engineer.id}`;
+    try {
+      await api.post(`/applications/jobs/${selected}/invite/${c.engineer.id}`);
+      setInvited((x) => [...x, key]);
+      setNotice(`${displayName(c.engineer)} is invited. Their answer appears under Applicants.`);
+    } catch (e) {
+      setNotice(extractErrorMessage(e, "Couldn’t send the invitation."));
+    }
+  };
   const message = async (c: Candidate) => {
     if (!c.engineer) return;
     try {
@@ -74,13 +97,15 @@ export function TalentMatching() {
     }
   };
   const rows = matches.data ?? [];
+  const why = rows.find((c) => c.id === open) ?? null;
   const noPostings = !postings.loading && !postings.error && !postings.data?.length;
   return (
     <div className="v2-page talent-matches">
-      <PageHeader
-        title="Recommended talent"
-        sub="Professionals ranked against your job posting by skills, experience, role, time zone, availability, compensation and remote fit."
-        actions={
+      <TitleBand
+        title="Suggested people"
+        tone="pink"
+        art="people"
+        action={
           // The empty state carries its own "Post a job" call to action; never show two.
           noPostings ? undefined : (
             <Btn icon="plus" onClick={() => goRoute("postjob")}>
@@ -116,26 +141,13 @@ export function TalentMatching() {
         </Card>
       ) : (
         <>
-          <div className="v2-toolbar">
-            <label className="text-sm font-semibold" htmlFor="tm-job">
-              Job posting
-            </label>
-            <select
-              id="tm-job"
-              className={`${inputCls} max-w-md`}
-              value={selected}
-              onChange={(e) => setJobId(e.target.value)}
-            >
-              {postings.data.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                  {p.status && p.status !== "ACTIVE" ? ` (${p.status.toLowerCase()})` : ""}
-                </option>
-              ))}
-            </select>
-            <span className="text-sm text-slate-500" aria-live="polite">
-              {rows.length ? `${rows.length} ${rows.length === 1 ? "candidate" : "candidates"}` : ""}
-            </span>
+          <div className="rap-hire-jobs" role="group" aria-label="Job">
+            {postings.data.map((p) => (
+              <button key={p.id} type="button" aria-pressed={p.id === selected} onClick={() => setJobId(p.id)}>
+                {p.title}
+                {p.status && p.status !== "ACTIVE" ? ` (${p.status.toLowerCase()})` : ""}
+              </button>
+            ))}
           </div>
           {matches.loading && !matches.data ? (
             <p role="status" className="text-slate-500">
@@ -154,116 +166,104 @@ export function TalentMatching() {
             <EmptyState
               c="rap-st-fill"
               icon="target"
-              title="No matches yet"
-              text="Add required skills to the posting, or check back as more professionals complete their profiles."
-              action={
-                <Btn v="outline" onClick={() => goRoute("cojobs")}>
-                  Manage postings
-                </Btn>
-              }
+              title="No match for this job yet"
+              text="Search everyone and invite who you like, or come back when more people have joined."
+              action={<Btn onClick={() => goRoute("engineers")}>Find people</Btn>}
             />
           ) : (
-            <div className="v2-list">
-              {rows.map((c, i) => {
+            <ul className="rap-tm">
+              {rows.map((c) => {
                 const e = c.engineer;
-                const name = displayName(e);
-                const expanded = open === c.id;
+                const name = e ? displayName(e) : "Profile unavailable";
+                const at = HAS[standing.get(String(e?.user_id)) ?? ""];
+                const sent = !!e && invited.includes(`${selected}:${e.id}`);
                 return (
-                  <div key={c.id} className="v2-row talent-match">
-                    <span className="w-6 pt-3 text-sm font-semibold text-slate-400">{i + 1}</span>
-                    <Av name={name} s={52} src={safeHref(e?.avatar_url)} />
-                    <div className="v2-row-main">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {e ? (
-                          <button
-                            className="font-bold hover:underline"
-                            onClick={() => e && goRoute(`engineer/${encodeURIComponent(e.id)}`)}
-                          >
-                            {name}
-                          </button>
-                        ) : (
-                          <strong>Profile unavailable</strong>
-                        )}
-                        <Tag t="blue">{pct(c.overall_score)}% match</Tag>
-                      </div>
-                      <p>
-                        {[
-                          e?.headline || e?.primary_role,
-                          e?.location,
-                          e?.hourly_rate != null ? "$" + e.hourly_rate + "/hr" : "",
-                          e?.availability,
-                          e?.years_of_experience ? `${e.years_of_experience} yrs` : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                      {!!(c.matching_skills.length || c.missing_skills.length) && (
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {uniqueSkills(c.matching_skills)
-                            .slice(0, 8)
-                            .map((s) => (
-                              <Tag key={s} t="green">
-                                {s}
-                              </Tag>
-                            ))}
-                          {uniqueSkills(c.missing_skills)
-                            .slice(0, 4)
-                            .map((s) => (
-                              <Tag key={s} t="gray">
-                                Missing: {s}
-                              </Tag>
-                            ))}
-                        </div>
-                      )}
-                      {expanded && (
-                        <div id={`tm-why-${c.id}`} className="mt-3 grid gap-2 sm:grid-cols-2">
-                          {FACTORS.map(([k, label]) => (
-                            <div key={k} className="text-xs">
-                              <div className="flex justify-between text-slate-500">
-                                <span>{label}</span>
-                                <span>{pct(c[k] as number)}%</span>
-                              </div>
-                              <div
-                                className="mt-1 h-1.5 rounded bg-slate-100"
-                                role="meter"
-                                aria-label={label}
-                                aria-valuemin={0}
-                                aria-valuemax={100}
-                                aria-valuenow={Math.min(100, pct(c[k] as number))}
+                  <li key={c.id}>
+                    <div>
+                      <div className="rap-tm-top">
+                        <Av name={name} s={60} src={safeHref(e?.avatar_url)} />
+                        <div>
+                          <h2>
+                            {e ? (
+                              <button
+                                className="text-left hover:underline"
+                                onClick={() => goRoute(`engineer/${encodeURIComponent(e.id)}`)}
                               >
-                                <div
-                                  className="h-1.5 rounded bg-brand"
-                                  style={{ width: `${Math.min(100, pct(c[k] as number))}%` }}
-                                />
-                              </div>
-                            </div>
-                          ))}
-                          {c.reasoning && <p className="text-sm text-slate-600 sm:col-span-2">{c.reasoning}</p>}
+                                {name}
+                              </button>
+                            ) : (
+                              name
+                            )}
+                          </h2>
+                          <p>{e?.headline || e?.primary_role}</p>
+                          <p>
+                            {[
+                              e?.location,
+                              e?.years_of_experience ? `${e.years_of_experience} yrs` : "",
+                              e?.hourly_rate != null ? "$" + e.hourly_rate + "/hr" : "",
+                              e?.availability,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
                         </div>
-                      )}
+                        <button
+                          type="button"
+                          className="rap-hire-score"
+                          data-good={c.overall_score >= 70}
+                          aria-label={`${Math.round(c.overall_score)}% match: why ${name}`}
+                          onClick={() => setOpen(c.id)}
+                        >
+                          {Math.round(c.overall_score)}%
+                        </button>
+                      </div>
+                      <div className="rap-tm-skills">
+                        {uniqueSkills(c.matching_skills)
+                          .slice(0, 6)
+                          .map((s) => (
+                            <span key={s}>
+                              <Ic n="check" s={13} /> {s}
+                            </span>
+                          ))}
+                        {uniqueSkills(c.missing_skills)
+                          .slice(0, 3)
+                          .map((s) => (
+                            <span key={s} className="no">
+                              No {s}
+                            </span>
+                          ))}
+                      </div>
                     </div>
-                    <div className="flex flex-col gap-2">
-                      <button
-                        type="button"
-                        aria-expanded={expanded}
-                        aria-controls={expanded ? `tm-why-${c.id}` : undefined}
-                        onClick={() => setOpen(expanded ? null : c.id)}
-                        className="rap-pill-btn soft"
-                      >
-                        {expanded ? "Hide breakdown" : "Why this match"}
-                      </button>
-                      {e?.user_id && (
-                        <Btn sm icon="chat" onClick={() => message(c)}>
-                          Message
-                        </Btn>
-                      )}
-                    </div>
-                  </div>
+                    {e && (
+                      <div className="rap-tm-act">
+                        {at ? (
+                          <Btn v="soft" onClick={() => goRoute(`candidates?job=${encodeURIComponent(selected)}`)}>
+                            {at} · open
+                          </Btn>
+                        ) : (
+                          <Btn disabled={sent} icon={sent ? "check" : undefined} onClick={() => void invite(c)}>
+                            {sent ? "Invited" : "Invite"}
+                          </Btn>
+                        )}
+                        {e.user_id && (
+                          <Btn v="gray" icon="chat" onClick={() => message(c)}>
+                            Message
+                          </Btn>
+                        )}
+                      </div>
+                    )}
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
         </>
+      )}
+      {why && (
+        <Modal open onClose={() => setOpen(null)} title={`Why ${displayName(why.engineer)}`}>
+          <JobMatch m={why} missingLabel="Not on their profile" />
+          {why.reasoning && <p className="mt-4">{why.reasoning}</p>}
+        </Modal>
       )}
       <Notice text={notice} onDismiss={() => setNotice("")} />
     </div>

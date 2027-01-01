@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Brand, Logo } from "@/components/Brand";
 import { Ic } from "@/figma/icons";
 import { OPERATOR } from "@/figma/legal_content";
+import { LINKEDIN_URL } from "@/lib/brand";
 import { STATUS_PAGE_URL } from "@/lib/statusPage";
 import type { ReactNode } from "react";
 import { PubAuth } from "./PubAuth";
@@ -214,7 +215,7 @@ export function PublicFooter() {
             </li>
             <li>
               <Link className={linkClass} href="/help">
-                Help centre
+                Help center
               </Link>
             </li>
             <li>
@@ -241,7 +242,10 @@ export function PublicFooter() {
         </nav>
       </div>
       <p className="border-t border-slate-100 px-4 py-4 text-center text-xs text-slate-500">
-        © {year} Remote AI Platform
+        © {year} Remote AI Platform ·{" "}
+        <a className={linkClass} href={LINKEDIN_URL} target="_blank" rel="noopener">
+          LinkedIn<span className="sr-only"> (opens in a new tab)</span>
+        </a>
       </p>
     </footer>
   );

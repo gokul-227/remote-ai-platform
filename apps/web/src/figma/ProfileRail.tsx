@@ -1,3 +1,4 @@
+import { navTone } from "./tone";
 import { Av, Ic } from "./rap_kit";
 import { goRoute, useApi } from "./live";
 import { useAuth } from "@/lib/auth";
@@ -16,6 +17,7 @@ const LINKS: [route: string, label: string, icon: string][] = [
   ["groups", "Groups", "users"],
   ["events", "Events", "calendar"],
   ["files", "Files", "folder"],
+  ["explore", "Explore everything", "compass"],
 ];
 
 /** Home's left column (no card): the member, the places they return to, and their numbers. */
@@ -57,7 +59,7 @@ export function ProfileRail({ name, src, route: current }: { name: string; src?:
             aria-current={route === current ? "page" : undefined}
             onClick={() => goRoute(route)}
           >
-            <span className="rap-prail-icon" aria-hidden="true">
+            <span className="rap-prail-icon" data-tone={navTone(icon)} aria-hidden="true">
               <Ic n={icon} s={20} />
             </span>
             {label}

@@ -62,6 +62,7 @@ import { Choices, ColorPop, FONTS, Group, Pick, Pop, Ribbon, Rows, Tool, Zoom, t
 import { ALL_FUNCTIONS, FUNCTION_HELP } from "./sheet_functions";
 import { HEAD_W, ROW, SheetRow, cellStyle, rowHeights, widthOf } from "./SheetGrid";
 import { FilterBox, FindPane, Pane, RulesPane, SheetTabs, ValidationPane } from "./SheetPanes";
+import { sure } from "../sure";
 
 const ROWS_SHOWN = 100;
 const OVER = 8;
@@ -1312,12 +1313,12 @@ export function SheetEditor({ doc, editable, onChange, openPanel }: EditorProps)
         accept=".xlsx,.csv"
         hidden
         aria-label="Import an Excel workbook"
-        onChange={(e) => {
+        onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
           if (
             f &&
-            (!Object.keys(cells).length || window.confirm("Replace this workbook with the file? You can undo this."))
+            (!Object.keys(cells).length || (await sure("Replace this workbook with the file?", "Replace", "You can undo this.", true)))
           )
             void open(f);
         }}

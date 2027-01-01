@@ -64,8 +64,7 @@ export function TwoStepCard() {
         <Tag v={s.enabled ? "green" : undefined}>{s.enabled ? "On" : "Off"}</Tag>
       </div>
       <p className="mt-1 text-sm text-slate-500">
-        After you sign in, also enter a 6-digit code from an authenticator app (Google Authenticator, Microsoft
-        Authenticator, 1Password…). Optional, and recommended if you manage contracts or a company page.
+        After signing in, you also type a 6-digit code from an app on your phone. Good if you handle contracts.
       </p>
       {msg && (
         <p role="alert" className="mt-2 text-sm text-red-700">

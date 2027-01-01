@@ -7825,6 +7825,22 @@ paths:
                 title: Response List My Task Offers Api V1 Projects My Offers Get
       security:
       - HTTPBearer: []
+  /api/v1/projects/client-work:
+    get:
+      tags:
+      - Projects
+      summary: List Client Work
+      description: Offers my organisation sent, and the newest version of every piece of work handed in to it.
+      operationId: list_client_work_api_v1_projects_client_work_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientWorkOut'
+      security:
+      - HTTPBearer: []
   /api/v1/projects/my-tasks:
     get:
       tags:
@@ -10493,9 +10509,9 @@ paths:
           - type: string
             maxLength: 100
           - type: 'null'
-          description: Name, headline, role or location
+          description: Name, headline, role, skill or location
           title: Q
-        description: Name, headline, role or location
+        description: Name, headline, role, skill or location
       - name: sort
         in: query
         required: false
@@ -20668,6 +20684,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/public/community:
+    get:
+      tags:
+      - Public pages
+      summary: Community
+      description: |-
+        Public groups (largest first) and upcoming events for visitors, with the sitemap's visibility rules.
+
+        Only what already has a public page is listed: public groups whose owner is active, and
+        upcoming events that are not cancelled and not inside a private group.
+      operationId: community_api_v1_public_community_get
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 48
+          minimum: 1
+          default: 12
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCommunity'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/events:
     get:
       tags:
@@ -23155,6 +23205,24 @@ components:
       required:
       - plan
       title: CheckoutIn
+    ClientWorkOut:
+      properties:
+        offers:
+          items:
+            $ref: '#/components/schemas/SentTaskOfferOut'
+          type: array
+          title: Offers
+        submissions:
+          items:
+            $ref: '#/components/schemas/WorkToCheckOut'
+          type: array
+          title: Submissions
+      type: object
+      required:
+      - offers
+      - submissions
+      title: ClientWorkOut
+      description: 'The client side of task work: offers sent out, and work handed in by others.'
     CodeDeliverableCreate:
       properties:
         milestone_id:
@@ -33017,6 +33085,23 @@ components:
       required:
       - name
       title: PublicAuthor
+    PublicCommunity:
+      properties:
+        groups:
+          items:
+            $ref: '#/components/schemas/PublicGroupCard'
+          type: array
+          title: Groups
+        events:
+          items:
+            $ref: '#/components/schemas/PublicEventCard'
+          type: array
+          title: Events
+      type: object
+      required:
+      - groups
+      - events
+      title: PublicCommunity
     PublicCompany:
       properties:
         id:
@@ -33036,6 +33121,58 @@ components:
       - id
       - name
       title: PublicCompany
+    PublicEventCard:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        starts_at:
+          type: string
+          format: date-time
+          title: Starts At
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+      type: object
+      required:
+      - id
+      - title
+      - starts_at
+      title: PublicEventCard
+    PublicGroupCard:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        category:
+          type: string
+          title: Category
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        member_count:
+          type: integer
+          title: Member Count
+      type: object
+      required:
+      - id
+      - name
+      - category
+      - member_count
+      title: PublicGroupCard
     PublicPost:
       properties:
         id:
@@ -34494,6 +34631,29 @@ components:
       - included
       - available
       title: SeatsOut
+    SentTaskOfferOut:
+      properties:
+        offer:
+          $ref: '#/components/schemas/TaskAssignmentOfferOut'
+        task:
+          $ref: '#/components/schemas/ProjectTaskOut'
+        project_id:
+          type: string
+          title: Project Id
+        project_title:
+          type: string
+          title: Project Title
+        person:
+          anyOf:
+          - $ref: '#/components/schemas/WorkPersonOut'
+          - type: 'null'
+      type: object
+      required:
+      - offer
+      - task
+      - project_id
+      - project_title
+      title: SentTaskOfferOut
     ServiceCheckResult:
       properties:
         service:
@@ -36826,6 +36986,10 @@ components:
         basis:
           type: string
           title: Basis
+        currency:
+          type: string
+          title: Currency
+          default: USD
       type: object
       required:
       - kind
@@ -36833,7 +36997,7 @@ components:
       - basis
       title: Terms
       description: |-
-        Suggested terms for the proposal form (USD, like the form). `amount` is None when there is no
+        Suggested terms for the proposal form, in the client's currency where known. `amount` is None when there is no
         basis for one; `basis` always says where the number comes from.
     TestimonialIn:
       properties:
@@ -37798,6 +37962,32 @@ components:
       required:
       - reason
       title: WorkLedgerVoid
+    WorkPersonOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        full_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Full Name
+        avatar_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Avatar Url
+        headline:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Headline
+      type: object
+      required:
+      - id
+      title: WorkPersonOut
+      description: Public-safe details of the professional an offer or a piece of work belongs to.
     WorkSubmissionCreate:
       properties:
         summary:
@@ -37905,6 +38095,29 @@ components:
       required:
       - status
       title: WorkSubmissionReview
+    WorkToCheckOut:
+      properties:
+        submission:
+          $ref: '#/components/schemas/WorkSubmissionOut'
+        task:
+          $ref: '#/components/schemas/ProjectTaskOut'
+        project_id:
+          type: string
+          title: Project Id
+        project_title:
+          type: string
+          title: Project Title
+        person:
+          anyOf:
+          - $ref: '#/components/schemas/WorkPersonOut'
+          - type: 'null'
+      type: object
+      required:
+      - submission
+      - task
+      - project_id
+      - project_title
+      title: WorkToCheckOut
     WorkspaceLimitsOut:
       properties:
         contracts:

@@ -1,3 +1,4 @@
+import { Photo } from "@/components/Photo";
 import { useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { goRoute } from "../live";
@@ -60,13 +61,14 @@ export function CodeReview() {
   }, []);
   return (
     <div className="rap-cr">
-      <header className="rap-cr-head">
+      <header className="rap-cr-head rap-of-hero" data-kind="ALL">
+        <Photo name="prism" sizes="1300px" />
         <span className="rap-cr-mark" aria-hidden>
           <Oi n="pr" s={20} />
         </span>
         <div>
           <h1>Code review</h1>
-          <p>Review pull requests line by line, or paste code for an AI quality report.</p>
+          <p>Read changes line by line, or paste code.</p>
         </div>
         <div role="tablist" aria-label="Review" className="rap-cr-modes">
           {(

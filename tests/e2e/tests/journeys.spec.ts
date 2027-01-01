@@ -25,7 +25,7 @@ async function asUser(browser: Browser, email: string): Promise<Page> {
 
 test("an organisation signs up, sets up its profile and publishes a job", async ({ page, request }) => {
   await signUp(page, { as: "organisation", ...org });
-  await page.getByLabel("Organization name").fill(`Northwind ${run}`);
+  await page.getByLabel("Organisation name").fill(`Northwind ${run}`);
   await page.getByLabel("Industry").fill("Design");
   await page.getByRole("button", { name: /create company profile/i }).click();
   await expect(page.getByText("Company profile saved.")).toBeVisible();
@@ -33,14 +33,10 @@ test("an organisation signs up, sets up its profile and publishes a job", async 
   await page.goto("/#postjob");
   await page.getByLabel("Job title").fill(jobTitle);
   await page.getByLabel("Description").fill("Illustrate our brand world across web and print.");
-  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Pay (optional)").fill("60");
-  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Add a required skill").fill("Illustration");
   await page.getByRole("button", { name: "Add", exact: true }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText(/Screening questions/)).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Screening questions" })).toBeVisible();
   await page.getByRole("button", { name: /publish job/i }).click();
   await expect(page.getByRole("heading", { name: "Job published" })).toBeVisible();
 
@@ -73,11 +69,10 @@ test("a visitor finds the job by search and opens a shared link in a fresh brows
 
 test("a professional signs up, builds a profile, saves the job and applies", async ({ page, request }) => {
   await signUp(page, { as: "professional", ...pro });
-  await page.getByRole("button", { name: /build it myself/i }).click();
+  await page.getByRole("button", { name: /find work/i }).click();
   await page.getByLabel("Professional headline").fill("Freelance illustrator");
   await page.getByLabel("Primary role").fill("Illustrator");
-  await page.getByLabel(/skills/i).fill("Illustration, Procreate");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Add a skill").fill("Illustration, Procreate");
   const directory = page.getByRole("checkbox", { name: "Show my profile in the public directory" });
   await expect(directory).not.toBeChecked();
   await directory.check();
@@ -104,9 +99,7 @@ test("a professional signs up, builds a profile, saves the job and applies", asy
     .getByRole("button", { name: "Apply now", exact: true })
     .click();
   const dialog = page.getByRole("dialog", { name: /apply to/i });
-  for (let i = 0; i < 2; i++) await dialog.getByRole("button", { name: "Next" }).click();
   await dialog.getByLabel("Cover note (optional)").fill("I'd love to draw for you.");
-  await dialog.getByRole("button", { name: "Next" }).click();
   await dialog.getByRole("button", { name: "Submit application" }).click();
   // A success screen with the way to the tracker (flows.md broken #9).
   const done = page.getByRole("dialog", { name: "Application sent" });
@@ -205,12 +198,10 @@ test("hiding a profile removes it from shared links, but not from organisations 
 test("a resume upload succeeds and says so honestly when AI is unavailable", async ({ browser }) => {
   const proPage = await asUser(browser, pro.email);
   await proPage.goto("/#onboarding");
-  await proPage.getByRole("button", { name: /start with your resume/i }).click();
-  await proPage.getByLabel("Resume file").setInputFiles({ name: "resume.pdf", mimeType: "application/pdf", buffer: Buffer.from(minimalPdf("Priya Freelance - Illustrator")) });
   const upload = proPage.waitForResponse(
     (r) => r.request().method() === "POST" && r.url().endsWith("/engineers/me/resume"),
   );
-  await proPage.getByRole("button", { name: /import with ai/i }).click();
+  await proPage.getByLabel("Resume file").setInputFiles({ name: "resume.pdf", mimeType: "application/pdf", buffer: Buffer.from(minimalPdf("Priya Freelance - Illustrator")) });
   expect((await (await upload).json()).ai_parse_status).toBe("processing");
   // Unmarked PDF fixtures get a provider error. The upload itself still succeeds.
   const status = proPage.getByRole("status");

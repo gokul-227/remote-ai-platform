@@ -4,15 +4,16 @@ API Router for Job Post domain.
 
 import json
 import uuid
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.cache import RedisCache
+from app.core.cache import HeavyReads, RedisCache
 from app.core.config import settings
-from app.core.database import get_db
+from app.core.database import AsyncSessionFactory, get_db
 from app.domains.admin.repository import AdminRepository
 from app.domains.auth.dependencies import get_optional_user, require_role
 from app.domains.auth.models import User, UserRole
@@ -328,7 +329,7 @@ def _landing_key(
     # Fields can themselves contain "|" (notably country aliases). Preserve
     # their boundaries and distinguish absent filters from literal strings.
     params = json.dumps([query, job_type, location, employer, *extra], separators=(",", ":"))
-    return f"landing:v7:{kind}:{params}"
+    return f"landing:v9:{kind}:{params}"
 
 
 class LandingExtra:
@@ -354,7 +355,20 @@ class LandingExtra:
 
     def key(self) -> list[Any]:
         return [self.filters, self.remote] if self.filters or self.remote else []
+
+
 _seo_cache = RedisCache("seo")
+_heavy = HeavyReads(_seo_cache, fresh=SEO_CACHE_TTL)
+
+
+async def _heavy_read(
+    key: str, db: AsyncSession, read: Callable[[JobRepository], Awaitable[Any]]
+) -> Any:
+    async def renew() -> Any:
+        async with AsyncSessionFactory() as own:
+            return await read(JobRepository(own))
+
+    return await _heavy.get(key, lambda: read(JobRepository(db)), renew)
 
 
 @router.get("/training-groups")
@@ -424,13 +438,16 @@ async def sitemap_bucket(
     cached = await _seo_cache.get_json(key)
     if cached is None:
         # Crawlers fetch the 256 files together, so one read fills them all.
-        for n, rows in enumerate(await JobRepository(db).sitemap_buckets()):
-            entries = [{"id": str(i), "posted_at": p, "updated_at": u} for i, p, u in rows]
-            await _seo_cache.set_json(
-                f"sitemap-bucket:v2:{n}", entries, ttl_seconds=SEO_CACHE_TTL
-            )
-            if n == bucket:
-                cached = entries
+        async with _heavy.slot():
+            cached = await _seo_cache.get_json(key)
+            if cached is None:
+                for n, rows in enumerate(await JobRepository(db).sitemap_buckets()):
+                    entries = [{"id": str(i), "posted_at": p, "updated_at": u} for i, p, u in rows]
+                    await _seo_cache.set_json(
+                        f"sitemap-bucket:v2:{n}", entries, ttl_seconds=SEO_CACHE_TTL
+                    )
+                    if n == bucket:
+                        cached = entries
     return [JobSitemapEntry.model_validate(r) for r in cached or []]
 
 
@@ -447,9 +464,6 @@ async def landing_count(
     """Lightweight hub eligibility: no salary, skills or employer aggregation."""
     response.headers["Cache-Control"] = "public, max-age=1800"
     key = _landing_key("count", query, job_type, location, employer, *extra.key())
-    cached = await _seo_cache.get_json(key)
-    if cached is not None:
-        return JobLandingCount.model_validate(cached)
     filters: dict[str, Any] = {
         "query": query,
         "job_type": job_type,
@@ -458,11 +472,12 @@ async def landing_count(
         "is_remote": extra.remote,
         **extra.filters,
     }
-    repo = JobRepository(db)
-    total = await repo.count(**filters)
-    result = JobLandingCount(total=total, capped=repo.is_capped(total, **filters))
-    await _seo_cache.set_json(key, result.model_dump(), ttl_seconds=SEO_CACHE_TTL)
-    return result
+
+    async def read(repo: JobRepository) -> dict[str, Any]:
+        total = await repo.count(**filters)
+        return {"total": total, "capped": repo.is_capped(total, **filters)}
+
+    return JobLandingCount.model_validate(await _heavy_read(key, db, read))
 
 
 @router.get("/landing-stats", response_model=JobLandingStats)
@@ -480,21 +495,19 @@ async def landing_stats(
     computed only from the jobs the anonymous list shows."""
     response.headers["Cache-Control"] = "public, max-age=1800"
     key = _landing_key("stats", query, job_type, location, employer, *extra.key())
-    stats = await _seo_cache.get_json(key)
-    if stats is None:
-        repo = JobRepository(db)
-        stats = await repo.landing_stats(
-            query=query, job_type=job_type, location=location, employer=employer,
-            is_remote=extra.remote, **extra.filters,
-        )
-        remote: dict[str, Any] = {
-            "query": query, "job_type": job_type, "location": location, "employer": employer, "is_remote": True,
+
+    async def read(repo: JobRepository) -> dict[str, Any]:
+        place: dict[str, Any] = {
+            "query": query, "job_type": job_type, "location": location, "employer": employer,
             **extra.filters,
         }
+        stats: dict[str, Any] = await repo.landing_stats(**place, is_remote=extra.remote)
+        remote: dict[str, Any] = {**place, "is_remote": True}
         stats["remote_total"] = await repo.count(**remote)
         stats["remote_total_capped"] = repo.is_capped(stats["remote_total"], **remote)
-        await _seo_cache.set_json(key, stats, ttl_seconds=SEO_CACHE_TTL)
-    return JobLandingStats.model_validate(stats)
+        return stats
+
+    return JobLandingStats.model_validate(await _heavy_read(key, db, read))
 
 
 @router.get("/employers", response_model=list[JobEmployer])

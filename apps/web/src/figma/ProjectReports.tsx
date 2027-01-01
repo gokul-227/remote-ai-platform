@@ -119,7 +119,7 @@ export function ProjectReports({
         </p>
       )}
       {!q.data && !q.error && <p className="mt-3 text-sm">Loading reports…</p>}
-      {q.data && !reports.length && <p className="mt-3 text-sm text-slate-600">No reports yet.</p>}
+      {q.data && !reports.length && <p className="mt-3 text-sm text-slate-600">No reports yet. Choose a report above to create one from this project’s tasks and milestones.</p>}
       <ul className="mt-3 divide-y divide-slate-100">
         {reports.map((r, i) => (
           <li key={r.id} className="py-2">

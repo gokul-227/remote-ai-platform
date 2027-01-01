@@ -9,12 +9,14 @@ vi.mock("@/lib/api", () => ({
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "worker" } }) }));
 
-import { Assistant, Deliverables } from "./rap_collab";
+import { Assistant, forgetConversation } from "./assistant/Assistant";
+import { Deliverables } from "./rap_collab";
 
 const ok = (data: unknown) => Promise.resolve({ data, headers: {} });
 
 describe("Assistant", () => {
   beforeEach(() => {
+    forgetConversation();
     get.mockReset();
     post.mockReset();
   });
@@ -34,11 +36,40 @@ describe("Assistant", () => {
     render(<Assistant />);
     fireEvent.change(screen.getByLabelText("Message the assistant"), { target: { value: "add a task" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    await screen.findByText("Confirm: Create work item “Fix login”");
+    await screen.findByText("Create work item “Fix login”");
     expect(post).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await screen.findByText(/Done\./);
     expect(post).toHaveBeenLastCalledWith("/assistant/actions/a1/confirm");
+    expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute("href", "#projects");
+  });
+
+  it("asks with one tap, keeps the chat when you come back, and can ask again after an error", async () => {
+    post.mockRejectedValueOnce(new Error("down"));
+    const first = render(<Assistant />);
+    fireEvent.click(screen.getByRole("button", { name: "My open tasks" }));
+    const again = await screen.findByRole("button", { name: "Ask again" });
+    post.mockImplementation(() =>
+      ok({
+        reply: "One task.",
+        tool: "t",
+        kind: "READ",
+        result: { ok: true, items: [{ title: "Fix login", link: "#projects" }] },
+      }),
+    );
+    fireEvent.click(again);
+    await screen.findByText("One task.");
+    expect(post).toHaveBeenLastCalledWith("/assistant/chat", { message: "What are my open tasks?" });
+    first.unmount();
+    const go = vi.fn();
+    render(<Assistant go={go} />);
+    fireEvent.click(screen.getByRole("button", { name: "Fix login" }));
+    expect(go).toHaveBeenCalledWith("projects");
+    fireEvent.click(screen.getByRole("button", { name: "New chat" }));
+    expect(screen.queryByText("One task.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Start a document" }));
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(screen.getByLabelText("Message the assistant")).toHaveValue("Create a doc called ");
   });
 });
 

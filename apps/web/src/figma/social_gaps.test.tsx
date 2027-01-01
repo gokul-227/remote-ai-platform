@@ -11,7 +11,7 @@ vi.mock("./rap_billing_extras", () => ({
   CompanyBranding: ({ companyId }: { companyId: string }) => <p>Branding for {companyId}</p>,
   MessageCreditNote: () => null,
 }));
-import { CompanySocialTabs, NetworkCatchUp, NetworkCatchUpTabs } from "./rap_social";
+import { CompanySocialTabs, NetworkCatchUp } from "./rap_social";
 beforeEach(() => {
   user = { id: "me" };
   query.mockReset();
@@ -33,19 +33,6 @@ it("shows real company information and company posts", () => {
   expect(query).toHaveBeenCalledWith("/social/companies/co/posts", { kind: "all", page: 1, page_size: 10 });
   expect(screen.getByRole("button", { name: "Links" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Videos" })).not.toBeInTheDocument();
-});
-it("preserves Grow and loads activity on selection", () => {
-  render(
-    <NetworkCatchUpTabs>
-      <p>Existing network</p>
-    </NetworkCatchUpTabs>,
-  );
-  expect(query).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Catch up" }));
-  expect(query).toHaveBeenCalledWith("/connections", { status: "ACCEPTED", limit: 200 });
-  expect(screen.getByText(/No connection activity/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Grow" }));
-  expect(screen.getByText("Existing network")).toBeInTheDocument();
 });
 it("orders real timestamps and excludes pending, invalid and unrelated activity", () => {
   query.mockImplementation((path: string) => ({

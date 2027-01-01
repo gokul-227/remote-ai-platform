@@ -105,10 +105,15 @@ it("keeps production data read only in a local console and persists the theme", 
 
 it("asks staff with two-step sign-in for a code before any console screen", async () => {
   window.location.hash = "users";
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
   let verified = false;
   api.mockImplementation(async (path: string) => {
     if (path === "/auth/me") return { data: { id: "staff", email: "staff@example.test", role: "ADMIN" } };
-    if (path === "/auth/mfa/status") return { data: { enabled: true, session_verified: verified } };
+    if (path === "/auth/mfa/status") {
+      await pending;
+      return { data: { enabled: true, session_verified: verified } };
+    }
     if (path === "/auth/mfa/verify") {
       verified = true;
       return { data: null };
@@ -116,6 +121,10 @@ it("asks staff with two-step sign-in for a code before any console screen", asyn
     throw new Error("offline");
   });
   render(<Console />);
+  await waitFor(() => expect(api).toHaveBeenCalledWith("/auth/mfa/status"));
+  expect(screen.queryByRole("heading", { level: 1, name: "User directory" })).toBeNull();
+  expect(api).not.toHaveBeenCalledWith("/admin/me/permissions");
+  release();
   await screen.findByRole("heading", { name: "Two-step sign-in" });
   expect(screen.queryByRole("heading", { level: 1, name: "User directory" })).toBeNull();
   fireEvent.change(screen.getByLabelText("Code"), { target: { value: "123456" } });
@@ -148,4 +157,62 @@ it("finds a screen by task description using keyboard search", async () => {
   fireEvent.keyDown(search, { key: "Enter" });
   await screen.findByRole("heading", { level: 1, name: "Restricted accounts" });
   expect(document.activeElement?.id).toBe("console-main");
+});
+
+it("expands the directory without leaving the dashboard and remembers dismissed tips", async () => {
+  window.location.hash = "overview";
+  render(<Console />);
+  fireEvent.click(await screen.findByText("Dismiss tips"));
+  fireEvent.click(screen.getByText("Explore everything"));
+  const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
+  expect(nav.getByText("Staff & roles")).toBeTruthy();
+  expect(nav.getByText("Feature flags")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dashboard");
+  cleanup();
+  render(<Console />);
+  await screen.findByText("Explore everything");
+  expect(screen.queryByText("Dismiss tips")).toBeNull();
+});
+
+it("shows first steps as tiles and opens every screen from the last one", async () => {
+  window.location.hash = "overview";
+  render(<Console />);
+  const steps = within(await screen.findByRole("region", { name: "First steps" }));
+  expect(steps.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+    "Open a waiting queue",
+    "Review and decide, with a reason",
+    "See every screen",
+  ]);
+  fireEvent.click(steps.getByRole("button", { name: "See every screen" }));
+  expect(screen.getByText("Show current section")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Hide screens" })).toBeTruthy();
+});
+
+it("can resend a staff code without submitting an old code", async () => {
+  const { sendCode, verifyCode } = await import("@/lib/session");
+  getSession.mockResolvedValue(null);
+  vi.mocked(sendCode).mockResolvedValue("");
+  render(<Console />);
+  fireEvent.change(await screen.findByLabelText("Work email"), { target: { value: "staff@example.test" } });
+  fireEvent.click(screen.getByText("Send code"));
+  const field = await screen.findByLabelText("Code from the email") as HTMLInputElement;
+  fireEvent.change(field, { target: { value: "123" } });
+  fireEvent.click(screen.getByText("Resend code"));
+  await waitFor(() => expect(field.value).toBe(""));
+  expect(sendCode).toHaveBeenCalledTimes(2);
+  expect(verifyCode).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(field);
+});
+
+it("offers an accessible destination when a support role cannot open the dashboard", async () => {
+  window.location.hash = "overview";
+  api.mockImplementation(async (path: string) => {
+    if (path === "/auth/me") return { data: { id: "staff", email: "staff@example.test", role: "ADMIN" } };
+    if (path === "/admin/me/permissions") return { data: { read_areas: ["support"] } };
+    throw new Error("offline");
+  });
+  render(<Console />);
+  const link = await screen.findByRole("link", { name: "Open Ticket queue" });
+  expect(link.getAttribute("href")).toBe("#tickets");
+  expect(screen.queryByText("Go to dashboard")).toBeNull();
 });

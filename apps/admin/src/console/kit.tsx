@@ -51,6 +51,10 @@ export function useLoad<T>(path: string | null) {
  * Areas this staff member's roles may read (`read_areas` from /admin/me/permissions); null while
  * unknown, which hides nothing. Display only: the API checks every request itself.
  */
+export const EmptyDestination = createContext<{ key: string; label: string } | null>({
+  key: "overview",
+  label: "Dashboard",
+});
 export const AreasContext = createContext<string[] | null>(null);
 export function useCan() {
   const areas = useContext(AreasContext);
@@ -115,7 +119,7 @@ export function FilterBar({
   return (
     <div className="toolbar" role="search">
       {lead}
-      {!noInput && (
+      {(!noInput || value.length > 0) && (
         <input
           className="input"
           type="search"
@@ -250,6 +254,7 @@ export function State({
   emptyIcon?: string;
   action?: ReactNode;
 }) {
+  const destination = useContext(EmptyDestination);
   if (error)
     return (
       <div className="card error-state" role="alert">
@@ -282,11 +287,11 @@ export function State({
         <EmptyStateArt variant={emptyIcon ?? "inbox"} />
         <h3>{emptyTitle ?? "Nothing here yet"}</h3>
         <p className="muted">{emptyHint ?? "New records show up here as soon as they are created."}</p>
-        {action ?? (
-          <a className="btn empty-action" href="#overview">
-            Go to dashboard
+        {action ?? (destination && (
+          <a className="btn empty-action" href={`#${destination.key}`}>
+            {destination.key === "overview" ? "Go to dashboard" : `Open ${destination.label}`}
           </a>
-        )}
+        ))}
       </div>
     );
   return null;
@@ -439,6 +444,51 @@ const NAMES: Record<string, string> = {
 };
 
 /** Plain words for an internal code: "partially_refunded" -> "Partially refunded", "USER_LOGIN" -> "User login". */
+/** Plain words for recorded staff and system actions; unknown codes fall back to human(). */
+const ACTIONS: Record<string, string> = {
+  "admin.user.status": "Changed account access",
+  "admin.user.role": "Changed account type",
+  "admin.user.revoke_sessions": "Signed a member out everywhere",
+  "admin.job.status": "Hid or restored a job",
+  "admin.job.delete": "Deleted a job",
+  "admin.moderation.decision": "Decided a report",
+  "admin.risk_flag.decision": "Decided a risk flag",
+  "admin.announcement.create": "Created an announcement",
+  "admin.announcement.update": "Changed an announcement",
+  "admin.project.status": "Changed a project's status",
+  "admin.incident.create": "Declared an incident",
+  "admin.bootstrap": "Set up the first staff account",
+  "incident.opened": "Opened an incident",
+  "incident.resolved": "Resolved an incident",
+  "feature_flag.update": "Changed a feature switch",
+  "staff.roles.update": "Changed staff roles",
+  "staff.member_content_access": "Opened a member's private content",
+  "support.ticket.update": "Updated a support ticket",
+  "trust.verification.verified": "Verified a member",
+  "company.domain.confirmed": "Confirmed a company domain",
+  "company.domain.removed": "Removed a company domain",
+  "company.domain.revoked": "Revoked a company domain",
+  "background.dead_letter.retry": "Retried a failed task",
+  "background.source.update": "Changed an import source",
+  "background.source.manual_import": "Started an import",
+  "background.source.board_update": "Changed import boards",
+  "background.source.validate_boards": "Checked import boards",
+  "plan.edit": "Changed a price",
+  "slack.identity.unlink": "Unlinked a Slack account",
+  "auth.staff_sign_in": "Staff sign-in",
+  "auth.sign_in_failed": "Failed sign-in",
+  "auth.staff_access_denied": "Staff access refused",
+  "auth.erasure": "Deleted an account",
+  "security.permission_change": "Permission change",
+  "security.staff_new_device": "Staff sign-in from a new device",
+  "security.staff_denied": "Staff access refused",
+  "security.auth_failures": "Repeated failed sign-ins",
+  "security.signup_spike": "Unusual number of sign-ups",
+  "security.identity_conflict": "Sign-in identity conflict",
+};
+export const actionLabel = (code?: string | null) =>
+  (code && ACTIONS[code]) || human(code?.replace(/^admin\./, ""));
+
 export const human = (code?: string | null) => {
   if (!code) return "—";
   const t = code.replace(/[_.]+/g, " ").trim().toLowerCase();
@@ -670,7 +720,7 @@ export function StaffPicker({
   defaultValue?: string | null;
   disabled?: boolean;
   /** Act on each choice (the control then resets); without it the select is a plain form field. */
-  onPick?: (id: string) => void;
+  onPick?: (id: string, label: string) => void;
 }) {
   const staff = useLoad<{ id: string; name: string; email: string }[]>("/admin/staff-directory");
   const rows = Array.isArray(staff.data) ? staff.data : [];
@@ -683,7 +733,7 @@ export function StaffPicker({
       name={name}
       disabled={disabled || !!staff.error}
       {...(onPick
-        ? { value: "", onChange: (e) => e.target.value && onPick(e.target.value) }
+        ? { value: "", onChange: (e) => e.target.value && onPick(e.target.value, e.target.selectedOptions[0].text) }
         : { defaultValue: defaultValue ?? "" })}
     >
       <option value="">{staff.error ? "Staff list unavailable" : onPick ? "Assign to…" : "Unassigned"}</option>
@@ -895,6 +945,64 @@ export function Tabs<K extends string>({
   );
 }
 
+export interface FunnelStep {
+  key: string;
+  label: string;
+  /** The figure the bar is drawn from; null when it was not measured. */
+  value: number | null;
+  /** Word after the figure, for example "people" or "events". */
+  unit?: string;
+  /** A second true figure shown small, for example the event count next to people. */
+  extra?: string;
+}
+
+/**
+ * Funnel drawn as one row per step: a gradient bar sized against the largest step, the figure, and the
+ * share kept from the previous step when both were measured in the same unit. No figure is invented:
+ * an unmeasured step shows "–" and no bar.
+ */
+export function FunnelBars({ steps, label }: { steps: FunnelStep[]; label: string }) {
+  const max = Math.max(1, ...steps.map((s) => s.value ?? 0));
+  return (
+    <ol className="funnel-viz" aria-label={label}>
+      {steps.map((s, i) => {
+        const prev = steps[i - 1];
+        const kept =
+          prev && prev.value && s.value != null && prev.unit === s.unit
+            ? Math.round((s.value / prev.value) * 100)
+            : null;
+        const width = s.value ? Math.max(2, (s.value / max) * 100) : 0;
+        return (
+          <li key={s.key} style={{ ["--step" as string]: i, ["--w" as string]: `${width}%` }}>
+            <span className="funnel-label">{s.label}</span>
+            {kept != null ? <span className="funnel-kept" title={`${kept}% of previous step`}>
+                {kept}%<span className="funnel-kept-words"> of previous step</span>
+              </span> : <span />}
+            <span className="funnel-figure num">
+              <strong>{s.value == null ? "–" : s.value.toLocaleString()}</strong>
+              {s.value != null && s.unit ? <span className="muted"> {s.unit}</span> : null}
+              {s.extra ? <span className="muted"> · {s.extra}</span> : null}
+            </span>
+            <span className="funnel-track" aria-hidden="true">
+              <span className="funnel-fill" />
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Secondary explanation behind a small "How this is counted" switch, so the card leads with the picture. */
+export function MoreInfo({ summary = "How this is counted", children }: { summary?: string; children: ReactNode }) {
+  return (
+    <details className="more-info">
+      <summary>{summary}</summary>
+      <div className="muted">{children}</div>
+    </details>
+  );
+}
+
 /** Status dot + label, coloured by tone. */
 export function StatusDot({ tone, children }: { tone: "ok" | "warn" | "bad" | "off"; children: ReactNode }) {
   return (
@@ -972,6 +1080,39 @@ export function useCellLabels(root: { current: HTMLElement | null }) {
     observer.observe(el, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  });
+}
+
+/**
+ * On wide screens a screen's actions float inside the page header (see globals.css). Reserve their width on the
+ * header text so the description wraps beside them instead of running underneath.
+ */
+export function useHeadActionSpace(root: { current: HTMLElement | null }) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el || typeof MutationObserver === "undefined") return;
+    let frame = 0;
+    const fit = () => {
+      frame = 0;
+      const copy = el.querySelector<HTMLElement>(".page-head-copy");
+      if (!copy) return;
+      const head = el.querySelector<HTMLElement>(".page > section:first-child > .module-head");
+      const floating = !!head && head.childElementCount > 1 && getComputedStyle(head).position === "absolute";
+      const space = floating ? `${Math.ceil(head!.getBoundingClientRect().width) + 16}px` : "";
+      if (copy.style.paddingRight !== space) copy.style.paddingRight = space;
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(fit);
+    };
+    fit();
+    const observer = new MutationObserver(schedule);
+    observer.observe(el, { childList: true, subtree: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", schedule);
       if (frame) cancelAnimationFrame(frame);
     };
   });

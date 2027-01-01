@@ -235,14 +235,20 @@ async def schedule_meeting(
             waiting_room=payload.waiting_room, passcode_hash=passcode_hash,
             series_id=series_id, recurrence=recurrence.frequency if recurrence else None,
             recurrence_timezone=recurrence.timezone if recurrence else None,
+            audio_only=payload.audio_only,
         )
         db.add(m)
         await db.flush()
         first = first or m
         for uid in invitees:
             db.add(MeetingParticipant(meeting_id=m.id, user_id=uid))
-            await notify_user(db, uid, "Meeting invitation",
-                              f"You were invited to “{m.title}” on {m.starts_at:%Y-%m-%d %H:%M} UTC.", "meeting")
+            if m.starts_at <= datetime.now(UTC) + timedelta(minutes=2):
+                # A call started now: say so, instead of an invitation for a date.
+                await notify_user(db, uid, "Incoming call",
+                                  f"{current_user.full_name or 'A connection'} started “{m.title}”. Join it from Calls.", "meeting")
+            else:
+                await notify_user(db, uid, "Meeting invitation",
+                                  f"You were invited to “{m.title}” on {m.starts_at:%Y-%m-%d %H:%M} UTC.", "meeting")
     await db.flush()
     if first is None:
         raise HTTPException(422, "At least one occurrence is required")

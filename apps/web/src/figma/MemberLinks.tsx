@@ -12,7 +12,7 @@ const destinations = {
   applications: ["Job tracker", "board"],
   recs: ["Recommended jobs", "spark"],
   contracts: ["Your contracts", "file"],
-  workspace: ["Workspace", "board"],
+  workspace: ["Workplace", "board"],
   earnings: ["Payment records", "wallet"],
   settings: ["Settings", "settings"],
 } as const;

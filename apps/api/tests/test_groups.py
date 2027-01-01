@@ -198,6 +198,7 @@ class TestGroupRouter:
         mem_result.scalar_one_or_none.return_value = None
 
         db.execute.side_effect = [group_result, mem_result]
+        db.scalars.return_value = MagicMock(all=lambda: [])
         db.commit = AsyncMock()
 
         added = []

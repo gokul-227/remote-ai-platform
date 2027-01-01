@@ -9,7 +9,7 @@ import { PublicWithRail } from "../PublicRail";
 import { PublicDiscoveryHero } from "../PublicDiscoveryHero";
 
 export const metadata: Metadata = publicMetadata({
-  title: "Help Centre | Remote AI Platform",
+  title: "Help center | Remote AI Platform",
   description: "Answers to common questions about accounts, jobs, contracts and privacy on Remote AI Platform.",
   path: "/help",
 });
@@ -18,7 +18,7 @@ export default function Page() {
   return (
     <PublicFrame wide>
       <JsonLd data={faqJsonLd(HELP_FAQ.map(([q, a]) => ({ q, a })))} />
-      <PublicDiscoveryHero eyebrow="Answers and support" title="Help Centre" description="Find clear answers about accounts, jobs, contracts and privacy. If you need more help, contact our team." stats={[{ label: "Help topics", value: HELP_FAQ.length, icon: "help" }, { label: "Last updated", value: LAST_UPDATED, icon: "clock", tone: "purple" }]} links={[{ label: "Browse remote jobs", href: "/remote-jobs" }, { label: "Privacy and terms", href: "/legal" }]} />
+      <PublicDiscoveryHero art="help" eyebrow="Answers and support" title="Help center" description="Find clear answers about accounts, jobs, contracts and privacy. If you need more help, contact our team." stats={[{ label: "Help topics", value: HELP_FAQ.length, icon: "help" }, { label: "Last updated", value: LAST_UPDATED, icon: "clock", tone: "purple" }]} links={[{ label: "Browse remote jobs", href: "/remote-jobs" }, { label: "Privacy and terms", href: "/legal" }]} />
       <PublicWithRail here="/help">
       <article className="policy-body">
         <nav aria-label="Help topics" className="rap-help-topics">

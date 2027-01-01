@@ -193,8 +193,14 @@ export function ProjectPortfolio({ writable }: { writable: boolean }) {
         error={q.error}
         empty={q.data?.length === 0}
         retry={q.reload}
-        emptyTitle="No projects in this view"
-        emptyHint="Member projects appear here. Pick All to widen the list."
+        emptyTitle={query ? "No projects match" : status ? "No projects in this view" : "No projects yet"}
+        emptyHint={
+          query
+            ? "Try a different project title."
+            : status
+              ? "Pick All to widen the list."
+              : "Delivery projects appear here once members start one."
+        }
       />
       {!!q.data?.length && (
         <div className="card">

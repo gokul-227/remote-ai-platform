@@ -16,8 +16,9 @@ export type SourceKey = keyof typeof SOURCES;
 
 export type Flag = {
   id: string;
-  /** The question, answered yes when the warning sign is present. */
-  question: string;
+  /** What the person would notice, in a few words. */
+  label: string;
+  hint: string;
   why: string;
   sources: SourceKey[];
   /** Words in a pasted ad that suggest this sign (lower case). */
@@ -27,62 +28,71 @@ export type Flag = {
 export const FLAGS: Flag[] = [
   {
     id: "fee",
-    question: "Do they ask you to pay for anything: training, a starter kit, a certificate, equipment or a fee to get the job?",
+    label: "You have to pay something",
+    hint: "Training, a starter kit, a certificate, equipment or a fee",
     why: "Real employers do not charge you to be hired. Paying up front is the most common sign of a job scam.",
     sources: ["ftc", "cafc"],
     words: /\b(starter kit|registration fee|training fee|upfront|up-front|deposit|unlock|upgrade fee|pay for (your )?(training|equipment|certification))\b/,
   },
   {
     id: "cheque",
-    question: "Do they send you a cheque or money and ask you to send part of it back, buy gift cards, or pass money on?",
+    label: "They send money to pass on",
+    hint: "A cheque, a transfer or gift cards",
     why: "This is a fake-cheque or money-mule scheme. The cheque bounces later and you lose the money, or you end up moving stolen funds.",
     sources: ["ftc", "cafc"],
     words: /\b(gift cards?|send (the )?(rest|remaining|difference) back|deposit (the|a) (check|cheque)|wire (the )?funds|receive (and|&) (forward|transfer) (money|payments))\b/,
   },
   {
     id: "reship",
-    question: "Is the job to receive parcels at home and send them on somewhere else?",
+    label: "You receive and forward parcels",
+    hint: "At your own home",
     why: "“Reshipping” jobs often move goods bought with stolen cards, and the pay never arrives.",
     sources: ["ftc"],
     words: /\b(reship|re-ship|repackage|forward (the )?(packages|parcels))\b/,
   },
   {
     id: "easy-money",
-    question: "Does it promise a lot of money for very little time or effort?",
+    label: "A lot of money for little work",
+    hint: "",
     why: "High pay for minimal work is a classic lure in scam job offers.",
     sources: ["ftc", "cafc"],
     words: /\b(easy money|no experience (needed|required).{0,40}\$|earn \$?\d[\d,]* (a|per) (day|week)|from home.{0,30}(thousands|\$\d{4,}))/,
   },
   {
     id: "tasks",
-    question: "Are you asked to join an app or platform and do simple tasks (liking, rating, reviewing, ‘optimising’ products) for pay?",
+    label: "Paid for likes, ratings or “tasks”",
+    hint: "In an app or on a platform",
     why: "Task scams show earnings on a balance you cannot withdraw until you pay a ‘deposit’.",
     sources: ["cafc"],
     words: /\b(simple tasks|rate products|like videos|optimi[sz]e (products|orders)|commission per task|task platform)\b/,
   },
   {
     id: "unsolicited",
-    question: "Did the offer come to you out of the blue, for a job you never applied for?",
+    label: "The offer came out of the blue",
+    hint: "You never applied",
     why: "An unexpected offer, often by text or chat app, is a common first contact in job scams.",
     sources: ["cafc"],
   },
   {
     id: "email",
-    question: "Does the recruiter write from a free web-mail address (like Gmail or Outlook) instead of the company’s own domain?",
+    label: "They write from a free email address",
+    hint: "Gmail or Outlook, not the company’s own",
     why: "Real companies usually hire from their own domain. Check the address against the company’s website.",
     sources: ["cafc"],
     words: /@(gmail|outlook|hotmail|yahoo|proton|protonmail|aol|icloud)\.(com|me)\b/,
   },
   {
     id: "recruit",
-    question: "Is a big part of the job recruiting other people?",
+    label: "You must recruit other people",
+    hint: "",
     why: "Pay that comes from bringing in others can be a pyramid scheme.",
     sources: ["cafc"],
     words: /\b(recruit (your )?(friends|others|people)|build (your|a) team.{0,30}commission|downline)\b/,
   },
   {
     id: "placement-fee",
-    question: "Does an agency or ‘placement firm’ charge you a fee, or promise a job only after you pay?",
+    label: "An agency wants money for a job",
+    hint: "Before or after the promise",
     why: "Charging job seekers up front is a warning sign; fees for ‘guaranteed’ jobs or job lists are common scams.",
     sources: ["ftc"],
     words: /\b(job guarantee|guaranteed (job|placement)|placement fee)\b/,

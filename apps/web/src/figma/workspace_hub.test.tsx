@@ -9,7 +9,7 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@/lib/auth", () => ({
   useAuth: () => ({ user: { id: "me", full_name: "Ada Lovelace", role: "ENGINEER" } }),
 }));
-import { Workspace, WORKSPACE_TOOL_BLURBS, workspaceTools } from "./rap_pages";
+import { Workspace, WORKSPACE_TOOL_BLURBS, workspaceTools } from "./workplace/Workplace";
 import { catalog } from "./rap_shell";
 import { readBook } from "./sheet_book";
 import { TEMPLATES } from "./workspace_templates";
@@ -21,7 +21,7 @@ describe("Workspace hub", () => {
     get.mockResolvedValue({ data: [], headers: {} });
   });
 
-  it("puts recent files before creation tools and opens a file from the expanded list", async () => {
+  it("offers something new first, then recent files, and opens a file from the expanded list", async () => {
     const docs = Array.from({ length: 5 }, (_, i) => ({
       id: `file-${i}`,
       kind: "SHEET",
@@ -33,7 +33,7 @@ describe("Workspace hub", () => {
     render(<Workspace />);
     const recent = await screen.findByRole("region", { name: "Recent work" });
     const create = screen.getByRole("region", { name: "Create new" });
-    expect(recent.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(create.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(recent).getAllByRole("button", { name: /^Open Budget/ })).toHaveLength(4);
     fireEvent.click(within(recent).getByText("Show all 5 recent files"));
     fireEvent.click(within(recent).getByRole("button", { name: "Open Budget 4" }));
@@ -51,7 +51,7 @@ describe("Workspace hub", () => {
     expect(screen.getByRole("region", { name: "Create new" })).toBeVisible();
     failed = false;
     fireEvent.click(retry);
-    expect(await screen.findByText(/Files you create or open/)).toBeVisible();
+    await waitFor(() => expect(screen.queryByText("Retry files")).toBeNull());
     expect(screen.getByRole("region", { name: "Your apps" })).toHaveTextContent("Code review");
     expect(screen.queryByRole("region", { name: "Recent work" })).toBeNull();
   });
@@ -59,7 +59,9 @@ describe("Workspace hub", () => {
   it("describes every Workspace tool in the navigation catalog", () => {
     const routes = workspaceTools().flatMap((g) => g.items.map(([r]) => r));
     expect(routes).toEqual(expect.arrayContaining(["projects", "files", "docs", "browser", "repos"]));
-    expect(catalog.Work.groups.map((g) => g.label)).toEqual(expect.arrayContaining(["Projects", "Freelance"]));
+    expect(catalog.Workplace.groups.map((g) => g.label)).toEqual(
+      expect.arrayContaining(["Projects", "Files", "Tools"]),
+    );
     expect(routes.length).toBeGreaterThan(0);
     for (const r of routes) expect(WORKSPACE_TOOL_BLURBS[r], `blurb for #${r}`).toBeTruthy();
     expect(workspaceTools().flatMap((g) => g.items.map(([r]) => r))).toEqual(routes);
@@ -67,13 +69,13 @@ describe("Workspace hub", () => {
 
   it("shows every tool with its description and opens it", async () => {
     render(<Workspace />);
-    const tools = screen.getByRole("region", { name: "All tools" });
+    const tools = screen.getByRole("region", { name: "All tools", hidden: true });
     for (const g of workspaceTools())
       for (const [route, label] of g.items) {
-        const btn = within(tools).getByRole("button", { name: new RegExp(`^${label}`) });
-        expect(btn).toHaveTextContent(WORKSPACE_TOOL_BLURBS[route]);
+        const btn = within(tools).getByRole("button", { name: label, hidden: true });
+        expect(btn).toHaveAttribute("title", WORKSPACE_TOOL_BLURBS[route]);
       }
-    fireEvent.click(within(tools).getByRole("button", { name: /^Timeline/ }));
+    fireEvent.click(within(tools).getByRole("button", { name: "Timeline", hidden: true }));
     expect(location.hash).toBe("#timeline");
   });
 
@@ -81,6 +83,7 @@ describe("Workspace hub", () => {
     post.mockResolvedValue({ data: { id: "d1", kind: "SHEET" } });
     render(<Workspace />);
     const templates = screen.getByRole("region", { name: "Start from a template" });
+    fireEvent.click(within(templates).getByRole("button", { name: "Spreadsheets" }));
     fireEvent.click(within(templates).getByRole("button", { name: /^Project budget/ }));
     await waitFor(() => expect(post).toHaveBeenCalled());
     const [path, body] = post.mock.calls[0] as [string, { kind: string; title: string; content: unknown }];

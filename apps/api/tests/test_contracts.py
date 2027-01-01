@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.auth.models import User, UserRole
 from app.domains.contracts.models import ContractMilestone
+from app.domains.notifications.models import Notification
 
 
 @pytest.mark.asyncio
@@ -200,3 +201,23 @@ async def test_milestones_keep_the_agreed_order_and_the_copy_reads_well(
     notes = (await client.get("/api/v1/notifications", headers=worker_headers)).json()
     rows = notes if isinstance(notes, list) else notes["items"]
     assert any(n["title"] == "New contract offer" and "“Audit”" in n["body"] for n in rows)
+
+
+@pytest.mark.asyncio
+async def test_the_client_hears_once_when_the_professional_signs_first(
+    client: AsyncClient, test_user: User, auth_headers: dict[str, str], db: AsyncSession
+):
+    joined = await client.post(
+        "/api/v1/auth/register",
+        json={"email": "first_signer@example.com", "password": "Password123!", "full_name": "First Signer", "role": "ENGINEER"},
+    )
+    worker_headers = {"Authorization": f"Bearer {joined.json()['access_token']}"}
+    made = await client.post(
+        "/api/v1/contracts",
+        json={"worker_id": joined.json()["user"]["id"], "title": "Site", "scope_description": "Build", "rate_amount": 100},
+        headers=auth_headers,
+    )
+    for _ in range(2):
+        await client.post(f"/api/v1/contracts/{made.json()['id']}/sign", headers=worker_headers)
+    titles = (await db.scalars(select(Notification.title).where(Notification.user_id == test_user.id))).all()
+    assert titles.count("Your signature is needed") == 1

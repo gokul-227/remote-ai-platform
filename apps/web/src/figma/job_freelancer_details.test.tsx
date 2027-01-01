@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, it, expect, vi } from "vitest";
 import api from "@/lib/api";
-import { EngineerDetail, JobDetail } from "./rap_pages";
+import { PersonPage } from "./ProfilePage";
+import { JobDetail } from "./rap_pages";
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me", role: "COMPANY" } }) }));
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), post: vi.fn(async () => ({})) },
@@ -70,7 +71,7 @@ it("offers hiring by shortlisted user ID, alongside the freelancer’s history a
     "/trust/reviews/worker": [{ id: "review", rating: 4, comment: "Clear updates" }],
     "/trust/scores/worker": { overall_score: 60 },
   });
-  render(<EngineerDetail />);
+  render(<PersonPage />);
   expect(await screen.findByText("Clear updates")).toBeVisible();
   expect(screen.getByText("Data lead")).toBeVisible();
   expect(screen.getByText("$40/hr")).toBeVisible();
@@ -88,8 +89,9 @@ it("offers only open jobs for a profile invitation", async () => {
       { id: "paused", title: "Paused role", is_active: false },
     ],
   });
-  render(<EngineerDetail />);
-  fireEvent.click(await screen.findByRole("button", { name: "Invite to job" }));
+  render(<PersonPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "More…" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Invite to job" }));
   const open = await screen.findByRole("button", { name: "Open role" });
   expect(screen.queryByText("Expired role")).toBeNull();
   expect(screen.queryByText("Paused role")).toBeNull();

@@ -11,7 +11,6 @@ import {
   BrandingEditor,
   CompanyBranding,
   MessageCreditNote,
-  OpenToOpportunitiesBanner,
   ReferralBox,
   SeatsNote,
 } from "./rap_billing_extras";
@@ -93,15 +92,5 @@ describe("billing extras", () => {
       "https://video.example/intro",
     );
     expect(screen.getByText("“Great team”")).toBeInTheDocument();
-  });
-
-  it("opt-in banner shows once and turns the setting on", async () => {
-    const onOptIn = vi.fn().mockResolvedValue(undefined);
-    const { unmount } = render(<OpenToOpportunitiesBanner open={false} onOptIn={onOptIn} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Turn on" }));
-    await waitFor(() => expect(onOptIn).toHaveBeenCalled());
-    unmount();
-    const { container } = render(<OpenToOpportunitiesBanner open={false} onOptIn={onOptIn} />);
-    expect(container).toBeEmptyDOMElement();
   });
 });

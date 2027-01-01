@@ -88,8 +88,8 @@ APPLICATION_STATUSES = {
     # The organisation took the invitation back before an answer.
     "CANCELLED",
 }
-# Statuses an invitation may (re)open: not yet reviewed, or closed.
-REINVITABLE_STATUSES = {"SUBMITTED", "APPLIED", "REJECTED", "WITHDRAWN", "CANCELLED"}
+# Statuses an invitation may reopen. Someone who already applied keeps waiting for an answer.
+REINVITABLE_STATUSES = {"REJECTED", "WITHDRAWN", "CANCELLED"}
 ALLOWED_TRANSITIONS = {
     "SUBMITTED": {"REVIEWING", "WITHDRAWN"},
     "APPLIED": {"REVIEWING", "WITHDRAWN"},  # Legacy status retained for existing rows.
@@ -302,8 +302,10 @@ async def apply_to_job(
             JobApplication.user_id == current_user.id, JobApplication.job_id == job_id
         )
     )
-    if existing:
-        raise HTTPException(status_code=409, detail="Application already exists")
+    # Someone who withdrew may change their mind: the same record starts again from the beginning.
+    again = existing is not None and existing.status == "WITHDRAWN"
+    if existing and not again:
+        raise HTTPException(status_code=409, detail="You already applied to this job")
     is_freelance = (job.job_type or "").lower() == "freelance"
     if settings.BILLING_ENABLED and is_freelance:
         # Proposals on freelance projects use proposal credits (a generous free
@@ -326,27 +328,49 @@ async def apply_to_job(
     # Files given as answers are checked like attachments and shared the same way (RAP-F-058).
     files = _file_answers(job.screening_questions or [], answers)
     attachments = await _validate_attachments(db, current_user.id, [*data.attachment_ids, *files])
-    application = JobApplication(
-        user_id=current_user.id,
-        job_id=job_id,
-        status="SUBMITTED",
-        cover_note=data.cover_note,
-        answers=answers,
-        attachment_ids=attachments,
-    )
-    try:
-        # A concurrent duplicate (double click, retry) loses on the unique constraint.
-        async with db.begin_nested():
-            db.add(application)
-    except IntegrityError:
-        raise HTTPException(status_code=409, detail="Application already exists") from None
-    # Applicants received here (search filter "under 10 applicants"); atomic increment.
-    await db.execute(
-        update(JobPost)
-        .where(JobPost.id == job_id)
-        .values(applicant_count=JobPost.applicant_count + 1, updated_at=JobPost.updated_at)
-        .execution_options(synchronize_session=False)
-    )
+    content = {
+        "status": "SUBMITTED",
+        "cover_note": data.cover_note,
+        "answers": answers,
+        "attachment_ids": attachments,
+    }
+    if again and existing is not None:
+        application = existing
+        # Conditional, so a double click restarts it (and uses the allowance) once.
+        restarted = await db.scalar(
+            update(JobApplication)
+            .where(JobApplication.id == existing.id, JobApplication.status == "WITHDRAWN")
+            .values(
+                **content,
+                stage=None,
+                invite_expires_at=None,
+                decline_reason=None,
+                revised_at=None,
+                reminded_at=None,
+                created_at=func.now(),
+            )
+            .returning(JobApplication.id)
+            .execution_options(synchronize_session=False)
+        )
+        if restarted is None:
+            raise HTTPException(status_code=409, detail="You already applied to this job")
+        await db.refresh(application)
+    else:
+        application = JobApplication(user_id=current_user.id, job_id=job_id, **content)
+        try:
+            # A concurrent duplicate (double click, retry) loses on the unique constraint.
+            async with db.begin_nested():
+                db.add(application)
+        except IntegrityError:
+            raise HTTPException(status_code=409, detail="You already applied to this job") from None
+        # Applicants received here (search filter "under 10 applicants"); atomic increment. Someone who
+        # withdrew and came back is still one applicant.
+        await db.execute(
+            update(JobPost)
+            .where(JobPost.id == job_id)
+            .values(applicant_count=JobPost.applicant_count + 1, updated_at=JobPost.updated_at)
+            .execution_options(synchronize_session=False)
+        )
     await emit_analytics_event(
         db, "application_submitted", current_user.id, {"job_id": str(job_id)}
     )
@@ -457,7 +481,7 @@ async def invite_engineer(
         existing is not None and existing.status == "INVITED" and _invitation_expired(existing)
     )
     if existing and existing.status not in REINVITABLE_STATUSES and not reopenable:
-        # Already under review, shortlisted, accepted or invited — don't
+        # Already applied, under review, shortlisted, accepted or invited — don't
         # silently reset the candidate's progress back to INVITED.
         await db.flush()
         await db.refresh(existing)  # server-set columns (updated_at) are expired after a write

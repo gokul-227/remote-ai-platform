@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BarChart } from "./dashboard";
 import { Ic } from "./icons";
-import { Chips, Section, State, human, useLoad } from "./kit";
+import { Chips, FunnelBars, MoreInfo, Section, State, human, useLoad } from "./kit";
 
 /* Founder Growth screen: GET /admin/growth reads the product's own database. Every figure is a
    real count; "–" means the data cannot answer yet (nothing recorded, or a cohort too young). */
@@ -56,7 +56,7 @@ const ACTION_LABEL: Record<string, string> = {
 
 export const rate = (v: number | null | undefined) => (v == null ? "–" : `${Math.round(v * 1000) / 10}%`);
 const shortDay = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
+  new Date(`${day.slice(0, 10)}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
 
 function Card({ title, icon, accent, children }: { title: string; icon: string; accent: string; children: React.ReactNode }) {
   return (
@@ -141,22 +141,19 @@ export function GrowthScreen() {
               )}
             </Card>
             <Card title="Funnel" icon="chart" accent="teal">
-              <table>
-                <tbody>
-                  {g.funnel.map((s) => (
-                    <tr key={s.step}>
-                      <td>{STEP_LABEL[s.step] ?? human(s.step)}</td>
-                      <td className="num">
-                        <strong>{s.count == null ? "–" : s.count.toLocaleString()}</strong>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="muted">
+              <FunnelBars
+                label="Funnel from visit to returning member"
+                steps={g.funnel.map((s) => ({
+                  key: s.step,
+                  label: STEP_LABEL[s.step] ?? human(s.step),
+                  value: s.count ?? null,
+                  unit: s.step === "visits" ? "visits" : "members",
+                }))}
+              />
+              <MoreInfo>
                 Visits are counted once per browser visit without any visitor id, so they are visits, not people. Activation
                 counts only sign-ups whose first 7 days have passed.
-              </p>
+              </MoreInfo>
             </Card>
           </div>
 
@@ -187,12 +184,13 @@ export function GrowthScreen() {
             ) : (
               <p className="muted">No sign-ups in the last 12 weeks.</p>
             )}
-            <p className="muted">
-              Share of each week&apos;s new members who came back in that window. “–” means the window has not ended yet.
+            <p className="muted">“–” means the window has not ended yet.</p>
+            <MoreInfo>
+              Share of each week&apos;s new members who came back in that window.
               {g.events_recorded_since
                 ? ` Return visits are recorded from ${shortDay(g.events_recorded_since)}.`
                 : " No return visits have been recorded yet."}
-            </p>
+            </MoreInfo>
           </Card>
 
           <div className="dash-cols">

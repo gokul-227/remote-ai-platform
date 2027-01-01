@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { PageHero } from "@/components/PageHero";
 import { socialMetadata } from "@/lib/share";
 import { SITE_URL } from "@/lib/site";
 import { JsonLd, PublicFrame } from "../../PublicChrome";
@@ -34,14 +35,15 @@ export default function ScamCheckPage() {
         }}
       />
       <PublicWithRail here={path} extra={<ToolsCard current={t.slug} />}>
-        <div className="rap-v4-card rounded-lg bg-surface p-6 shadow-sm">
-          <p className="mb-1 text-sm font-semibold text-slate-600">Career tools · no sign-in needed</p>
-          <h1 className="text-3xl font-bold">{t.title}</h1>
-          <p className="mt-3">{t.description}</p>
-        </div>
-        <div className="my-5 rounded-2xl border border-slate-200 bg-surface p-5 shadow-sm">
-          <ScamCheck />
-        </div>
+        <PageHero
+          id="tool-title"
+          art={t.art}
+          cat={t.cat}
+          eyebrow="Free tool · no sign-in needed"
+          title="Is this remote job real?"
+          sub="Tap what you noticed. You get an answer at once."
+        />
+        <ScamCheck />
         <section aria-labelledby="scam-sources" className="mt-6">
           <h2 id="scam-sources" className="text-xl font-bold">
             Where the warning signs come from

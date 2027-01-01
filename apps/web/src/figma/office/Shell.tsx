@@ -10,6 +10,7 @@ import { APP_NAME, KIND_LABEL, download, type DocFile, type Kind } from "./model
 import { CommentsPanel, SharePanel, VersionsPanel } from "./panels";
 import { SheetEditor } from "./Sheets";
 import { SlidesEditor } from "./Slides";
+import { sure } from "../sure";
 
 const KIND_ICON: Record<Kind, string> = { DOC: "file", SHEET: "grid", SLIDES: "play" };
 export function KindIcon({ kind, s = 18 }: { kind: Kind; s?: number }) {
@@ -98,10 +99,10 @@ function Loaded({ initial, onClose }: { initial: DocFile; onClose: () => void })
       if (panel !== p) togglePanel(p);
     },
   };
-  const leave = () => {
+  const leave = async () => {
     if (
       !(dirty || proposalDirty) ||
-      window.confirm("Leave with unsaved changes? Download your document or proposal draft first to keep a copy.")
+      (await sure("Leave with unsaved changes?", "Leave", "Download your document or proposal draft first to keep a copy."))
     )
       onClose();
   };
@@ -121,8 +122,8 @@ function Loaded({ initial, onClose }: { initial: DocFile; onClose: () => void })
         <button
           type="button"
           className="rap-of-act"
-          title="Workspace apps"
-          aria-label="Workspace apps"
+          title="Workplace apps"
+          aria-label="Workplace apps"
           aria-expanded={apps}
           onClick={() => setApps(!apps)}
         >

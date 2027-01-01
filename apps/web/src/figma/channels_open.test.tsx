@@ -86,7 +86,7 @@ describe("Channels", () => {
   it("keeps the list first on a phone", async () => {
     media(false);
     render(<Channels />);
-    await screen.findByText("No channel selected");
+    await screen.findByText("Choose a channel");
     expect(screen.queryByRole("button", { pressed: true })).toBeNull();
   });
 });

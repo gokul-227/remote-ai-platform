@@ -2,8 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const get = vi.fn();
 const del = vi.fn();
+const patch = vi.fn();
 vi.mock("@/lib/api", () => ({
-  default: { get: (...a: unknown[]) => get(...a), post: vi.fn(), delete: (...a: unknown[]) => del(...a) },
+  default: { get: (...a: unknown[]) => get(...a), post: vi.fn(), delete: (...a: unknown[]) => del(...a), patch: (...a: unknown[]) => patch(...a) },
   extractErrorMessage: (_e: unknown, f: string) => f,
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me", full_name: "Ada Lovelace" } }) }));
@@ -23,7 +24,7 @@ describe("Jobs section states", () => {
     let calls = 0;
     get.mockImplementation((p: string) => (p === "/matching/recommendations" && calls++ === 0 ? fail() : ok([])));
     render(<Recs />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Recommended jobs" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Jobs for you" })).toBeInTheDocument();
     expect(await screen.findByText("We couldn’t load your matches")).toBeInTheDocument();
     expect(screen.queryByText("No matches yet")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -80,7 +81,7 @@ describe("Jobs section states", () => {
   it("Manage postings distinguishes a load error from no postings", async () => {
     get.mockImplementation((p: string) => (p === "/jobs/company" ? fail() : ok([])));
     render(<CoJobs />);
-    expect(await screen.findByText("We couldn’t load your job postings.")).toBeInTheDocument();
+    expect(await screen.findByText("We couldn’t load your job postings")).toBeInTheDocument();
     expect(screen.queryByText(/No job postings yet/)).not.toBeInTheDocument();
   });
 
@@ -119,7 +120,7 @@ it("separates paused and expired jobs and uses the posting's applicant count", a
   );
   render(<CoJobs />);
   expect(await screen.findByText("Active role")).toBeInTheDocument();
-  expect(screen.getAllByText("132")).toHaveLength(2);
+  expect(screen.getByRole("button", { name: /132 applicants for Active role/ })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("tab", { name: "Paused" }));
   expect(screen.getByText("Paused role")).toBeInTheDocument();
   expect(screen.getByText("Reactivate")).toBeInTheDocument();
@@ -158,12 +159,18 @@ it("navigates applicants with arrow keys and displays submitted answers separate
     ),
   );
   render(<Candidates />);
-  expect(await screen.findByText("First note")).toBeInTheDocument();
-  fireEvent.keyDown(screen.getByRole("button", { name: /^First/ }), { key: "ArrowDown" });
-  expect(screen.getByText("Second answer")).toBeInTheDocument();
+  const first = await screen.findByRole("button", { name: /^First/ });
+  first.focus();
+  fireEvent.keyDown(first, { key: "ArrowDown" });
   expect(screen.getByRole("button", { name: /^Second/ })).toHaveFocus();
   fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
+  expect(first).toHaveFocus();
+  fireEvent.click(first);
+  expect(screen.getByRole("dialog", { name: "First" })).toHaveTextContent("First note");
   expect(screen.getByText("First answer")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /^Next: Second/ }));
+  expect(screen.getByText("Second answer")).toBeInTheDocument();
+  expect(screen.queryByText("First answer")).not.toBeInTheDocument();
 });
 it("selects two to four applicants and compares them side by side", async () => {
   const names = ["Ann", "Ben", "Cat", "Dan", "Eve"];
@@ -189,4 +196,29 @@ it("selects two to four applicants and compares them side by side", async () => 
   expect(await screen.findByRole("heading", { name: "Compare candidates" })).toBeInTheDocument();
   const ids = get.mock.calls.find((c) => c[0] === "/applications/compare")?.[1]?.params?.ids;
   expect(ids?.split(",").sort()).toEqual(["0", "1", "2", "3"]);
+});
+
+it("starts a review in one click, confirms a rejection and says what happened", async () => {
+  const rows = [
+    { application: { id: "n1", status: "SUBMITTED", answers: [] }, job: { title: "Role" }, candidate: { full_name: "Nia" } },
+  ];
+  get.mockImplementation(() => ok(rows));
+  patch.mockReset().mockImplementation((_url: string, body: { status?: string; stage?: string }) => {
+    rows[0].application.status = body.status ?? "REJECTED";
+    return Promise.resolve({ data: {} });
+  });
+  render(<Candidates />);
+  fireEvent.click(await screen.findByRole("button", { name: "Start review Nia" }));
+  expect(await screen.findByText("Moved to review. You can now shortlist or reject.")).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Shortlist Nia" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /^Nia/ }));
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  await vi.waitFor(() => expect(screen.getByRole("button", { name: "Reject" })).not.toBeDisabled());
+  fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(patch).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+  expect(await screen.findByText("Rejected. The application has left your list.")).toBeInTheDocument();
+  expect(patch).toHaveBeenLastCalledWith("/applications/n1/stage", { stage: "rejected", note: null });
+  confirm.mockRestore();
 });

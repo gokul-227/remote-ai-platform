@@ -1,20 +1,26 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { InviteBanner, InviteLink, PeopleYouMayKnow } from "./NetworkColdStart";
+import { InviteBanner, InviteLink } from "./NetworkColdStart";
 import { PeopleRail } from "./FeedCards";
 import { FollowButton } from "./CompanyFollow";
 import { CompanyPosts } from "./CompanyPosts";
-import { Groups, Messenger, Notifications } from "./rap_social";
+import { Groups } from "./community/Groups";
+import { Messenger } from "./inbox/Messages";
+import { Notifications } from "./account/Notifications";
 import { ProfileHistory } from "./ProfileHistory";
 import { Saved } from "./rap_home";
-import { Events } from "./rap_events";
+import { Events } from "./community/Events";
 import { UpgradeSheetView } from "./rap_upgrade";
 import { SalaryTool, TextTool } from "../app/tools/Tools";
 import { LaunchPlans } from "../app/pricing/LaunchPlans";
 import { Join } from "../app/join/Join";
 
 const { get, post, patch, put, del, auth } = vi.hoisted(() => ({
-  get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), del: vi.fn(),
+  get: vi.fn(),
+  post: vi.fn(),
+  patch: vi.fn(),
+  put: vi.fn(),
+  del: vi.fn(),
   auth: { user: { id: "me", full_name: "Member" }, loading: false },
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => auth }));
@@ -38,7 +44,14 @@ it("uses member actions on career tools, plans and join after auth resolves", ()
   expect(screen.getByRole("status")).toHaveTextContent("Checking");
   expect(screen.queryByRole("link")).toBeNull();
   auth.loading = false;
-  view.rerender(<><Join /><SalaryTool groups={{}} /><TextTool resume /><LaunchPlans /></>);
+  view.rerender(
+    <>
+      <Join />
+      <SalaryTool groups={{}} />
+      <TextTool resume />
+      <LaunchPlans />
+    </>,
+  );
   expect(screen.getByText("Open my network")).toHaveAttribute("href", "/#network");
   expect(screen.getByText("Set up job alerts")).toHaveAttribute("href", "/#jobs");
   expect(screen.getByText(/Import this resume/)).toHaveAttribute("href", "/#onboarding/resume");
@@ -69,14 +82,6 @@ it("prevents duplicate invite creation", () => {
   expect(post).toHaveBeenCalledOnce();
 });
 
-it("shows a retry on suggestion errors and links unprofiled members by user ID", async () => {
-  get.mockRejectedValueOnce(new Error()).mockResolvedValue({ data: [{ id: "p", full_name: "Ada", reasons: [] }] });
-  render(<PeopleYouMayKnow onNotice={vi.fn()} />);
-  fireEvent.click(await screen.findByText("Retry"));
-  fireEvent.click(await screen.findByText("Ada"));
-  expect(location.hash).toBe("#member/p");
-});
-
 it("reports rail connection errors and disables a successful request", async () => {
   get.mockResolvedValue({ data: [{ id: "p", full_name: "Ada", reasons: [] }] });
   post.mockRejectedValueOnce(new Error()).mockResolvedValue({});
@@ -103,7 +108,10 @@ it("retries company posts without claiming an empty page on failure", async () =
 });
 
 it("keeps an unread notification on failure and queries older unread pages", async () => {
-  get.mockResolvedValue({ data: [{ id: "n", kind: "message", title: "Hello", is_read: false }], headers: { "x-total-count": "51" } });
+  get.mockResolvedValue({
+    data: [{ id: "n", kind: "message", title: "Hello", is_read: false }],
+    headers: { "x-total-count": "51" },
+  });
   patch.mockRejectedValue(new Error());
   render(<Notifications />);
   fireEvent.click(await screen.findByText("Hello"));
@@ -116,20 +124,26 @@ it("keeps an unread notification on failure and queries older unread pages", asy
 });
 
 it("keeps chat drafts separate even when switching back", async () => {
-  get.mockImplementation(async (path) => ({ data: path === "/conversations" ?
-    ["Ada", "Grace"].map((full_name) => ({ id: full_name, other_participant: { full_name } })) : [] }));
+  get.mockImplementation(async (path) => ({
+    data:
+      path === "/conversations"
+        ? ["Ada", "Grace"].map((full_name) => ({ id: full_name, other_participant: { full_name } }))
+        : [],
+  }));
   render(<Messenger />);
-  fireEvent.change(await screen.findByLabelText("Message"), { target: { value: "Only for Ada" } });
-  fireEvent.click(screen.getByRole("button", { name: /Grace/ }));
-  expect(screen.getByLabelText("Message")).toHaveValue("");
-  fireEvent.click(screen.getByRole("button", { name: /Ada/ }));
-  expect(screen.getByLabelText("Message")).toHaveValue("Only for Ada");
+  fireEvent.change(await screen.findByLabelText("Message Ada"), { target: { value: "Only for Ada" } });
+  fireEvent.click(screen.getByRole("button", { name: /^Grace/ }));
+  expect(await screen.findByLabelText("Message Grace")).toHaveValue("");
+  fireEvent.click(screen.getByRole("button", { name: /^Ada/ }));
+  expect(await screen.findByLabelText("Message Ada")).toHaveValue("Only for Ada");
 });
 
 it("reaches older saves and goes back when removing the final row", async () => {
-  get.mockImplementation(async (path, {params}) => path === "/saved-jobs" ?
-    { data: [{ id: "j", title: params.skip ? "Older job" : "Recent job" }], headers: { "x-total-count": "101" } } :
-    { data: [] });
+  get.mockImplementation(async (path, { params }) =>
+    path === "/saved-jobs"
+      ? { data: [{ id: "j", title: params.skip ? "Older job" : "Recent job" }], headers: { "x-total-count": "101" } }
+      : { data: [] },
+  );
   del.mockResolvedValue({});
   render(<Saved />);
   fireEvent.click(await screen.findByText("More saved jobs"));
@@ -140,9 +154,12 @@ it("reaches older saves and goes back when removing the final row", async () => 
 });
 
 it("searches all joined groups and resets paging when the search changes", async () => {
-  get.mockImplementation(async (_path, {params}) => ({ data: {
-    groups: [{ id: "g", name: params.search || "Page " + params.page }], total: 55,
-  }}));
+  get.mockImplementation(async (_path, { params }) => ({
+    data: {
+      groups: [{ id: "g", name: params.search || "Page " + params.page }],
+      total: 55,
+    },
+  }));
   render(<Groups />);
   fireEvent.click(screen.getByText("Your groups"));
   fireEvent.click(await screen.findByText("More groups"));
@@ -153,17 +170,23 @@ it("searches all joined groups and resets paging when the search changes", async
 });
 
 it("can find a community beyond the first page when creating an event", async () => {
-  get.mockImplementation(async (path, {params}) => ({ data: path === "/events" ? [] :
-    { groups: [{ id: "g", name: params.search || "Team" }], total: 101 } }));
-  render(<Events />);
-  fireEvent.click(screen.getAllByText("Create event")[0]);
+  get.mockImplementation(async (path, { params }) => ({
+    data: path === "/events" ? [] : { groups: [{ id: "g", name: params.search || "Team" }], total: 101 },
+  }));
+  render(<Events id="new" />);
   fireEvent.change(await screen.findByLabelText("Find a community"), { target: { value: "Design" } });
   expect(await screen.findByRole("option", { name: "Design" })).toBeVisible();
 });
 
 it("keeps invalid education dates editable and does not submit them", () => {
-  render(<ProfileHistory section="education" rows={[{ degree: "BSc", institution: "Uni", start_year: 2020, end_year: 2019 }]} reload={vi.fn()} />);
-  fireEvent.click(screen.getByText("Edit education"));
+  render(
+    <ProfileHistory
+      section="education"
+      rows={[{ degree: "BSc", institution: "Uni", start_year: 2020, end_year: 2019 }]}
+      reload={vi.fn()}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Edit education" }));
   fireEvent.click(screen.getByText("Save education"));
   expect(screen.getByRole("alert")).toHaveTextContent("End year");
   expect(put).not.toHaveBeenCalled();

@@ -1,0 +1,32 @@
+/* Design standard 108, staff side (imported last): each section in its full colour, big titles, solid number tiles.
+   --fill always carries white text at 4.5:1 or more. Tables and forms stay calm. */
+:root { --fill: #0757e0; --rap-ease-glide: cubic-bezier(.2, .8, .2, 1); }
+.accent-blue { --fill: #0757e0; }
+.accent-indigo { --fill: #4a2fe8; }
+.accent-violet { --fill: #7031d6; }
+.accent-green { --fill: #0a7d5c; }
+.accent-teal, .accent-slate { --fill: #0e7490; }
+.accent-orange, .accent-amber { --fill: #a85700; }
+.accent-red, .accent-pink { --fill: #c92a63; }
+.kpi-grid > .card:not([class*="accent-"]):nth-child(6n + 1) { --fill: #0757e0; }
+.kpi-grid > .card:not([class*="accent-"]):nth-child(6n + 2) { --fill: #7031d6; }
+.kpi-grid > .card:not([class*="accent-"]):nth-child(6n + 3) { --fill: #0a7d5c; }
+.kpi-grid > .card:not([class*="accent-"]):nth-child(6n + 4) { --fill: #a85700; }
+.kpi-grid > .card:not([class*="accent-"]):nth-child(6n + 5) { --fill: #c92a63; }
+.kpi-grid > .card:not([class*="accent-"]):nth-child(6n) { --fill: #0e7490; }
+
+:root:root .page-head { min-height: 170px; align-items: flex-end; padding: 30px 32px; overflow: hidden; border: 0; border-radius: 28px; color: #fff; background: radial-gradient(60% 140% at 92% 0%, rgb(255 255 255 / .28), transparent 70%), var(--fill); box-shadow: none; }
+:root:root .page-head :is(h1, p, small) { color: #fff; }
+:root:root .page-head h1 { font-size: clamp(32px, 3.6vw, 50px); font-weight: 800; line-height: 1; letter-spacing: -.035em; }
+:root:root .page-head p { font-size: 17px; }
+
+:root:root .kpi-grid > .card { min-height: 140px; border: 0; border-radius: 22px; color: #fff; background: var(--fill); box-shadow: none; transition: transform .25s var(--rap-ease-glide); }
+:root:root .kpi-grid > .card::before { display: none; }
+:root:root .kpi-grid > .card :is(span, small, b, strong, p, svg, .muted) { color: #fff; }
+:root:root .kpi-grid > .card :is(.kpi-label svg, .nav-icon) { color: #fff; background: rgb(255 255 255 / .2); }
+:root:root .kpi-grid > .card .kpi-meter { background: rgb(255 255 255 / .28); }
+:root:root .kpi-grid > a.card:hover { background: var(--fill); transform: translateY(-3px); }
+:root:root .card { border-radius: 22px; }
+@media (prefers-reduced-motion: reduce) { :root:root .kpi-grid > .card { transition: none; } }
+/* Side menu: solid section tiles. */
+:root:root :is(.sidebar, .side-nav, aside) .nav-icon[class*="accent-"], :root:root :is(.sidebar, aside) [class*="accent-"] > .nav-icon { color: #fff; background: var(--fill); }

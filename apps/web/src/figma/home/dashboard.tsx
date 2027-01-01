@@ -1,111 +1,165 @@
-import { useApi, goRoute, statusOf } from "../live";
-import { Ic, Lg, Btn, Card, Tag, Bar } from "../rap_kit";
-import { openJob, visit, Loading, Page } from "./shared";
+import { ProgressRing } from "@/components/Motion";
+import { goRoute, statusOf, uniqueSkills, useApi, type ApiJob } from "../live";
+import { Btn, Ic, Lg } from "../rap_kit";
+import { ErrorState, LoadingState } from "../States";
+import { openJob } from "./shared";
 
-export function Dashboard() {
-  /* Live */ const matches = useApi<any[]>("/matching/recommendations", { limit: 20 });
-  const apps = useApi<any[]>("/applications/me", { limit: 100 });
-  const prof = useApi<any>("/engineers/me");
-  const active = (apps.data ?? []).filter((a: any) =>
-    ["SUBMITTED", "APPLIED", "REVIEWING", "SHORTLISTED", "INVITED"].includes(a.application.status),
-  ).length;
-  const stat: Record<string, string> = {
-    recs: matches.data ? `${matches.data.length} roles matched to you` : "",
-    applications: apps.data ? `${active} active` : "",
-    workspace: "",
-  };
+type Match = { id: string; status?: string; overall_score: number; job?: ApiJob | null; missing_skills?: string[] };
+type Mine = { application: { status: string } };
+
+// How far each application got. Every later stage also counts for the stages before it.
+const STAGE: Record<string, number> = {
+  EXTERNAL_APPLIED: 1,
+  SUBMITTED: 1,
+  APPLIED: 1,
+  REVIEWING: 2,
+  SHORTLISTED: 3,
+  ACCEPTED: 4,
+};
+const STEPS = ["Applied", "In review", "Interview", "Yes"];
+
+/** How many open jobs ask for one skill: the same count the Jobs search shows. */
+function SkillDemand({ skill, tone }: { skill: string; tone: number }) {
+  const q = useApi<{ total: number; total_capped?: boolean }>("/jobs/facets", { skills: [skill] });
+  if (q.error || (!q.loading && q.data?.total == null)) return null;
   return (
-    <Page
-      title="My career insights"
-      sub="Keep your profile, opportunities and current work in one place"
-      act={
-        <Btn onClick={() => visit("jobs")} icon="search">
-          Find jobs
-        </Btn>
-      }
-    >
-      <div className="rap-career-grid grid gap-4 md:grid-cols-3">
-        {[
-          ["My matches", "recs", "target", "Explore roles with a clear explanation of why they fit."],
-          ["Applications", "applications", "file", "Follow your applications and invitations."],
-          ["Current work", "workspace", "board", "Check your tasks, deliverables and milestones."],
-        ].map(([title, path, icon, copy]) => (
-          <Card key={path}>
-            <Ic n={icon} c="text-link" s={28} />
-            <h2 className="mt-4">{title}</h2>
-            <p className="my-3 text-sm text-slate-500">{copy}</p>
-            {stat[path] && <p className="mb-3 text-sm font-semibold">{stat[path]}</p>}
-            <Btn v="outline" onClick={() => visit(path)}>
-              Open {title.toLowerCase()}
-            </Btn>
-          </Card>
-        ))}
-      </div>
-      <Card c="mt-5">
-        <h2>{prof.data ? "Make your profile work for you" : "Create your professional profile"}</h2>
-        <p className="my-3 text-slate-500">
-          Add your experience, skills and work preferences so employers can understand what you bring.
-        </p>
-        {prof.data?.profile_score != null && (
-          <div className="mb-4 max-w-xs">
-            <p className="mb-1 text-sm font-semibold">Profile {Math.round(prof.data.profile_score)}% complete</p>
-            <Bar v={prof.data.profile_score} />
-          </div>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Btn onClick={() => visit(prof.data ? "profile" : "onboarding")}>
-            {prof.data ? "Review my profile" : "Build my profile"}
-          </Btn>
-          <Btn v="gray" onClick={() => visit("onboarding")}>
-            Import a resume
-          </Btn>
+    <li data-tone={tone}>
+      <button type="button" onClick={() => goRoute(`jobs?skills=${encodeURIComponent(skill)}`)}>
+        <b>{q.data ? `${q.data.total.toLocaleString("en")}${q.data.total_capped ? "+" : ""}` : "…"}</b>
+        <span>open jobs</span>
+        <strong>{skill}</strong>
+      </button>
+    </li>
+  );
+}
+
+/** Career insights: where your applications get to, what employers ask for, and what to do next. Real counts only. */
+export function Dashboard() {
+  const matches = useApi<Match[]>("/matching/recommendations", { limit: 50 });
+  const apps = useApi<Mine[]>("/applications/me", { limit: 100 });
+  const prof = useApi<{ profile_score?: number | null; skills?: string[] }>("/engineers/me");
+  const rows = (matches.data ?? []).filter((m) => m.job && m.status !== "dismissed");
+  const sent = (Array.isArray(apps.data) ? apps.data : []).map((a) => STAGE[a.application.status] ?? 0).filter(Boolean);
+  const counts = STEPS.map((_, i) => sent.filter((s) => s > i).length);
+  const wanted = new Map<string, number>();
+  for (const m of rows) for (const s of uniqueSkills(m.missing_skills ?? [])) wanted.set(s, (wanted.get(s) ?? 0) + 1);
+  const learn = [...wanted].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const skills = uniqueSkills(prof.data?.skills ?? []).slice(0, 4);
+  const score = prof.data?.profile_score == null ? null : Math.round(prof.data.profile_score);
+  const noProfile = statusOf(matches.error) === 404 || statusOf(prof.error) === 404;
+  const next: [string, string, string] = noProfile
+    ? ["Create your profile", "Start", "onboarding"]
+    : score != null && score < 80
+      ? ["Finish your profile", "Continue", "profile"]
+      : rows.length
+        ? [`${rows.length} ${rows.length === 1 ? "job fits" : "jobs fit"} you`, "See them", "recs"]
+        : ["Find your next job", "Search jobs", "jobs"];
+  return (
+    <div className="rap-gig rap-ci">
+      <header className="rap-ci-hero">
+        <div>
+          <h1>Career insights</h1>
+          <p>{next[0]}</p>
+          <Btn onClick={() => goRoute(next[2])}>{next[1]}</Btn>
         </div>
-      </Card>
-      <Card c="mt-5">
-        <h2>Recommended roles</h2>
-        {matches.loading ? (
-          <Loading text="Finding your best matches…" />
+        {score != null && (
+          <button type="button" onClick={() => goRoute("profile")}>
+            <ProgressRing pct={score} size={168} stroke={15} title={`Profile ${score}% complete`} label={`${score}%`} />
+            <span>Open profile</span>
+          </button>
+        )}
+      </header>
+
+      <section aria-labelledby="ci-apps" className="rap-ci-path">
+        <h2 id="ci-apps">Your applications</h2>
+        {apps.loading && !apps.data ? (
+          <LoadingState text="Loading your applications…" rows={1} />
+        ) : apps.error && !apps.data ? (
+          <ErrorState title="We couldn’t load your applications." onRetry={apps.reload} />
+        ) : (
+          <ol>
+            {STEPS.map((s, i) => (
+              <li key={s} data-step={i}>
+                <i aria-hidden="true" style={{ height: `${counts[0] ? (counts[i] / counts[0]) * 100 : 0}%` }} />
+                <b>{counts[i]}</b>
+                <span>{s}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <Btn v="gray" onClick={() => goRoute("applications")}>
+          Open job tracker
+        </Btn>
+      </section>
+
+      {skills.length > 0 && (
+        <section aria-labelledby="ci-have">
+          <h2 id="ci-have">Jobs asking for your skills</h2>
+          <ul className="rap-ci-skills">
+            {skills.map((s, i) => (
+              <SkillDemand key={s} skill={s} tone={i} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {learn.length > 0 && (
+        <section aria-labelledby="ci-learn">
+          <h2 id="ci-learn">Worth learning next</h2>
+          <ul className="rap-ci-learn">
+            {learn.map(([s, n]) => (
+              <li key={s}>
+                <b>{s}</b>
+                <span>
+                  in {n} of {rows.length} matches
+                </span>
+                <i aria-hidden="true">
+                  <i style={{ width: `${(n / rows.length) * 100}%` }} />
+                </i>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="ci-best">
+        <h2 id="ci-best">
+          {rows.length
+            ? `${rows.length} ${rows.length === 1 ? "role" : "roles"} matched to you`
+            : "Roles matched to you"}
+        </h2>
+        {matches.loading && !matches.data ? (
+          <LoadingState text="Finding your best matches…" />
         ) : statusOf(matches.error) === 404 ? (
-          <div className="mt-3 flex flex-wrap items-center gap-3 text-slate-500">
+          <div className="rap-ci-note">
             <span>Create your professional profile to get roles matched to you.</span>
-            <Btn v="outline" sm onClick={() => goRoute("onboarding")}>
-              Create my profile
-            </Btn>
+            <Btn onClick={() => goRoute("onboarding")}>Create my profile</Btn>
           </div>
         ) : matches.error && !matches.data ? (
-          <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-slate-500">
-            <span>We couldn’t load your matches.</span>
-            <Btn v="outline" sm onClick={matches.reload}>
-              Try again
-            </Btn>
+          <ErrorState title="We couldn’t load your matches." onRetry={matches.reload} />
+        ) : !rows.length ? (
+          <div className="rap-ci-note">
+            <span>No matches yet. Add skills and we match you as jobs arrive.</span>
+            <Btn onClick={() => goRoute("onboarding")}>Add skills</Btn>
           </div>
-        ) : !(matches.data ?? []).length ? (
-          <p className="mt-3 text-slate-500">
-            No matches yet — complete your skills and preferences and we’ll match you as jobs arrive.
-          </p>
         ) : (
-          (matches.data ?? [])
-            .filter((m: any) => m.job)
-            .slice(0, 3)
-            .map((m: any) => (
-              <button
-                key={m.id}
-                onClick={() => openJob(m.job.id)}
-                className="flex w-full items-center gap-4 border-t border-slate-100 py-4 text-left first:mt-3"
-              >
-                <Lg name={m.job.company_name || m.job.title} />
-                <span className="flex-1">
-                  <b>{m.job.title}</b>
-                  <span className="block text-sm text-slate-500">
-                    {m.job.company_name} · {m.job.location || "Remote"}
+          <ul className="rap-ci-best">
+            {rows.slice(0, 3).map((m) => (
+              <li key={m.id}>
+                <button type="button" onClick={() => openJob(m.job!.id)}>
+                  <Lg name={m.job!.company_name || m.job!.title} s={52} r={15} />
+                  <span>
+                    <b>{m.job!.title}</b>
+                    <small>{[m.job!.company_name, m.job!.location || "Remote"].filter(Boolean).join(" · ")}</small>
                   </span>
-                </span>
-                <Tag t="blue">{Math.round(m.overall_score)}% match</Tag>
-                <Ic n="right" c="hidden sm:block" />
-              </button>
-            ))
+                  <em>{Math.round(m.overall_score)}%</em>
+                  <Ic n="right" s={20} />
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
-      </Card>
-    </Page>
+      </section>
+    </div>
   );
 }

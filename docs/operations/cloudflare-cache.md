@@ -10,8 +10,11 @@ Cloudflare only has to respect them.
 Caddy's `(edge_cache)` snippet (`infra/docker/Caddyfile`) replaces Next's
 `private, no-store` with
 
-    Cache-Control: public, max-age=0, s-maxage=300, stale-while-revalidate=86400
+    Cache-Control: public, max-age=0, s-maxage=300, stale-while-revalidate=60
     Vary: Cookie, Authorization   (added to Next's own Vary)
+
+The short `stale-while-revalidate` is deliberate: with a day, the first visitor after a quiet hour saw the
+page from before the last release. Now a release reaches everyone within six minutes.
 
 only when all of these hold:
 

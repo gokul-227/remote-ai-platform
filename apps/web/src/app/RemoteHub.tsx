@@ -19,6 +19,7 @@ import { APPLY_FAQ, LOCATION_FAQ, landingFaq, livePlaces, liveTopics, type Faq }
 import { Breadcrumbs, JsonLd, PublicFrame } from "./PublicChrome";
 import { JobList, JoinCta } from "./remote-jobs/JobList";
 import { FaqSection } from "./Faq";
+import { Art } from "@/components/Art";
 
 /** The broad hubs: same live inventory (every remote listing), different angle. */
 export type HubKind = "remote-work" | "work-from-home" | "countries";
@@ -128,7 +129,8 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
   );
   return (
     <PublicFrame wide>
-      <header className="rap-pub-hero rap-page-hero rap-page-hero-flat">
+      <header className="rap-pub-hero rap-page-hero rap-page-hero-flat rap-pub-tint" data-cat="blue">
+        <Art name="jobs" className="rap-head-art" />
         <Breadcrumbs trail={trail} />
         <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{hub.heading}</h1>
         <p className="mt-2 max-w-3xl">{hub.lead}</p>

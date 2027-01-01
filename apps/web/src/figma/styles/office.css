@@ -1335,7 +1335,7 @@
   --line: #e1e3e6;
 }
 :root[data-theme="dark"] .rap-sh-grid {
-  --line: #3a3b3c;
+  --line: var(--rap-surface-3);
 }
 .rap-sh-sheet {
   position: relative;

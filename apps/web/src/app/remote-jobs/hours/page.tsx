@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHero } from "@/components/PageHero";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { MIN_INDEXABLE_JOBS, countLabel } from "@/lib/landing";
 import { snapshot } from "@/lib/landingSnapshot";
 import { buildDescription, buildTitle, titleMonth } from "@/lib/seoContent";
 import { socialMetadata } from "@/lib/share";
 import { SITE_URL } from "@/lib/site";
-import { HOURS_HUB, HOURS_JSON, HOURS_PAIRS, VISA_PATH, pairHeading, pairPath, windowLabel } from "@/lib/workHours";
+import { HOURS_HUB, HOURS_JSON, HOURS_PAIRS, VISA_PATH, pairPath, windowLabel } from "@/lib/workHours";
 import { Breadcrumbs, JsonLd, PublicFrame } from "../../PublicChrome";
 
 // Rebuilt at least hourly from the worker's snapshot counts.
@@ -48,41 +49,38 @@ export default async function HoursHub() {
   const site = SITE_URL || "https://remoteaiplatform.com";
   return (
     <PublicFrame wide>
-      <header className="rap-pub-hero rap-page-hero rap-page-hero-flat">
-        <Breadcrumbs trail={trail} />
-        <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{heading}</h1>
-        <p className="mt-2 max-w-3xl">
-          Remote jobs on another region&apos;s hours, open to people in your country. A job is listed only when its ad
-          names the working hours (for example &quot;CET&quot; or &quot;UTC+1&quot;) and is open worldwide, in your
-          region or in your country. We never guess the hours from the office location.
-        </p>
-        {data && (
-          <p className="mt-2 text-sm">
-            Counts updated <time dateTime={data.updated}>{data.updated}</time>.
-          </p>
-        )}
-      </header>
+      <Breadcrumbs trail={trail} />
+      <PageHero
+        id="hours-title"
+        art="alerts"
+        cat="violet"
+        title={heading}
+        sub="Work another region’s hours from your country. Only jobs whose ad names its hours are listed."
+      />
       {(Object.keys(HOURS_JSON.hours) as (keyof typeof HOURS_JSON.hours)[]).map((hours) => (
-        <section key={hours} className="mt-8" aria-labelledby={`hours-${hours}`}>
-          <h2 id={`hours-${hours}`} className="mb-3 text-lg font-bold">
-            {HOURS_JSON.hours[hours].name} hours ({windowLabel(hours)})
-          </h2>
-          <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+        <section key={hours} className="rap-wh" data-hours={hours} aria-labelledby={`hours-${hours}`}>
+          <h2 id={`hours-${hours}`}>{HOURS_JSON.hours[hours].name} hours</h2>
+          <p>{windowLabel(hours)}</p>
+          <ul>
             {pairs
               .filter((p) => p.pair.hours === hours)
               .map(({ pair, count }) => (
                 <li key={pairPath(pair)}>
-                  <Link href={pairPath(pair)} className="text-brand hover:underline">
-                    {pairHeading(pair)}
-                  </Link>{" "}
-                  <span className="text-slate-600">
-                    ({count >= MIN_INDEXABLE_JOBS ? countLabel(count) : "few right now"})
-                  </span>
+                  <Link href={pairPath(pair)}>
+                    <span className="sr-only">{HOURS_JSON.hours[hours].name} hours, open to </span>
+                    <b>{pair.name.replace(/^the /, "")}</b>
+                    <span>{count >= MIN_INDEXABLE_JOBS ? countLabel(count) : "Few right now"}</span>
+                  </Link>
                 </li>
               ))}
           </ul>
         </section>
       ))}
+      {data && (
+        <p className="mt-4 text-base">
+          Counted <time dateTime={data.updated}>{data.updated}</time>.
+        </p>
+      )}
       <section className="mt-8">
         <h2 className="mb-3 text-lg font-bold">Related</h2>
         <ul className="list-disc pl-5 text-sm">

@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import api from "@/lib/api";
+import api, { extractErrorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { PeoplePicker } from "./inbox/PeoplePicker";
 import { Av, Ic } from "./rap_kit";
 import { useApi, timeAgo, displayName } from "./live";
 import { LoadingState } from "./NetworkStates";
 import { Failed } from "./collab_shared";
 import { MessageText } from "./Composer";
+import { sure } from "./sure";
 
 /* Slack-style extras for a channel: who is in it, pinned messages, and each member's saved messages. */
 
@@ -17,10 +20,75 @@ export type PinnedMsg = {
 
 type Person = { user_id: string; name: string | null; avatar_url: string | null; role: "OWNER" | "MEMBER" };
 
-/** Everyone who can read the channel, in a pop-over from the header. */
-export function ChannelPeople({ channelId }: { channelId: string }) {
-  const q = useApi<Person[]>(`/channels/${channelId}/members`);
+type ChannelLike = { id: string; kind: "PROJECT" | "GROUP"; owner_id: string; name: string };
+
+/**
+ * Who is in the channel, in a pop-over from the header: the owner adds people they are
+ * connected with and removes members; anyone else can leave. `cta` shows it as a button.
+ */
+export function ChannelPeople({
+  channel,
+  cta = false,
+  onChange,
+  onLeft,
+}: {
+  channel: ChannelLike;
+  cta?: boolean;
+  onChange?: () => void;
+  onLeft?: () => void;
+}) {
+  const { user } = useAuth();
+  const q = useApi<Person[]>(`/channels/${channel.id}/members`);
+  const [adding, setAdding] = useState(false);
+  const [problem, setProblem] = useState("");
   const n = q.data?.length;
+  const owner = user?.id === channel.owner_id;
+  const group = channel.kind === "GROUP";
+  const changed = () => {
+    q.reload();
+    onChange?.();
+  };
+  const remove = async (p: Person) => {
+    const self = p.user_id === user?.id;
+    if (self && !(await sure(`Leave #${channel.name}?`, "Leave channel", "You can be added again later."))) return;
+    try {
+      await api.delete(`/channels/${channel.id}/members/${p.user_id}`);
+      setProblem("");
+      if (self) onLeft?.();
+      else changed();
+    } catch (e) {
+      setProblem(extractErrorMessage(e, "That didn’t work. Try again."));
+    }
+  };
+  const picker = adding && (
+    <PeoplePicker
+      title={`Add people to #${channel.name}`}
+      action="Add"
+      connectedOnly
+      exclude={(q.data ?? []).map((p) => p.user_id)}
+      onClose={() => setAdding(false)}
+      onPick={async (p) => {
+        try {
+          await api.post(`/channels/${channel.id}/members`, { user_id: p.id });
+          setProblem("");
+          changed();
+        } catch (e) {
+          setProblem(extractErrorMessage(e, `${p.name} could not be added.`));
+          setAdding(false);
+        }
+      }}
+    />
+  );
+  if (cta)
+    return (
+      <>
+        <button className="rap-ib-cta" onClick={() => setAdding(true)}>
+          <Ic n="plus" s={17} /> Add people
+        </button>
+        {problem && <p role="alert">{problem}</p>}
+        {picker}
+      </>
+    );
   return (
     <details className="rap-chat-settings">
       <summary className="rap-chat-icon rap-chat-count" aria-label={n ? `Members, ${n}` : "Members"}>
@@ -29,18 +97,31 @@ export function ChannelPeople({ channelId }: { channelId: string }) {
       </summary>
       <div className="rap-chat-pop rap-chat-people">
         <h3>Members{n ? ` · ${n}` : ""}</h3>
+        {group && owner && (
+          <button className="rap-ib-cta" onClick={() => setAdding(true)}>
+            <Ic n="plus" s={17} /> Add people
+          </button>
+        )}
+        {!group && <p className="rap-chat-filter">Everyone on the project is in this channel.</p>}
         {q.loading && !q.data && <LoadingState text="Loading members…" />}
         {!!q.error && <Failed retry={q.reload} />}
         <ul>
           {q.data?.map((p) => (
             <li key={p.user_id}>
               <Av name={displayName(p.name)} src={p.avatar_url} s={32} />
-              <span>{displayName(p.name)}</span>
+              <span>{p.user_id === user?.id ? "You" : displayName(p.name)}</span>
               {p.role === "OWNER" && <small>Owner</small>}
+              {group && p.role !== "OWNER" && (owner || p.user_id === user?.id) && (
+                <button className="rap-ib-link" onClick={() => remove(p)}>
+                  {p.user_id === user?.id ? "Leave" : "Remove"}
+                </button>
+              )}
             </li>
           ))}
         </ul>
+        {problem && <p role="alert">{problem}</p>}
       </div>
+      {picker}
     </details>
   );
 }

@@ -21,7 +21,7 @@ describe("formatPay", () => {
       "$70K - $80K/yr",
     );
     expect(formatPay(job({ salary_min: 45, salary_max: 45, salary_period: "hour", currency: "EUR" }))).toBe(
-      "EUR 45/hr",
+      "€45/hr",
     );
   });
   it("does not guess hourly from a small amount", () => {

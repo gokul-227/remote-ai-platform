@@ -585,7 +585,7 @@ html .rap-jobs-split .rap-job-row:not(.active):hover {
 .rap-company-cover,
 .rap-pw-cover,
 .rap-person-context-art {
-  background: #c9d7f2 !important;
+  background: var(--rap-cover-solid) !important;
 }
 
 .rap-netcard-cover::after,
@@ -783,39 +783,6 @@ html body .rap-app .rap-quick-filters[role] > button[aria-pressed="true"] {
   }
 }
 
-/* Assistant composer: one rounded box with the send button inside it, like a mature chat product. */
-.rap-app .rap-chat-composer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 4px 4px 8px;
-  border: 1px solid var(--divider);
-  border-radius: 24px;
-  background: var(--bg-surface);
-}
-.rap-app .rap-chat-composer:focus-within {
-  border-color: var(--brand);
-  box-shadow: 0 0 0 1px var(--brand);
-}
-.rap-app .rap-chat-composer > input,
-.rap-app .rap-chat-composer > textarea {
-  flex: 1;
-  min-width: 0;
-  height: 40px;
-  border: 0;
-  background: transparent;
-  font-size: 15px;
-  box-shadow: none;
-}
-.rap-app .rap-chat-composer > input:focus-visible,
-.rap-app .rap-chat-composer > textarea:focus-visible {
-  outline: none;
-}
-.rap-app .rap-chat-composer > button {
-  height: 40px;
-  border-radius: 20px;
-}
-
 /* Landing hero preview: "Just posted" is one compact list (logo, title, company, one meta line),
    not a cramped two-column card grid inside the narrow aside. */
 .rap-public .rap-v4-hero-preview .rap-pub-jobs {
@@ -896,18 +863,19 @@ html .rap-public .rap-v4-hero-preview .rap-pub-job-meta {
 /* Top-bar section tabs at 901-1200px: the old "hide the tab labels" rule also matched the icon's
    span, leaving only the active underline. Keep the icon; narrower tabs give the search pill room. */
 
-/* Related cards under full-width work pages: the card title truncates and "See all" stays on one line. */
+/* Related cards under full-width work pages: the card title wraps (never cut to "Profile stren…") and
+   "See all" stays on one line. */
 .rap-app .rap-work-related .rap-rail-head {
   flex-wrap: nowrap;
+  align-items: flex-start;
   gap: 8px;
 }
-.rap-app .rap-work-related .rap-rail-head h3 {
+.rap-app .rap-work-related .rap-rail-head h2 {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
-.rap-app .rap-work-related .rap-rail-head > :last-child:not(h3) {
+.rap-app .rap-work-related .rap-rail-head > :last-child:not(h2) {
   flex: none;
   white-space: nowrap;
 }

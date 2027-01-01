@@ -35,18 +35,18 @@ describe("design tokens", () => {
     expect(web).toContain(':root[data-theme="dark"]');
     expect(admin).toContain(':root[data-theme="dark"]');
   });
-  it("uses the owner's exact light and dark values (Facebook-style look, 2027-01-01)", () => {
+  it("uses the approved light and dark values (photo-led look, owner decision 2027-01-01: Facebook guides navigation, not colour)", () => {
     const L = tokens.theme.light;
     const D = tokens.theme.dark;
     expect([L.bg, L.surface, L.text, L["text-2"], L.border, L["surface-3"], L["surface-pressed"]]).toEqual([
-      "#f0f2f5", "#ffffff", "#080809", "#65686c", "#ced0d4", "#e2e5e9", "#d8dadf",
+      "#eaf2ff", "#ffffff", "#080809", "#65686c", "#ced0d4", "#e2e5e9", "#d8dadf",
     ]);
     expect([L["surface-hover"], L["surface-2"], L.primary, L["primary-hover"], L["primary-soft"], L["primary-text"]]).toEqual([
       "#f2f2f2", "#f0f2f5", "#0866ff", "#0055dc", "#ebf5ff", "#0064d1",
     ]);
     expect([L.danger, L.success]).toEqual(["#e41e3f", "#31a24c"]);
     expect([D.bg, D.surface, D.text, D["text-2"], D.border, D["surface-2"], D["surface-hover"]]).toEqual([
-      "#1c1c1d", "#252728", "#e2e5e9", "#b0b3b8", "#3a3b3c", "#333334", "#3a3b3c",
+      "#071126", "#0f1d38", "#e8eefb", "#b4c2dc", "#24385f", "#182a4c", "#223760",
     ]);
     expect([D.primary, D["primary-text"], D["primary-soft"]]).toEqual(["#0866ff", "#62abff", "rgba(45, 136, 255, 0.2)"]);
     expect(tokens.font.sans.startsWith("system-ui, -apple-system")).toBe(true);

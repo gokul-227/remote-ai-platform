@@ -5,7 +5,6 @@ export { Dashboard } from "./home/dashboard";
 export { Recs } from "./home/recs";
 export { Applications } from "./home/applications";
 export { Saved } from "./home/saved";
-export { Engineers } from "./home/engineers";
 export { Companies } from "./home/companies";
 export { Settings } from "./home/settings";
 export { Onboarding } from "./home/onboarding";

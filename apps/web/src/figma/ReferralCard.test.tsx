@@ -17,8 +17,9 @@ it("accepts only a valid first party code for one hour", () => {
     vi.useRealTimers();
   }
 });
-it("only prompts on creation and saving", () => {
-  for (const path of ["/projects", "/channels", "/saved-jobs/123"]) expect(inviteMoment("post", path)).toBe(true);
+it("only prompts when a shared space is created, never on saving a job", () => {
+  for (const path of ["/projects", "/channels"]) expect(inviteMoment("post", path)).toBe(true);
+  expect(inviteMoment("post", "/saved-jobs/123")).toBe(false);
   expect(inviteMoment("delete", "/saved-jobs/123")).toBe(false);
   expect(inviteMoment("post", "/channels/123/messages")).toBe(false);
 });

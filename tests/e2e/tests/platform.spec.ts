@@ -7,11 +7,11 @@ import { apiAs, signUp, unique } from "./support";
 test("top tabs open a place and Work shows its apps in one bar", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Nav Tree", email: unique("navtree") });
   const tabs = page.getByRole("navigation", { name: "Main navigation" });
-  for (const area of ["Home", "Jobs", "Work", "People", "Inbox"])
+  for (const area of ["Home", "People", "Jobs", "Freelance", "Workplace"])
     await expect(tabs.getByRole("button", { name: area, exact: true })).toBeVisible();
-  await tabs.getByRole("button", { name: "Work", exact: true }).click();
+  await tabs.getByRole("button", { name: "Workplace", exact: true }).click();
   await expect(page).toHaveURL(/#workspace$/);
-  const apps = page.getByRole("navigation", { name: "Workspace apps" });
+  const apps = page.getByRole("navigation", { name: "Workplace apps" });
   for (const [app, route] of [
     ["Sheets", "sheets"],
     ["Files", "files"],
@@ -31,9 +31,9 @@ test("top tabs open a place and Work shows its apps in one bar", async ({ page }
   await expect(page).toHaveURL(/#notifications$/);
   await page
     .getByRole("banner")
-    .getByRole("button", { name: /^Messages/ })
+    .getByRole("button", { name: /^Inbox/ })
     .click();
-  await page.getByRole("dialog", { name: "Chats" }).getByRole("button", { name: "See all in Messages" }).click();
+  await page.getByRole("dialog", { name: "Inbox" }).getByRole("button", { name: "See all in Messages" }).click();
   await expect(page).toHaveURL(/#messenger$/);
   await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
   await expect(page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: "Contracts" })).toBeVisible();
@@ -153,7 +153,7 @@ test("the assistant chat is available everywhere and honest when AI is down", as
 test("meetings: a member can schedule a meeting before having connections", async ({ page }) => {
   await signUp(page, { as: "professional", name: "Meet Me", email: unique("meet") });
   await page.goto("/#meetings");
-  await expect(page.getByText("No upcoming meetings")).toBeVisible();
+  await expect(page.getByText("Nothing planned yet")).toBeVisible();
   await page.getByRole("main").getByRole("button", { name: "Schedule", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Schedule a meeting" })).toBeVisible();
 });

@@ -29,6 +29,9 @@ import {
   Chips,
   useCan,
   useSort,
+  actionLabel,
+  FunnelBars,
+  MoreInfo,
 } from "./kit";
 import { SlackLink } from "./slack";
 import { ActivityChart, BarChart, DeployStatus, KpiCards, Trends, type Kpis } from "./dashboard";
@@ -55,13 +58,56 @@ export function overallOf(h: Health) {
     : h.overall_status;
 }
 
+/** One ring segment per service that is switched on, coloured by its state, with the working share inside. */
+export function HealthRing({ h }: { h: Health }) {
+  const live = h.services.filter((s) => s.status !== "DISABLED");
+  const ok = live.filter((s) => s.status === "OPERATIONAL").length;
+  const n = Math.max(1, live.length);
+  const r = 26;
+  const c = 2 * Math.PI * r;
+  const gap = live.length > 1 ? 3 : 0;
+  const seg = c / n;
+  return (
+    <span className="health-ring" role="img" aria-label={`${ok} of ${live.length} services working`}>
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r={r} className="health-ring-base" />
+        {live.map((s, i) => (
+          <circle
+            key={s.service}
+            cx="32"
+            cy="32"
+            r={r}
+            className={`health-ring-seg ${healthTone(s.status)}`}
+            strokeDasharray={`${Math.max(0, seg - gap)} ${c}`}
+            strokeDashoffset={-i * seg}
+            style={{ ["--step" as string]: i }}
+          />
+        ))}
+      </svg>
+      <span className="health-ring-figure" aria-hidden="true">
+        <span>
+          <strong>{ok}</strong>/{live.length}
+        </span>
+      </span>
+    </span>
+  );
+}
+
 function Overall({ h }: { h: Health }) {
   const off = h.services.filter((s) => s.status === "DISABLED").length;
+  const live = h.services.length - off;
+  const ok = h.services.filter((s) => s.status === "OPERATIONAL").length;
   return (
-    <p>
-      Overall: <Badge status={overallOf(h)} />
-      {off > 0 && <span className="muted"> · {off} disabled by configuration, not counted</span>}
-    </p>
+    <div className="overall-row">
+      <HealthRing h={h} />
+      <p>
+        Overall: <Badge status={overallOf(h)} />
+        <span className="overall-count">
+          {ok} of {live} working
+          {off > 0 && <span className="muted"> · {off} disabled by configuration, not counted</span>}
+        </span>
+      </p>
+    </div>
   );
 }
 
@@ -171,7 +217,11 @@ export function Overview() {
               <h3>Activity (24 h)</h3>
             </div>
           </div>
-          {kpis.data ? <ActivityChart k={kpis.data} /> : <p className="muted">No figures yet.</p>}
+          {kpis.data ? (
+            <ActivityChart k={kpis.data} />
+          ) : (
+            <State loading={kpis.loading} error={kpis.error} retry={kpis.reload} />
+          )}
           <div className="count-row">
             <span>Matches computed (all time)</span>
             <strong>
@@ -362,7 +412,7 @@ export function RecentActivity() {
                 <Ic n={e.actor_role ? "user" : "zap"} s={18} />
               </span>
               <div>
-                <b>{human(e.action)}</b>
+                <b>{actionLabel(e.action)}</b>
                 <span className="muted clip">
                   {e.actor_name || (e.actor_role ? roleWord(e.actor_role) : "System")} ·{" "}
                   {e.resource_label || human(e.resource_type)}
@@ -405,7 +455,6 @@ export function Funnel() {
   const total = (name: string) =>
     (q.data?.rows ?? []).filter((r) => alias(r.event_name) === name && r.day >= since).reduce((n, r) => n + r.count, 0);
   const counts = FUNNEL.map(([name]) => total(name));
-  const max = Math.max(1, ...counts);
   return (
     <div className="card accent-teal card-accented">
       <div className="card-head">
@@ -418,42 +467,16 @@ export function Funnel() {
       </div>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {q.data && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Step</th>
-              <td aria-hidden="true" />
-              <th scope="col" className="num">People</th>
-              <th scope="col" className="num">Events</th>
-            </tr>
-          </thead>
-          <tbody>
-            {FUNNEL.map(([name, label], i) => {
-              const v = counts[i];
-              const people = q.data?.people_30_days?.[name];
-              return (
-                <tr key={name}>
-                  <td style={{ whiteSpace: "nowrap" }}>{label}</td>
-                  <td className="funnel-bar-cell" aria-hidden="true">
-                    <span className="bar-track">
-                      <span
-                        className="bar-fill"
-                        style={{
-                          width: `${v === 0 ? 0 : Math.max(2, (v / max) * 100)}%`,
-                          background: "var(--accent-teal)",
-                        }}
-                      />
-                    </span>
-                  </td>
-                  <td className="num">
-                    <strong>{people === undefined ? "–" : people.toLocaleString()}</strong>
-                  </td>
-                  <td className="num">{v.toLocaleString()}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <FunnelBars
+          label="Funnel steps, last 30 days"
+          steps={FUNNEL.map(([name, label], i) => {
+            const events = counts[i];
+            const people = q.data?.people_30_days?.[name];
+            return people === undefined
+              ? { key: name, label, value: events, unit: "events" }
+              : { key: name, label, value: people, unit: "people", extra: `${events.toLocaleString()} events` };
+          })}
+        />
       )}
       {q.data && <section>
         <h3>Where members come from</h3>
@@ -469,10 +492,10 @@ export function Funnel() {
             </table>
           </div>}
       </section>}
-      <p className="muted">
+      <MoreInfo>
         People are members, or browsers that ran our page script (counted once a day, known crawlers left out). Events
         count every time the step happened. Sign-up, profile, search and match are recorded from 13 Dec 2026.
-      </p>
+      </MoreInfo>
     </div>
   );
 }
@@ -641,9 +664,14 @@ function TicketPanel({
   onChanged: () => void;
 }) {
   const q = useLoad<TicketDetail>(`/admin/support/tickets/${id}`);
-  const [body, setBody] = useState("");
+  const [response, setResponse] = useState("");
+  const [note, setNote] = useState("");
   const [internal, setInternal] = useState(false);
+  const body = internal ? note : response;
+  const setBody = internal ? setNote : setResponse;
+  const [feedback, setFeedback] = useState("");
   const [sending, setSending] = useState(false);
+  const [assigneeLabel, setAssigneeLabel] = useState("");
   const [change, setChange] = useState<Record<string, unknown> | null>(null);
   const [err, setErr] = useState("");
   const [tab, setTab] = useState<"thread" | "details">("thread");
@@ -651,10 +679,12 @@ function TicketPanel({
   const t = q.data.ticket;
   const reply = async () => {
     setErr("");
+    setFeedback("");
     setSending(true);
     try {
       await api(`/admin/support/tickets/${id}/messages`, { method: "POST", json: { body, internal } });
       setBody("");
+      setFeedback(internal ? "Internal note added." : "Reply sent.");
       q.reload();
       onChanged();
     } catch (e) {
@@ -714,7 +744,10 @@ function TicketPanel({
         >
           Assign to me
         </button>
-        <StaffPicker label="Assign to" disabled={!writable} onPick={(id) => setChange({ assignee_id: id })} />
+        <StaffPicker label="Assign to" disabled={!writable} onPick={(id, label) => {
+          setAssigneeLabel(label);
+          setChange({ assignee_id: id });
+        }} />
         {t.assignee_id && (
           <button className="btn" disabled={!writable} onClick={() => setChange({ unassign: true })}>
             Unassign
@@ -752,18 +785,29 @@ function TicketPanel({
         style={{ width: "100%", height: 80 }}
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        aria-label="Reply"
+        disabled={!writable || sending}
+        aria-label={internal ? "Internal note for staff" : "Reply"}
         placeholder={internal ? "Write a note for staff" : "Write a reply to the requester"}
       />
       <div className="row" style={{ justifyContent: "space-between", marginTop: 6 }}>
         <label>
-          <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} /> Internal note
+          <input
+            type="checkbox"
+            disabled={!writable || sending}
+            checked={internal}
+            onChange={(e) => {
+              setInternal(e.target.checked);
+              setErr("");
+              setFeedback("");
+            }}
+          /> Internal note
           (requester never sees it)
         </label>
         <button className="btn primary" disabled={!writable || sending || !body.trim()} onClick={reply}>
           {sending ? "Sending…" : internal ? "Add note" : "Send reply"}
         </button>
       </div>
+      {feedback && <p role="status">{feedback}</p>}
       {err && (
         <p className="error" role="alert">
           {err}
@@ -771,7 +815,13 @@ function TicketPanel({
       )}
       {change && (
         <ReasonDialog
-          title="Update ticket"
+          title={
+            typeof change.status === "string" ? `Set status to ${human(change.status)}?`
+              : typeof change.severity === "string" ? `Set severity to ${human(change.severity)}?`
+              : change.unassign ? "Unassign ticket?"
+              : change.assignee_id === meId ? "Assign ticket to yourself?"
+              : `Assign ticket to ${assigneeLabel}?`
+          }
           onCancel={() => setChange(null)}
           onConfirm={async (reason) => {
             await api(`/admin/support/tickets/${id}`, {
@@ -779,6 +829,7 @@ function TicketPanel({
               json: { ...change, reason, expected_version: t.version },
             });
             setChange(null);
+            setFeedback("Ticket updated.");
             q.reload();
             onChanged();
           }}
@@ -892,13 +943,17 @@ export function People({
         error={q.error}
         empty={q.data?.length === 0}
         retry={q.reload}
-        emptyTitle={query ? "No accounts match" : preset ? "No restricted accounts" : "No accounts in this view"}
+        emptyTitle={
+          query ? "No accounts match" : preset ? "No restricted accounts" : view ? "No accounts in this view" : "No member accounts yet"
+        }
         emptyHint={
           query
             ? "Try a different name or email address."
             : preset
               ? "Every account is active. Suspended accounts appear here, ready to restore."
-              : "Pick All to see every account."
+              : view
+                ? "Pick All to see every account."
+                : "Accounts appear here as soon as people sign up."
         }
         emptyIcon={query ? "search" : "users"}
       />
@@ -1128,11 +1183,11 @@ function RiskFlagList({ q, writable }: { q: ReturnType<typeof useLoad<RiskFlag[]
   const rows = q.data ?? [];
   return (
     <>
-      <p className="muted">
-        Raised by rules (bursts of requests or messages, repeated reports, new accounts sharing links, scam phrases). A
-        flag never acts on its own: open the item, decide with the usual tools, then close the flag. Job scam flags
-        decide the job: a high score hid it until you choose to show it or keep it hidden.
-      </p>
+      <p className="muted">A flag never acts on its own: open the item, decide, then close the flag.</p>
+      <MoreInfo summary="What raises a flag">
+        Raised by rules (bursts of requests or messages, repeated reports, new accounts sharing links, scam phrases). Job
+        scam flags decide the job: a high score hid it until you choose to show it or keep it hidden.
+      </MoreInfo>
       <State
         loading={q.loading && !q.data}
         error={q.error}
@@ -1226,6 +1281,7 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
   const [pending, setPending] = useState<{ r: Report; action: boolean } | null>(null);
   const all = q.data ?? [];
   const rows = all.filter((r) => (show === "all" ? true : show === "open" ? r.status === "OPEN" : r.status !== "OPEN"));
+  const shown = show === "flags" ? flags.data?.length : q.data ? rows.length : undefined;
   const sort = useSort(rows, {
     target: (r) => r.target_type,
     reason: (r) => r.reason,
@@ -1251,7 +1307,7 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
           ]}
         />
         <span className="muted toolbar-count" aria-live="polite">
-          {rows.length.toLocaleString()} shown
+          {shown !== undefined && `${shown.toLocaleString()} shown`}
         </span>
       </div>
       {show === "flags" && <RiskFlagList q={flags} writable={writable} />}
@@ -1348,7 +1404,7 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
       )}
       {pending && (
         <ReasonDialog
-          title={pending.action ? `${human(DECISION_FOR[pending.r.target_type])}${pending.r.target_label ? `: ${pending.r.target_label.slice(0, 80)}` : ""}` : "Dismiss report"}
+          title={`${pending.action ? human(DECISION_FOR[pending.r.target_type]) : "Dismiss report"}${pending.r.target_label ? `: ${pending.r.target_label.slice(0, 80)}` : ""}`}
           danger={pending.action}
           onCancel={() => setPending(null)}
           onConfirm={async (note) => {
@@ -1560,7 +1616,7 @@ export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; t
                       </div>
                     )}
                   </td>
-                  <td title={e.action}>{human(e.action.replace(/^admin\./, ""))}</td>
+                  <td title={e.action}>{actionLabel(e.action)}</td>
                   <td title={e.resource_id ?? undefined}>
                     {e.resource_label ?? human(e.resource_type)}
                     {e.resource_label ? (
@@ -1647,9 +1703,9 @@ export function AiUsage() {
             )}
           </div>
           <p className="muted">
-            Free-tier providers only; no paid fallback is configured.
+            Free-tier providers only, no paid fallback.
             {d.free_calls_per_week
-              ? ` The free allowance is ${d.free_calls_per_week.toLocaleString()} AI ${d.free_calls_per_week === 1 ? "call" : "calls"} per member in any 7 days, under one platform cap per day. Staff are not limited.`
+              ? ` Members: ${d.free_calls_per_week.toLocaleString()} AI ${d.free_calls_per_week === 1 ? "call" : "calls"} in any 7 days, one platform cap per day. Staff: no limit.`
               : " A weekly allowance per member and one platform cap per day apply."}
           </p>
           <div className="dash-cols">
@@ -1707,10 +1763,10 @@ export function MatchQuality() {
           <h3>Match quality</h3>
         </div>
       </div>
-      <p className="muted">
+      <MoreInfo>
         Percentages use all generated matches in each score band, including matches members may never have seen. Saves
         and applications can come from anywhere on the platform.
-      </p>
+      </MoreInfo>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {q.data && (
         <table>
@@ -1723,6 +1779,13 @@ export function MatchQuality() {
             </tr>
           </thead>
           <tbody>
+            {!sort.sorted.length && (
+              <tr>
+                <td colSpan={4} className="muted">
+                  No matches generated yet. Score bands appear once matching has run for members.
+                </td>
+              </tr>
+            )}
             {sort.sorted.map((b) => {
               const posPct = b.shown ? Math.round((b.positive / b.shown) * 100) : 0;
               const disPct = b.shown ? Math.round((b.dismissed / b.shown) * 100) : 0;
@@ -2113,7 +2176,7 @@ export function Verifications({ writable }: { writable: boolean }) {
   const proofs = useLoad<{
     id: string; name: string; domain: string; method: string | null; confirmed: string; active: boolean;
   }[]>("/trust/company-proofs");
-  const [revoke, setRevoke] = useState<string | null>(null);
+  const [revoke, setRevoke] = useState<{ id: string; domain: string } | null>(null);
   const q = useLoad<
     {
       id: string;
@@ -2137,7 +2200,7 @@ export function Verifications({ writable }: { writable: boolean }) {
     q.data?.filter((v) => stage(v.status) === s && !(s === "WAITING" && automatic(v))).length;
   const f = useFilter(
     inView,
-    (v) => `${v.verification_type} ${v.user_name ?? ""} ${v.user_email ?? ""} ${stage(v.status)}`,
+    (v) => `${v.verification_type} ${v.user_id} ${v.user_name ?? ""} ${v.user_email ?? ""} ${stage(v.status)}`,
   );
   const sort = useSort(f.shown, {
     type: (v) => v.verification_type,
@@ -2145,22 +2208,31 @@ export function Verifications({ writable }: { writable: boolean }) {
     status: (v) => stage(v.status),
     submitted: (v) => v.created_at,
   });
-  const [pending, setPending] = useState<{ id: string; status: "VERIFIED" | "REJECTED" } | null>(null);
+  type Decision = "Verify" | "Reject" | "Revoke";
+  const [pending, setPending] = useState<{ id: string; target: string; action: Decision } | null>(null);
+  function review(v: NonNullable<typeof q.data>[number], action: Decision) {
+    setResult("");
+    setPending({ id: v.id, action, target: `${human(v.verification_type)} for ${v.user_email ?? v.user_id}` });
+  }
+  const [result, setResult] = useState("");
   return (
     <Section title="Identity verification">
+      {result && <p role="status">{result}</p>}
       <h2>Company checks</h2>
       <State loading={proofs.loading} error={proofs.error} retry={proofs.reload} />
+      {proofs.data?.length === 0 && <p className="muted">No confirmed company domains to review.</p>}
       {Array.isArray(proofs.data) && proofs.data.map((p) => (
         <div className="row" key={p.id}>
           <span>{p.name} · {p.domain} · {p.method ?? "Previous check"} · <At iso={p.confirmed} />
             {!p.active && " · Inactive"}</span>
-          <button className="btn" disabled={!writable} onClick={() => setRevoke(p.id)}>Revoke</button>
+          <button className="btn" disabled={!writable} onClick={() => setRevoke(p)}>Revoke</button>
         </div>
       ))}
       {revoke && (
-        <ReasonDialog title="Revoke company confirmation" onCancel={() => setRevoke(null)}
+        <ReasonDialog danger title={`Revoke confirmation for ${revoke.domain}?`} onCancel={() => setRevoke(null)}
           onConfirm={async (reason) => {
-            await api(`/trust/company-proofs/${revoke}`, { method: "DELETE", json: { reason } });
+            await api(`/trust/company-proofs/${revoke.id}`, { method: "DELETE", json: { reason } });
+            setResult(`Revoked confirmation for ${revoke.domain}.`);
             setRevoke(null);
             proofs.reload();
           }} />
@@ -2228,6 +2300,12 @@ export function Verifications({ writable }: { writable: boolean }) {
                   </td>
                   <td>
                     <Badge status={stage(v.status)} />
+                    {v.verifier_notes?.trim() && (
+                      <details className="review-notes">
+                        <summary>Review notes</summary>
+                        <p>{v.verifier_notes}</p>
+                      </details>
+                    )}
                   </td>
                   <td className="time">
                     <At iso={v.created_at} />
@@ -2241,7 +2319,7 @@ export function Verifications({ writable }: { writable: boolean }) {
                           className="btn primary"
                           disabled={!writable}
                           aria-label={`Verify ${human(v.verification_type)} for ${v.user_email ?? v.user_id}`}
-                          onClick={() => setPending({ id: v.id, status: "VERIFIED" })}
+                          onClick={() => review(v, "Verify")}
                         >
                           Verify
                         </button>
@@ -2249,16 +2327,16 @@ export function Verifications({ writable }: { writable: boolean }) {
                           className="btn"
                           disabled={!writable}
                           aria-label={`Reject ${human(v.verification_type)} for ${v.user_email ?? v.user_id}`}
-                          onClick={() => setPending({ id: v.id, status: "REJECTED" })}
+                          onClick={() => review(v, "Reject")}
                         >
                           Reject
                         </button>
                       </div>
                     ) : (
-                      <span className="muted" title={v.verifier_notes ?? undefined}>
+                      <span className="muted row">
                         {v.status === "VERIFIED" && (
                           <button className="btn" disabled={!writable}
-                            onClick={() => setPending({ id: v.id, status: "REJECTED" })}>Revoke</button>
+                            onClick={() => review(v, "Revoke")}>Revoke</button>
                         )}
                         {v.reviewed_by_name ? `By ${v.reviewed_by_name}` : "Decided"}
                       </span>
@@ -2272,13 +2350,15 @@ export function Verifications({ writable }: { writable: boolean }) {
       )}
       {pending && (
         <ReasonDialog
-          title={pending.status === "VERIFIED" ? "Verify credential" : "Reject credential"}
+          title={`${pending.action} ${pending.target}?`}
+          danger={pending.action !== "Verify"}
           onCancel={() => setPending(null)}
           onConfirm={async (note) => {
             await api(`/trust/verifications/${pending.id}/review`, {
               method: "PATCH",
-              json: { status: pending.status, verifier_notes: note },
+              json: { status: pending.action === "Verify" ? "VERIFIED" : "REJECTED", verifier_notes: note },
             });
+            setResult(`Decision saved — ${pending.target}.`);
             setPending(null);
             q.reload();
           }}
@@ -2491,8 +2571,8 @@ export function Contracts() {
         error={q.error}
         empty={q.data?.length === 0}
         retry={q.reload}
-        emptyTitle="No contracts in this view"
-        emptyHint="Contracts appear here once members draft one. Pick All to see every status."
+        emptyTitle={statusF ? "No contracts in this view" : "No contracts yet"}
+        emptyHint={statusF ? "Pick All to see every status." : "Contracts appear here once members draft one."}
       />
       {f.filtering && !f.shown.length && <NoMatches onClear={() => f.setQ("")} />}
       {!!f.shown.length && (
@@ -2877,9 +2957,6 @@ export function SystemStatus() {
                   : "bad"
             }`}
           >
-            <span className="banner-icon" aria-hidden>
-              <Ic n={overallOf(health.data) === "OPERATIONAL" ? "check" : "alert"} s={18} />
-            </span>
             <div className="banner-copy">
               <Overall h={health.data} />
             </div>
@@ -2894,6 +2971,13 @@ export function SystemStatus() {
               </tr>
             </thead>
             <tbody>
+              {!sort.sorted.length && (
+                <tr>
+                  <td colSpan={4} className="muted">
+                    No service checks were reported. Refresh, and if this stays empty the health endpoint needs a look.
+                  </td>
+                </tr>
+              )}
               {sort.sorted.map((x) => {
                 const maxLat = Math.max(
                   100,
@@ -3009,10 +3093,11 @@ export function UsageLimits() {
         </button>
       }
     >
-      <p className="muted">
-        Live counts from the platform against the free-tier limits. Numbers only the provider sees (web requests, server
-        hours, Redis commands, sign-in emails) are on each provider&apos;s dashboard below.
-      </p>
+      <p className="muted">Live counts against the free-tier limits.</p>
+      <MoreInfo summary="What is counted elsewhere">
+        Numbers only the provider sees (web requests, server hours, Redis commands, sign-in emails) are on each
+        provider&apos;s dashboard below.
+      </MoreInfo>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {u && (
         <>
@@ -3235,10 +3320,11 @@ export function GoogleSearch() {
       }
     >
       <p className="muted">
-        How remoteaiplatform.com appears in Google over the last {s?.period_days ?? 28} days, from Search Console.
-        Position 1–10 means the first page of results. Search “site:remoteaiplatform.com” on Google to see indexed
-        pages.
+        Google search, last {s?.period_days ?? 28} days. Position 1–10 is the first page.
       </p>
+      <MoreInfo summary="Where this comes from">
+        Figures come from Search Console. Search “site:remoteaiplatform.com” on Google to see indexed pages.
+      </MoreInfo>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {s && !s.configured && (
         <State

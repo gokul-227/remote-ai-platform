@@ -9,13 +9,17 @@ const EXACT: Record<string, NotificationTarget> = {
   meeting: { route: "meetings", icon: "calendar", action: "Open meeting" },
   channel: { route: "channels", icon: "chat", action: "Open channel" },
   document: { route: "docs", icon: "file", action: "Open document" },
+  file_shared: { route: "files", icon: "folder", action: "Open Files" },
+  event_update: { route: "events", icon: "calendar", action: "See events" },
+  group_request: { route: "groups", icon: "users", action: "Open groups" },
+  group_welcome: { route: "groups", icon: "users", action: "Open groups" },
   support: { route: "support", icon: "question", action: "View request" },
   job_alert: { route: "jobs", icon: "briefcase", action: "See jobs" },
   organisation_invite: { route: "invitations", icon: "users", action: "View invitation" },
   task_offer: { route: "taskmarket", icon: "briefcase", action: "View offer" },
-  task_offer_update: { route: "taskmarket", icon: "briefcase", action: "View offer" },
-  work_submission: { route: "submissions", icon: "file", action: "Review work" },
-  work_review: { route: "reviews", icon: "file", action: "View review" },
+  task_offer_update: { route: "taskmarket/offers", icon: "briefcase", action: "View offer" },
+  work_submission: { route: "submissions", icon: "file", action: "Check work" },
+  work_review: { route: "submissions", icon: "file", action: "See the answer" },
   deliverable: { route: "contracts", icon: "file", action: "Open contract" },
   milestone_update: { route: "contracts", icon: "file", action: "Open contract" },
   escrow_funded: { route: "earnings", icon: "wallet", action: "View payment" },
@@ -29,6 +33,7 @@ const FEED: NotificationTarget = { route: "feed", icon: "bell", action: "" };
 export function notificationTarget(kind: string | null | undefined): NotificationTarget {
   const k = kind ?? "";
   if (EXACT[k]) return EXACT[k];
+  if (k === "connection_request") return { route: "invitations", icon: "users", action: "Answer" };
   if (k.startsWith("connection") || k === "network") return { route: "network", icon: "users", action: "View" };
   if (k.startsWith("application")) return { route: "applications", icon: "briefcase", action: "View application" };
   if (k.includes("contract")) return { route: "contracts", icon: "file", action: "Open contract" };

@@ -24,3 +24,12 @@ describe("CSS coverage", () => {
     expect([...used].filter((c) => !defined.has(c)).sort()).toEqual([]);
   });
 });
+
+describe("dark covers", () => {
+  it("the solid cover colour has a dark value, so covers are not bright blocks at night", () => {
+    const foundation = readFileSync(join(dir, "styles", "foundation.css"), "utf8");
+    expect(foundation).toMatch(/:root \{\s*--rap-cover-solid: #c9d7f2;/);
+    expect(foundation).toMatch(/:root\[data-theme="dark"\] \{\s*--rap-cover-solid: #27364f;/);
+    expect(readFileSync(join(dir, "styles", "v4.css"), "utf8")).toContain("background: var(--rap-cover-solid) !important;");
+  });
+});

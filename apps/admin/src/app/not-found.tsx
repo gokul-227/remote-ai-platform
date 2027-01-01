@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { BrandLogo } from "@/console/logo";
+import { EmptyStateArt } from "@/console/illustrations";
+import { StoredTheme } from "./StoredTheme";
 
 export const metadata: Metadata = {
   title: "Page not found — Operations console",
@@ -12,15 +14,17 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <main className="auth-shell">
+      <StoredTheme />
       <div className="auth-panel">
-        <div className="card signin-card" role="alert">
+        <div className="card signin-card not-found-card" role="alert">
           <span className="signin-logo">
             <BrandLogo s={40} alt="Remote AI Platform" />
             <span>Remote AI Platform</span>
           </span>
+          <EmptyStateArt variant="search" />
           <h1>Page not found</h1>
           <p className="muted">This address is not part of the operations console.</p>
-          <a className="btn" href="/">
+          <a className="btn primary" href="/">
             Open the console
           </a>
         </div>

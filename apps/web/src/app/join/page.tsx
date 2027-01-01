@@ -3,6 +3,7 @@ import { SITE_URL } from "@/lib/site";
 import { JsonLd, PublicFrame } from "../PublicChrome";
 import { Join } from "./Join";
 import { PublicWithRail, ToolsCard } from "../PublicRail";
+import { Art } from "@/components/Art";
 const title = "Join Remote AI Platform";
 const description = "Create a free profile, find remote jobs and work with colleagues in a shared workspace.";
 export const metadata = {
@@ -24,7 +25,8 @@ export default function Page() {
         }}
       />
       <PublicWithRail here="/join" extra={<ToolsCard />}>
-      <section className="rap-v4-card rounded-lg bg-surface p-6 shadow-sm">
+      <section className="rap-pub-tint" data-cat="blue">
+        <Art name="auth" className="rap-head-art" />
         <h1 className="mb-4 text-3xl font-bold">{title}</h1>
         <p>{description}</p>
         <Join />
