@@ -306,6 +306,7 @@ submission summaries, review notes, member names or email addresses. Mentions ar
 - **Disconnect:** `DELETE /slack-connect/organisations/{id}` calls `auth.revoke` and deletes the
   encrypted secrets. If Slack reports the webhook as gone (`channel_not_found`,
   `channel_is_archived`, `no_service`, `invalid_token`), the connection is revoked the same way.
+  Deleting the owner's account (which removes the organisation profile) revokes the token first too.
 - **Tenant isolation:** one connection per organisation. Producers look the connection up by the
   organisation that owns the event. A non-member gets 404 and a recruiter or member gets 403.
 - **Audit and staff view:** `slack_connect.connected`, `.updated` and `.disconnected` are written to
