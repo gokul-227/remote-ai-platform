@@ -341,7 +341,12 @@ export function Jobs() {
           onSubmit={(e) => {
             e.preventDefault();
             if (q.trim() || where.trim())
-              track("search_performed", { has_query: !!q.trim(), has_location: !!where.trim() });
+              track("search_performed", {
+                surface: "jobs",
+                has_query: !!q.trim(),
+                has_location: !!where.trim(),
+                filter_count: Object.values(filters).filter((v) => v && v.length > 0).length,
+              });
             setFilters(
               withValue(withValue(filters, "query", q.trim() || undefined), "location", where.trim() || undefined),
             );

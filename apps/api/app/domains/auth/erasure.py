@@ -108,6 +108,16 @@ async def erase_account(db: AsyncSession, user: User) -> None:
     # Organisation profiles (and their Slack connection) cascade with the account:
     # revoke each Slack token first, so it stops working at Slack too (RAP-SL-04).
     await _revoke_slack(db, user.id)
+    # Product analytics rows have no foreign key (visitors have no user): detach them
+    # so only anonymous, allow-listed counts remain after erasure.
+    from app.domains.analytics.models import AnalyticsEvent
+
+    await db.execute(
+        update(AnalyticsEvent)
+        .where(AnalyticsEvent.user_id == user.id)
+        .values(user_id=None)
+        .execution_options(synchronize_session=False)
+    )
     await db.delete(user)
     await db.commit()
     logger.info("Account deleted", user_id=user_id)

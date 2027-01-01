@@ -36,6 +36,8 @@ from app.domains.admin.router import router as admin_router
 from app.domains.admin.sentry_webhook import router as sentry_webhook_router
 from app.domains.admin.slack_events_router import router as admin_slack_events_router
 from app.domains.admin.staff_router import router as admin_staff_router
+from app.domains.analytics.context import AnalyticsContextMiddleware
+from app.domains.analytics.growth import router as growth_router
 from app.domains.analytics.router import router as analytics_router
 from app.domains.analytics.views import router as member_analytics_router
 from app.domains.applications.analytics import router as hiring_analytics_router
@@ -338,6 +340,8 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestIDMiddleware)
     # RAP-F-021: the organisation a multi-organisation member chose for this request.
     app.add_middleware(ActiveOrganisationMiddleware)
+    # Do Not Track / Global Privacy Control and first-touch sign-up attribution (analytics).
+    app.add_middleware(AnalyticsContextMiddleware)
 
     # ── Exception handlers ────────────────────────────────────────────────────
     register_exception_handlers(app)
@@ -424,6 +428,7 @@ def create_app() -> FastAPI:
     app.include_router(groups_router, prefix=prefix)
     app.include_router(quality_router, prefix=prefix)
     app.include_router(analytics_router, prefix=prefix)
+    app.include_router(growth_router, prefix=prefix)
     app.include_router(member_analytics_router, prefix=prefix)
     app.include_router(mfa_router, prefix=prefix)
     app.include_router(sentry_webhook_router, prefix=prefix)

@@ -559,9 +559,7 @@ async def send_message(
     )
     await db.flush()
     await db.refresh(message)
-    await emit_analytics_event(
-        db, "message_sent", current_user.id, {"conversation_id": str(conversation_id)}
-    )
+    await emit_analytics_event(db, "message_sent", current_user.id)
     await manager.broadcast(
         conversation_id,
         {

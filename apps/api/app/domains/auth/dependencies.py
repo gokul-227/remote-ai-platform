@@ -131,6 +131,10 @@ async def authenticate_bearer_token(
             )
     if user.role == UserRole.ADMIN:
         await _record_staff_sign_in(user, identity, request)
+    # Retention: the first authenticated request of a day after the sign-up day.
+    from app.domains.analytics.service import note_returning_session
+
+    await note_returning_session(repo.db, user.id, user.created_at)
     # Attribute any AI calls made while serving this request to this user.
     set_ai_actor(user.id, repo.db, unlimited=user.role == UserRole.ADMIN)
     # Which staff act as global administrators on member endpoints (OD-2).

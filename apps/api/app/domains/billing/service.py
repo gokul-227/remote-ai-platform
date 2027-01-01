@@ -293,18 +293,39 @@ async def _upsert_subscription(
     period_end: datetime | None, cancel_at_period_end: bool, customer_id: str | None,
 ) -> Subscription:
     sub = await db.scalar(select(Subscription).where(Subscription.stripe_subscription_id == stripe_sub_id))
+    previous: str | None = None
     if sub is None:
         sub = Subscription(user_id=user_id, plan_id=plan.id, stripe_subscription_id=stripe_sub_id)
         db.add(sub)
     elif sub.status == "canceled" and status_ != "canceled":
         return sub  # Cancelled before this (late) checkout or update arrived: it stays cancelled.
+    else:
+        previous = sub.status
     sub.plan_id = plan.id
     sub.status = status_
     sub.current_period_end = period_end or sub.current_period_end
     sub.cancel_at_period_end = cancel_at_period_end
     sub.stripe_customer_id = customer_id or sub.stripe_customer_id
     await db.flush()
+    await emit_subscription_events(db, user_id, plan.slug, previous, status_)
     return sub
+
+
+async def emit_subscription_events(
+    db: AsyncSession, user_id: uuid.UUID, plan_slug: str, previous: str | None, current: str
+) -> None:
+    """subscription_started / _converted / _cancelled on the real state change (server side).
+    Wired and tested, but silent while billing is off (BILLING_ENABLED=false in production)."""
+    if not settings.BILLING_ENABLED or previous == current:
+        return
+    from app.domains.analytics.service import emit_analytics_event
+
+    if previous is None:
+        await emit_analytics_event(db, "subscription_started", user_id, {"plan": plan_slug, "status": current})
+    if current == "active" and previous in (None, "trialing", "incomplete"):
+        await emit_analytics_event(db, "subscription_converted", user_id, {"plan": plan_slug})
+    if current == "canceled":
+        await emit_analytics_event(db, "subscription_cancelled", user_id, {"plan": plan_slug})
 
 
 async def _qualify_referral(db: AsyncSession, user_id: uuid.UUID) -> None:

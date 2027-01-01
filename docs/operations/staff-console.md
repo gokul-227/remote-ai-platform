@@ -41,6 +41,12 @@ The staff console is `apps/admin`, served at the `admin.` hostname and marked `n
 | --- | --- |
 | Operations overview | KPI cards; queues (open tickets, overdue first responses, open reports, verifications waiting); daily sign-ups, jobs, posts and AI calls for 14 days; 30-day funnel; failing jobs; recent activity; service health and deploy status. Support and moderator roles see their next tickets and reports instead of platform figures |
 
+### Growth
+
+| Screen | What it does |
+| --- | --- |
+| Growth | Founder view of the business from the platform's own database (`GET /admin/growth`, 30/90/180 days): sign-ups per week, activation rate (applied, saved, posted a job or created a project within 7 days), returning members, visit → sign-up → activated → returning funnel, weekly retention cohorts (day 1, days 7–13, days 30–59), features used, key actions, sign-up campaign sources, referred sign-ups, visits by referrer, support requests by category. “–” means the data cannot answer yet; staff accounts are excluded. Definitions: [analytics/EVENTS.md](../analytics/EVENTS.md). Staff area `growth` (super_admin, ops_admin; auditors read) |
+
 ### User Management
 
 | Screen | What it does |

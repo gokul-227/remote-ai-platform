@@ -108,7 +108,7 @@ async def create_my_profile(
         )
     profile = await service.create_or_update_profile(current_user.id, data)
     if existed is None:
-        await emit_analytics_event(service.repo.db, "profile_completed", current_user.id)
+        await emit_analytics_event(service.repo.db, "onboarding_completed", current_user.id)
     return service.to_response(profile)
 
 

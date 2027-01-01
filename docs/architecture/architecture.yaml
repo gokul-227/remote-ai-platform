@@ -105,6 +105,7 @@ components:
     - admin.sentry_webhook
     - admin.slack_events
     - admin.staff
+    - analytics.growth
     - analytics
     - analytics.views
     - applications.analytics

@@ -1,5 +1,6 @@
 import { firstTouchHeaders } from "./firstTouch";
 import { inviteMoment } from "./referral";
+import { attributionHeaders, clearAttribution } from "./attribution";
 import axios from "axios";
 // The Supabase client (~80 kB gzipped) is loaded only when a session must be refreshed or
 // ended: public pages import this module for sign-up prompts and never need it (F063).
@@ -114,6 +115,8 @@ api.interceptors.request.use(async (config) => {
     if (token && config.headers) {
       if (config.url?.endsWith("/auth/me")) Object.assign(config.headers, firstTouchHeaders());
       config.headers.Authorization = `Bearer ${token}`;
+      // First-touch campaign tags ride on the call that may create the account (analytics).
+      if (config.method === "get" && config.url === "/auth/me") Object.assign(config.headers, attributionHeaders());
     }
   }
   return config;
@@ -123,6 +126,8 @@ api.interceptors.response.use(
   (response) => {
     if (typeof window !== "undefined" && inviteMoment(response.config?.method, response.config?.url))
       window.dispatchEvent(new Event("rap:invite"));
+    if (response.config?.method === "get" && response.config?.url === "/auth/me" && response.config.headers?.Authorization)
+      clearAttribution();
     return response;
   },
   async (error) => {

@@ -19,6 +19,7 @@ logger = get_logger(__name__)
 class UserRepository:
     def __init__(self, db: AsyncSession, referral: str | None = None):
         self.referral = referral
+        self.referred = False
         self.db = db
 
     async def get_by_id(self, user_id: uuid.UUID) -> User | None:
@@ -55,6 +56,10 @@ class UserRepository:
             if inviter and inviter != user.id:
                 self.db.add(MemberReferral(member_id=user.id, inviter_id=inviter))
                 await self.db.flush()
+                self.referred = True
+                from app.domains.analytics.service import emit_analytics_event
+
+                await emit_analytics_event(self.db, "referral_attributed", user.id, {"channel": "invite_link"})
         await self._announce_signup()
         return user
 

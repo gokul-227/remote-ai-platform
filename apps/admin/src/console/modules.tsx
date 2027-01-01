@@ -382,7 +382,7 @@ export function RecentActivity() {
 const FUNNEL: [string, string][] = [
   ["cta_clicked", "Sign-up link clicked"],
   ["signup_completed", "Signed up"],
-  ["profile_completed", "Profile created"],
+  ["onboarding_completed", "Profile created"],
   ["search_performed", "Searched jobs"],
   ["match_viewed", "Opened a match"],
   ["outbound_apply", "Opened external application"],
@@ -400,8 +400,10 @@ export function Funnel() {
     people_30_days?: Record<string, number>;
   }>("/analytics/events/summary");
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+  // onboarding_completed was recorded as profile_completed before 31 Dec 2026.
+  const alias = (name: string) => (name === "profile_completed" ? "onboarding_completed" : name);
   const total = (name: string) =>
-    (q.data?.rows ?? []).filter((r) => r.event_name === name && r.day >= since).reduce((n, r) => n + r.count, 0);
+    (q.data?.rows ?? []).filter((r) => alias(r.event_name) === name && r.day >= since).reduce((n, r) => n + r.count, 0);
   const counts = FUNNEL.map(([name]) => total(name));
   const max = Math.max(1, ...counts);
   return (

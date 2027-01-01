@@ -673,6 +673,10 @@ async def create_job(
     await record_team_activity(
         service.repo.db, job.company_id, current_user, JOB_POSTED, job.title, job.id
     )
+    if not acts_as_admin(current_user):
+        from app.domains.analytics.service import emit_first_value
+
+        await emit_first_value(service.repo.db, current_user.id, "job_posted", current_user.created_at)
     return JobPostResponse.model_validate(job)
 
 

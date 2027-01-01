@@ -131,6 +131,11 @@ async def open_ticket(
             fields={"ticket": str(t.id), "category": t.category, "severity": t.severity,
                     "queue": f"{settings.ADMIN_URL.rstrip('/')}/#support" if settings.ADMIN_URL else None},
         )
+    from app.domains.analytics.service import emit_analytics_event
+
+    await emit_analytics_event(
+        db, "support_requested", current_user.id, {"category": str(t.category), "severity": str(t.severity)}
+    )
     return TicketDetail(ticket=TicketOut.model_validate(t), messages=await _messages(db, t, False))
 
 

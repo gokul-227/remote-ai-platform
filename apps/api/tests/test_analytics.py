@@ -114,10 +114,8 @@ async def test_properties_are_sanitized_and_capped(client: AsyncClient):
     )
     assert resp.status_code == 201, resp.text
     stored = resp.json()["properties"]
-    assert len(stored) <= 20
-    if "long" in stored:
-        assert len(stored["long"]) <= 500
-    assert "nested" not in stored
+    # Only cta_clicked's allow-listed keys survive; free text and nested values never do.
+    assert stored == {}
 
 
 @pytest.mark.asyncio
@@ -201,8 +199,9 @@ async def test_activation_funnel_events_are_recorded_server_side(client: AsyncCl
     names = [r.event_name for r in rows]
     assert names.count("signup_completed") == 1
     assert rows[names.index("signup_completed")].properties["utm_source"] == "news"
+    assert rows[names.index("signup_completed")].properties["landing"] == "/remote-jobs"
     assert (await client.post("/api/v1/analytics/events", json={"event_name": "signup_completed"})).status_code == 422
-    assert names.count("profile_completed") == 1  # only the first profile, not later saves
+    assert names.count("onboarding_completed") == 1  # only the first profile, not later saves
     assert names.count("match_viewed") == 1
 
 

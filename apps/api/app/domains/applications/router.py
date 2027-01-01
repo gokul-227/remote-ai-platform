@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.database import get_db
 from app.domains.analytics.models import AnalyticsEvent
-from app.domains.analytics.service import emit_analytics_event
+from app.domains.analytics.service import emit_analytics_event, emit_first_value
 from app.domains.applications.models import JobApplication
 from app.domains.applications.schemas import (
     ApplicationAllowanceOut,
@@ -350,6 +350,7 @@ async def apply_to_job(
     await emit_analytics_event(
         db, "application_submitted", current_user.id, {"job_id": str(job_id)}
     )
+    await emit_first_value(db, current_user.id, "application_submitted", current_user.created_at)
     # RAP-F-057: the organisation's "application received" email, when it wrote one.
     from app.domains.applications.status_emails import send_status_email
 

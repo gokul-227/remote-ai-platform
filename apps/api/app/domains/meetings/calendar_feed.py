@@ -79,6 +79,9 @@ async def make_feed(
         feed.token_hash = _hash(token)
         feed.created_at = datetime.now(UTC)
         feed.last_used_at = None
+    from app.domains.analytics.service import emit_analytics_event
+
+    await emit_analytics_event(db, "integration_used", user.id, {"integration": "calendar_feed", "action": "connected"})
     await db.commit()
     await db.refresh(feed)
     return FeedCreated(active=True, created_at=feed.created_at, url=feed_url(token))

@@ -650,6 +650,16 @@ class Settings(BaseSettings):
     TURN_HOST: str = ""  # e.g. relay.example.invalid
     TURN_TTL_SECONDS: int = 3600
 
+    # Product analytics (docs/analytics/EVENTS.md): allow-listed events are forwarded to
+    # PostHog EU from the server after the change commits. Empty POSTHOG_KEY = forwarding
+    # off (events still land in the product's own analytics_events table for the Growth
+    # screen). ANALYTICS_ID_SALT keys the opaque member id; empty = no person profiles.
+    # Infisical holds the project key as POSTHOG_KEY_RAP; either name works.
+    POSTHOG_KEY: str = Field(default="", validation_alias=AliasChoices("POSTHOG_KEY", "POSTHOG_KEY_RAP"))
+    POSTHOG_HOST: str = "https://eu.i.posthog.com"
+    POSTHOG_TIMEOUT_SECONDS: float = 2.0
+    ANALYTICS_ID_SALT: str = ""
+
     # Member analytics: salt for hashing anonymous viewers (never stored raw).
     # Empty = anonymous views are not counted at all; signed-in views still are.
     VIEW_HASH_SECRET: str = ""

@@ -39,7 +39,7 @@ staff = require_role(UserRole.ADMIN)
 
 
 # Console areas that have no entry in AREA_ROLES and so use the default roles.
-CONSOLE_DEFAULT_AREAS = ("kpis", "trends", "audit-events", "contracts", "billing", "deploy", "matching")
+CONSOLE_DEFAULT_AREAS = ("kpis", "trends", "audit-events", "contracts", "billing", "deploy", "matching", "growth")
 
 
 class MyPermissionsOut(BaseModel):

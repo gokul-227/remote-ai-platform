@@ -4,6 +4,7 @@ import { firstTouchHeaders } from "@/lib/firstTouch";
 import { useLayoutEffect } from "react";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { markMember } from "@/figma/theme";
+import { VisitBeacon } from "@/lib/VisitBeacon";
 
 function GuestAppearance() {
   const { user, loading } = useAuth();
@@ -24,6 +25,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       <GuestAppearance />
+      <VisitBeacon />
       {children}
     </AuthProvider>
   );

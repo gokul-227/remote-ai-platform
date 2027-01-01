@@ -497,6 +497,8 @@ features:
     prefix: /api/v1/admin/slack-events
   - domain: analytics
     prefix: /api/v1/analytics
+  - domain: analytics.growth
+    prefix: /api/v1/admin
   - domain: health
     prefix: /health
   - domain: tasks
@@ -569,6 +571,8 @@ api:
   - domain: admin.slack_events
     prefix: /admin/slack-events
   - domain: admin.staff
+    prefix: /admin
+  - domain: analytics.growth
     prefix: /admin
   - domain: analytics
     prefix: /analytics

@@ -12,14 +12,16 @@ app's own database (see `app/domains/analytics/models.py`).
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crawlers import is_known_crawler
 from app.core.database import get_db
+from app.core.exceptions import PlatformException
+from app.domains.analytics import context
 from app.domains.analytics.repository import AnalyticsRepository
 from app.domains.analytics.schemas import (
-    EVENT_NAMES,
+    CLIENT_EVENTS,
     AnalyticsEventCreate,
     AnalyticsEventResponse,
     AnalyticsSummaryResponse,
@@ -40,27 +42,36 @@ async def get_analytics_service(db: AsyncSession = Depends(get_db)) -> Analytics
     "/events",
     response_model=AnalyticsEventResponse,
     status_code=status.HTTP_201_CREATED,
+    responses={204: {"description": "Not recorded: the browser sent Do Not Track or Global Privacy Control"}},
 )
 async def create_event(
     data: AnalyticsEventCreate,
     request: Request,
     current_user: User | None = Depends(get_optional_user),
     service: AnalyticsService = Depends(get_analytics_service),
-) -> AnalyticsEventResponse:
+) -> AnalyticsEventResponse | Response:
     """Ingest a single funnel event.
 
     `user_id` is never accepted from the client — it is derived solely from
     the bearer token (null for unauthenticated visitors), so a caller cannot
-    attribute events to another user's account.
+    attribute events to another user's account. Only interaction events are
+    accepted here (CLIENT_EVENTS); state changes are recorded by the server.
     """
-    if data.event_name == "signup_completed":
-        raise HTTPException(status_code=422, detail="Server event")
-    if data.event_name not in EVENT_NAMES:
-        await service.record_event(data.event_name, None)  # Raises the usual 422.
+    if data.event_name not in CLIENT_EVENTS:
+        raise PlatformException(
+            f"'{data.event_name}' is recorded by the server, not sent by clients.",
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "INVALID_EVENT_NAME",
+        )
+    if context.opted_out():
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
     if current_user is None and is_known_crawler(request.headers.get("user-agent")):
         # A crawler that rendered the page is not a person: acknowledged, not recorded (F065).
         return AnalyticsEventResponse(
-            id=uuid.uuid4(), event_name=data.event_name, user_id=None, properties={},
+            id=uuid.uuid4(),
+            event_name=data.event_name,
+            user_id=None,
+            properties={},
             created_at=datetime.now(UTC),
         )
     event = await service.record_event(
