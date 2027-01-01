@@ -62,7 +62,7 @@
 		not path /api/* /_next/* /auth/* /admin* /staff* /invite* /contacts* /upgrade* /saved* /settings* /onboarding* /messages* /payments* /contracts* /projects* /feed* /network* /notifications* /workspace* /dashboard* /app* /login* /signup* /register* /health* /status* /og/* /search*
 	}
 	header @edge_cacheable {
-		Cache-Control "public, max-age=0, s-maxage=300, stale-while-revalidate=86400"
+		Cache-Control "public, max-age=0, s-maxage=300, stale-while-revalidate=60"
 		+Vary "Cookie, Authorization"
 		match {
 			status 200

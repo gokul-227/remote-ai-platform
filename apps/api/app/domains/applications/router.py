@@ -88,8 +88,8 @@ APPLICATION_STATUSES = {
     # The organisation took the invitation back before an answer.
     "CANCELLED",
 }
-# Statuses an invitation may (re)open: not yet reviewed, or closed.
-REINVITABLE_STATUSES = {"SUBMITTED", "APPLIED", "REJECTED", "WITHDRAWN", "CANCELLED"}
+# Statuses an invitation may reopen. Someone who already applied keeps waiting for an answer.
+REINVITABLE_STATUSES = {"REJECTED", "WITHDRAWN", "CANCELLED"}
 ALLOWED_TRANSITIONS = {
     "SUBMITTED": {"REVIEWING", "WITHDRAWN"},
     "APPLIED": {"REVIEWING", "WITHDRAWN"},  # Legacy status retained for existing rows.
@@ -481,7 +481,7 @@ async def invite_engineer(
         existing is not None and existing.status == "INVITED" and _invitation_expired(existing)
     )
     if existing and existing.status not in REINVITABLE_STATUSES and not reopenable:
-        # Already under review, shortlisted, accepted or invited — don't
+        # Already applied, under review, shortlisted, accepted or invited — don't
         # silently reset the candidate's progress back to INVITED.
         await db.flush()
         await db.refresh(existing)  # server-set columns (updated_at) are expired after a write

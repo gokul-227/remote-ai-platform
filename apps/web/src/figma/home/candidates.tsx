@@ -26,7 +26,12 @@ const SHARED = [
   { key: "2", label: "Interview" },
   { key: "4", label: "Hired" },
 ];
-const NEXT_LABEL: Record<string, string> = { SUBMITTED: "Start review", APPLIED: "Start review", REVIEWING: "Shortlist", SHORTLISTED: "Hire" };
+const NEXT_LABEL: Record<string, string> = {
+  SUBMITTED: "Start review",
+  APPLIED: "Start review",
+  REVIEWING: "Shortlist",
+  SHORTLISTED: "Hire",
+};
 const jobFromHash = () =>
   typeof window === "undefined" ? "" : (new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("job") ?? "");
 /** A section that loads what it holds only once it is opened. */
@@ -80,7 +85,9 @@ export function Candidates() {
     SHORTLISTED: "ACCEPTED",
   };
   // One job asks for that job alone, so a busy organisation still sees everyone who applied to it.
-  const rows = [...new Map([...(appsQ.data ?? []), ...(jobQ.data ?? [])].map((a: any) => [a.application.id, a])).values()];
+  const rows = [
+    ...new Map([...(appsQ.data ?? []), ...(jobQ.data ?? [])].map((a: any) => [a.application.id, a])).values(),
+  ];
   const list = rows
     .filter((a: any) => a.application.status !== "WITHDRAWN")
     .map((a: any) => ({
@@ -130,7 +137,11 @@ export function Candidates() {
   // Hiring and rejecting are final and tell the person, so both ask first.
   const sure = (stage: string, name: string) =>
     !["hired", "rejected"].includes(stage) ||
-    window.confirm(stage === "hired" ? `Hire ${name}? They will be told, and this can't be undone.` : `Reject ${name}'s application? This can't be undone.`);
+    window.confirm(
+      stage === "hired"
+        ? `Hire ${name}? They will be told, and this can't be undone.`
+        : `Reject ${name}'s application? This can't be undone.`,
+    );
   const setStatus = async (id: string, status: string, name: string) => {
     if (status === "ACCEPTED" && !sure("hired", name)) return;
     await run(() => api.patch(`/applications/${id}/status`, { status }), DONE[status] ?? "Updated.");
@@ -177,7 +188,9 @@ export function Candidates() {
   const [compare, setCompare] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
   const toggleCompare = (id: string) =>
-    setCompare((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < MAX_COMPARE ? [...ids, id] : ids));
+    setCompare((ids) =>
+      ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < MAX_COMPARE ? [...ids, id] : ids,
+    );
   const shown = list.filter(
     (c: any) =>
       (jobId ? c.jobId === jobId : c.status !== "REJECTED") &&
@@ -326,7 +339,11 @@ export function Candidates() {
           <Empty
             icon="users"
             text="No applicants yet"
-            body={jobId ? "Invite professionals to this job, or share its link." : "People who apply to your jobs appear here."}
+            body={
+              jobId
+                ? "Invite professionals to this job, or share its link."
+                : "People who apply to your jobs appear here."
+            }
             action="Find professionals"
             to="engineers"
           />
@@ -374,7 +391,14 @@ export function Candidates() {
       {!!shown.length && !waiting && (
         <div className="rap-hire-board" role="region" aria-label="Candidate pipeline" tabIndex={0}>
           {columns.map((col) => (
-            <div key={col.key} className="rap-hire-col" role="group" aria-label={`${col.label} stage`} data-stage={col.key} data-empty={!col.people.length}>
+            <div
+              key={col.key}
+              className="rap-hire-col"
+              role="group"
+              aria-label={`${col.label} stage`}
+              data-stage={col.key}
+              data-empty={!col.people.length}
+            >
               <h2>
                 {col.label} <span>{col.people.length}</span>
               </h2>
@@ -518,7 +542,9 @@ export function Candidates() {
                 v={cur.status === "SHORTLISTED" && !stages ? "primary" : "outline"}
                 c="rap-hire-book"
                 icon="calendar"
-                aria-expanded={booking} onClick={() => setBooking(!booking)}>
+                aria-expanded={booking}
+                onClick={() => setBooking(!booking)}
+              >
                 Schedule interview
               </Btn>
             )}
@@ -533,7 +559,11 @@ export function Candidates() {
                 onClick={() => {
                   if (!sure("rejected", cur.n)) return;
                   void run(
-                    () => api.patch(`/applications/${encodeURIComponent(cur.id)}/stage`, { stage: "rejected", note: note.trim() || null }),
+                    () =>
+                      api.patch(`/applications/${encodeURIComponent(cur.id)}/stage`, {
+                        stage: "rejected",
+                        note: note.trim() || null,
+                      }),
                     DONE.REJECTED,
                   ).then(close);
                 }}
@@ -558,7 +588,9 @@ export function Candidates() {
               name={cur.n}
               onDone={(m) => {
                 setBooking(false);
-                setDone(`Invitation sent for ${new Date(m.starts_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`);
+                setDone(
+                  `Invitation sent for ${new Date(m.starts_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`,
+                );
               }}
             />
           )}
@@ -579,7 +611,9 @@ export function Candidates() {
               return (
                 <div key={a.question_id} className="rap-hire-qa">
                   <strong>{asked?.question || "Question " + (i + 1)}</strong>
-                  <p className="whitespace-pre-wrap">{asked?.type === "file" ? "A file, in the attachments above" : a.answer}</p>
+                  <p className="whitespace-pre-wrap">
+                    {asked?.type === "file" ? "A file, in the attachments above" : a.answer}
+                  </p>
                 </div>
               );
             })}

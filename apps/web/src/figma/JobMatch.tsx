@@ -8,6 +8,8 @@ export type JobMatchData = {
   timezone_score: number;
   compensation_score: number;
   availability_score?: number;
+  role_score?: number;
+  remote_score?: number;
   matching_skills?: string[];
   missing_skills?: string[];
   reasoning?: string | null;
@@ -29,6 +31,8 @@ export function JobMatch({
     ["Time zone", m.timezone_score],
     ["Pay", m.compensation_score],
     ["Availability", m.availability_score],
+    ["Role", m.role_score],
+    ["Remote", m.remote_score],
   ];
   return (
     <div className="rap-fit">

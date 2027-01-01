@@ -81,7 +81,7 @@ describe("Jobs section states", () => {
   it("Manage postings distinguishes a load error from no postings", async () => {
     get.mockImplementation((p: string) => (p === "/jobs/company" ? fail() : ok([])));
     render(<CoJobs />);
-    expect(await screen.findByText("We couldn’t load your job postings.")).toBeInTheDocument();
+    expect(await screen.findByText("We couldn’t load your job postings")).toBeInTheDocument();
     expect(screen.queryByText(/No job postings yet/)).not.toBeInTheDocument();
   });
 
@@ -120,7 +120,7 @@ it("separates paused and expired jobs and uses the posting's applicant count", a
   );
   render(<CoJobs />);
   expect(await screen.findByText("Active role")).toBeInTheDocument();
-  expect(screen.getAllByText("132")).toHaveLength(2);
+  expect(screen.getByRole("button", { name: /132 applicants for Active role/ })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("tab", { name: "Paused" }));
   expect(screen.getByText("Paused role")).toBeInTheDocument();
   expect(screen.getByText("Reactivate")).toBeInTheDocument();

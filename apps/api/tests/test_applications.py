@@ -128,7 +128,8 @@ async def test_company_can_review_owned_job_application(client: AsyncClient):
 
     invited = await client.post(f"/api/v1/applications/jobs/{job_id}/invite/{profile_id}", headers=company_headers)
     assert invited.status_code == 201
-    assert invited.json()["status"] == "INVITED"
+    # They already applied: the application stays in the queue instead of turning into an invitation.
+    assert invited.json()["status"] == "SUBMITTED"
 
     company_list = await client.get("/api/v1/applications/company", headers=company_headers)
     assert company_list.status_code == 200

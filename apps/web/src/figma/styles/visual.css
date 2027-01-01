@@ -183,9 +183,10 @@
   }
 }
 
+/* The base rules stay weaker than :checked below; otherwise a ticked box looks empty. */
 /* ---------- Form controls: no default browser checkboxes, radios, file buttons or triangles ---------- */
-input[type="checkbox"]:not([role="switch"]):not(.sr-only):not(.hidden):not([hidden]),
-input[type="radio"]:not(.sr-only):not(.hidden):not([hidden]) {
+input[type="checkbox"]:not([role="switch"]):where(:not(.sr-only, .hidden, [hidden])),
+input[type="radio"]:where(:not(.sr-only, .hidden, [hidden])) {
   appearance: none;
   -webkit-appearance: none;
   display: inline-grid;
@@ -200,13 +201,13 @@ input[type="radio"]:not(.sr-only):not(.hidden):not([hidden]) {
   vertical-align: middle;
   transition: background-color var(--rap-duration-fast), border-color var(--rap-duration-fast);
 }
-input[type="checkbox"]:not([role="switch"]):not(.sr-only):not(.hidden):not([hidden]) {
+input[type="checkbox"]:not([role="switch"]):where(:not(.sr-only, .hidden, [hidden])) {
   border-radius: 5px;
 }
-input[type="radio"]:not(.sr-only):not(.hidden):not([hidden]) {
+input[type="radio"]:where(:not(.sr-only, .hidden, [hidden])) {
   border-radius: 50%;
 }
-input[type="checkbox"]:not([role="switch"]):not(.sr-only):not(.hidden):not([hidden])::before {
+input[type="checkbox"]:not([role="switch"]):where(:not(.sr-only, .hidden, [hidden]))::before {
   content: "";
   width: 10px;
   height: 10px;
@@ -215,7 +216,7 @@ input[type="checkbox"]:not([role="switch"]):not(.sr-only):not(.hidden):not([hidd
   background: var(--rap-on-primary);
   clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
 }
-input[type="radio"]:not(.sr-only):not(.hidden):not([hidden])::before {
+input[type="radio"]:where(:not(.sr-only, .hidden, [hidden]))::before {
   content: "";
   width: 8px;
   height: 8px;

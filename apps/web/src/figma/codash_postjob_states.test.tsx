@@ -49,6 +49,7 @@ import { PostJob } from "./rap_home";
 const w = (n: number) => ({ last_7_days: n, last_30_days: n, last_90_days: n });
 
 beforeEach(() => {
+  sessionStorage.clear();
   h.res = {};
   h.reload.mockReset();
   h.post.mockReset();
@@ -97,7 +98,6 @@ describe("#postjob", () => {
     render(<PostJob />);
     fireEvent.change(document.getElementById("pj-job-title")!, { target: { value: "Data engineer" } });
     fireEvent.change(document.getElementById("pj-description")!, { target: { value: "Build pipelines." } });
-    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(screen.getByRole("button", { name: /Publish job/ }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Your organisation can't post jobs yet."));
     expect(h.post).toHaveBeenCalledWith("/jobs", expect.objectContaining({ title: "Data engineer" }));
@@ -109,23 +109,47 @@ describe("#postjob", () => {
     render(<PostJob />);
     fireEvent.change(document.getElementById("pj-job-title")!, { target: { value: "Data engineer" } });
     fireEvent.change(document.getElementById("pj-description")!, { target: { value: "Build pipelines." } });
-    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(screen.getByRole("button", { name: /Publish job/ }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("We couldn't publish this job."));
   });
 });
-it("previews the published level and includes screening questions in review", () => {
+it("previews the published level and sends the screening questions", async () => {
   h.res["/companies/me"] = { data: { name: "Acme" } };
+  h.post.mockResolvedValue({ data: { id: "j9" } });
   render(<PostJob />);
   fireEvent.change(screen.getByLabelText("Seniority"), { target: { value: "Principal" } });
   expect(screen.getByText("Lead")).toBeInTheDocument();
   fireEvent.change(document.getElementById("pj-job-title")!, { target: { value: "Data engineer" } });
   fireEvent.change(document.getElementById("pj-description")!, { target: { value: "Build pipelines." } });
-  fireEvent.click(screen.getByRole("button", { name: /Screening/ }));
+  // Typed but not added: still part of the job.
+  fireEvent.change(screen.getByLabelText("Add a required skill"), { target: { value: "Python" } });
   fireEvent.click(screen.getByRole("button", { name: "Add a question" }));
   fireEvent.change(screen.getByLabelText("Screening question 1"), { target: { value: "When can you start?" } });
-  fireEvent.click(screen.getByRole("button", { name: /Review/ }));
-  expect(screen.getByText("When can you start? (required)")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Publish job/ }));
+  expect(await screen.findByRole("button", { name: "See who matches" })).toBeInTheDocument();
+  expect(h.post).toHaveBeenCalledWith(
+    "/jobs",
+    expect.objectContaining({
+      skills: ["Python"],
+      screening_questions: [{ id: "q1", question: "When can you start?", required: true }],
+    }),
+  );
+});
+
+it("keeps what was typed when the page is left and opened again, until it is published", async () => {
+  h.res["/companies/me"] = { data: { name: "Acme" } };
+  h.post.mockResolvedValue({ data: { id: "j9", risk_status: "HELD" } });
+  const first = render(<PostJob />);
+  fireEvent.change(document.getElementById("pj-job-title")!, { target: { value: "Data engineer" } });
+  fireEvent.change(document.getElementById("pj-description")!, { target: { value: "Build pipelines." } });
+  first.unmount();
+  const second = render(<PostJob />);
+  expect(document.getElementById("pj-job-title")).toHaveValue("Data engineer");
+  fireEvent.click(screen.getByRole("button", { name: /Publish job/ }));
+  expect(await screen.findByRole("heading", { name: "Job sent for a short check" })).toBeInTheDocument();
+  second.unmount();
+  render(<PostJob />);
+  expect(document.getElementById("pj-job-title")).toHaveValue("");
 });
 
 it("posts without a separate organisation form: names the poster, then publishes (flows.md #4)", async () => {
@@ -136,16 +160,14 @@ it("posts without a separate organisation form: names the poster, then publishes
   fireEvent.change(screen.getByLabelText("Posted by"), { target: { value: "Sam Rivera" } });
   fireEvent.change(document.getElementById("pj-job-title")!, { target: { value: "Shop assistant" } });
   fireEvent.change(document.getElementById("pj-description")!, { target: { value: "Help customers in store." } });
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   fireEvent.click(screen.getByRole("radio", { name: "On-site" }));
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  fireEvent.click(screen.getByRole("button", { name: /Publish job/ }));
   expect(screen.getByRole("alert")).toHaveTextContent("Add where the job is");
   fireEvent.change(screen.getByLabelText("Job location"), { target: { value: "Lisbon, Portugal" } });
   fireEvent.change(screen.getByLabelText("Pay (optional)"), { target: { value: "32000" } });
   fireEvent.change(screen.getByLabelText("Pay period"), { target: { value: "year" } });
   fireEvent.change(screen.getByLabelText("Currency"), { target: { value: "EUR" } });
-  for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  expect(screen.getByText("On-site · Lisbon, Portugal")).toBeInTheDocument();
+  expect(screen.getAllByText(/Lisbon, Portugal/).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button", { name: /Publish job/ }));
   await waitFor(() => expect(screen.getByRole("heading", { name: "Job published" })).toBeInTheDocument());
   expect(h.post.mock.calls.map((c) => c[0])).toEqual(["/companies/me", "/jobs"]);
@@ -164,26 +186,32 @@ it("posts without a separate organisation form: names the poster, then publishes
   expect(screen.queryByText(/Ultra/)).toBeNull();
 });
 
-it("stops Continue on an empty form, says what is missing and focuses it (flows.md #5)", async () => {
+it("stops on an empty form, says what is missing and leads to it (flows.md #5)", async () => {
   h.res["/companies/me"] = { data: { name: "Acme" } };
   render(<PostJob />);
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(screen.getByText(/Still needed/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "description of the job" }));
+  expect(document.activeElement?.id).toBe("pj-description");
+  fireEvent.click(screen.getByRole("button", { name: /Publish job/ }));
   expect(screen.getByRole("alert")).toHaveTextContent("Add a job title.");
-  await waitFor(() => expect(document.activeElement?.id).toBe("pj-job-title"));
-  expect(screen.getByRole("heading", { name: "Basics" })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /Review/ }));
-  expect(screen.getByRole("heading", { name: "Basics" })).toBeInTheDocument();
+  expect(document.activeElement?.id).toBe("pj-job-title");
+  expect(h.post).not.toHaveBeenCalled();
 });
 
-it("keeps a remote job remote and says from where", () => {
+it("keeps a remote job remote and says from where", async () => {
   h.res["/companies/me"] = { data: { name: "Acme" } };
+  h.post.mockResolvedValue({ data: {} });
   render(<PostJob />);
   fireEvent.change(document.getElementById("pj-job-title")!, { target: { value: "Data engineer" } });
   fireEvent.change(document.getElementById("pj-description")!, { target: { value: "Build pipelines." } });
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   fireEvent.change(screen.getByLabelText("Where people can work from (optional)"), { target: { value: "Europe" } });
-  for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  expect(screen.getByText("Remote · from Europe")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Publish job/ }));
+  await waitFor(() =>
+    expect(h.post).toHaveBeenCalledWith(
+      "/jobs",
+      expect.objectContaining({ is_remote: true, workplace_type: "remote", location: "Remote, Europe" }),
+    ),
+  );
 });
 
 describe("#postjob heading (F090)", () => {

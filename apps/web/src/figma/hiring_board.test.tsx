@@ -7,7 +7,8 @@ vi.mock("@/lib/api", () => ({
   extractErrorMessage: (e: { response?: { data?: { detail?: string } } }, f: string) => e?.response?.data?.detail ?? f,
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "u1", role: "COMPANY" } }) }));
-import { Candidates } from "./rap_home";
+import { Candidates, CoDash } from "./rap_home";
+import { TalentMatching } from "./rap_talent";
 
 const stages = [
   { key: "applied", label: "Applied" },
@@ -103,4 +104,45 @@ describe("Applicants of one job", () => {
     fireEvent.click(screen.getByRole("button", { name: "Withdraw invitation" }));
     await waitFor(() => expect(m.post).toHaveBeenCalledWith("/applications/a1/cancel-invitation"));
   });
+});
+
+it("invites a suggested person to the job in the address and explains the match", async () => {
+  window.location.hash = "#ride?job=j2";
+  m.get.mockImplementation((url: string) =>
+    Promise.resolve({
+      data:
+        url === "/jobs/company"
+          ? [{ id: "j1", title: "Writer" }, { id: "j2", title: "Designer" }]
+          : url === "/matching/candidates/j2"
+            ? [{ id: "m1", overall_score: 91, skill_score: 90, experience_score: 80, timezone_score: 100, compensation_score: 70, matching_skills: ["Figma"], missing_skills: ["Print"], reasoning: "Strong portfolio.", engineer: { id: "e7", user_id: "u7", full_name: "Mina" } }]
+            : [],
+      headers: {},
+    }),
+  );
+  render(<TalentMatching />);
+  fireEvent.click(await screen.findByRole("button", { name: "91% match: why Mina" }));
+  expect(screen.getByRole("dialog", { name: "Why Mina" })).toHaveTextContent("Strong portfolio.");
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+  await waitFor(() => expect(m.post).toHaveBeenCalledWith("/applications/jobs/j2/invite/e7"));
+  expect(await screen.findByRole("button", { name: "Invited" })).toBeDisabled();
+});
+
+it("puts the people who wait for an answer first on the hiring home", async () => {
+  m.get.mockImplementation((url: string) =>
+    Promise.resolve({
+      data:
+        url === "/companies/me/hiring-summary"
+          ? { organisation: { id: "o1", name: "Acme" }, open_jobs: 2, new_applicants: 1 }
+          : url === "/applications/company"
+            ? [row("a1", "Ada", "SUBMITTED"), row("a5", "Eli", "SHORTLISTED")]
+            : null,
+      headers: {},
+    }),
+  );
+  render(<CoDash />);
+  const waiting = await screen.findByRole("region", { name: "1 waiting for your answer" });
+  fireEvent.click(await within(waiting).findByRole("button", { name: /Ada/ }));
+  expect(within(waiting).queryByText("Eli")).not.toBeInTheDocument();
+  expect(window.location.hash).toBe("#candidates?job=j1");
 });

@@ -33,14 +33,10 @@ test("an organisation signs up, sets up its profile and publishes a job", async 
   await page.goto("/#postjob");
   await page.getByLabel("Job title").fill(jobTitle);
   await page.getByLabel("Description").fill("Illustrate our brand world across web and print.");
-  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Pay (optional)").fill("60");
-  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Add a required skill").fill("Illustration");
   await page.getByRole("button", { name: "Add", exact: true }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText(/Screening questions/)).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Screening questions" })).toBeVisible();
   await page.getByRole("button", { name: /publish job/i }).click();
   await expect(page.getByRole("heading", { name: "Job published" })).toBeVisible();
 
