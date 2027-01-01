@@ -83,7 +83,7 @@ services:
       retries: 10
     deploy:
       resources:
-        limits: { memory: 1G, cpus: "0.5" }
+        limits: { memory: 384M, cpus: "0.5" }
 
   glitchtip-valkey:
     image: valkey/valkey:8-alpine
@@ -101,14 +101,14 @@ services:
     networks: [ops, rap-edge]
     deploy:
       resources:
-        limits: { memory: 768M, cpus: "0.5" }
+        limits: { memory: 448M, cpus: "0.5" }
 
   glitchtip-worker:
     <<: *glitchtip
     command: ./bin/run-celery-with-beat.sh
     deploy:
       resources:
-        limits: { memory: 768M, cpus: "0.5" }
+        limits: { memory: 448M, cpus: "0.5" }
 
   glitchtip-migrate:
     <<: *glitchtip
@@ -146,7 +146,7 @@ services:
     networks: [ops, rap-edge, mdp-net, acf-net]
     deploy:
       resources:
-        limits: { memory: 512M, cpus: "0.5" }
+        limits: { memory: 256M, cpus: "0.25" }
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }

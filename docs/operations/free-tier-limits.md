@@ -6,7 +6,7 @@ relying on them. `cost_guard` (every 6 h) posts to `#costs` at 70 % and 90 %.
 
 | Provider | Use | Free allowance (Nov 2026) | Guard in the product |
 | --- | --- | --- | --- |
-| Oracle Cloud Always Free | VM (A1 arm64), block volume, Object Storage | A1 up to 4 OCPU / 24 GB; 200 GB block total; 20 GB object storage; 10 TB egress/month. Idle A1 instances can be reclaimed after 7 days below 20 % CPU/network/memory. | `COST_DISK_PATH`, `COST_STORAGE_LIMIT_GB` (20), `COST_DB_LIMIT_MB` |
+| Oracle Cloud Always Free | VM (A1 arm64), block volume, Object Storage | A1 up to 2 OCPU / 12 GB (halved in 2026); 200 GB block total; 20 GB object storage; 10 TB egress/month. Idle A1 instances can be reclaimed after 7 days below 20 % CPU/network/memory. | `COST_DISK_PATH`, `COST_STORAGE_LIMIT_GB` (20), `COST_DB_LIMIT_MB` |
 | Cloudflare | DNS, proxy, TLS at edge | Free plan | none needed |
 | Brevo | Transactional email | 300 emails/day | `COST_EMAIL_DAILY_LIMIT`, `COST_EMAIL_MONTHLY_LIMIT` |
 | WorkOS AuthKit | Sign-in | 1M MAU free (enterprise SSO is paid; not used) | — |

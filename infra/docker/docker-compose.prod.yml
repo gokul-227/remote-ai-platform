@@ -92,7 +92,7 @@ services:
     stop_grace_period: 60s
     deploy:
       resources:
-        limits: { memory: 16G, cpus: "3.0" }
+        limits: { memory: 4G, cpus: "1.5" }
     logging:
       driver: json-file
       options: { max-size: "20m", max-file: "5" }
@@ -143,7 +143,7 @@ services:
       DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE:-6}
       DATABASE_MAX_OVERFLOW: ${DATABASE_MAX_OVERFLOW:-4}
       DATABASE_SIZE_BUDGET_MB: ${DATABASE_SIZE_BUDGET_MB:-60000}
-      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-3}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
     networks:
       - internal
       - edge
@@ -155,13 +155,13 @@ services:
       start_period: 60s
     deploy:
       resources:
-        limits: { memory: 2G, cpus: "2.0" }
+        limits: { memory: 1536M, cpus: "1.5" }
 
   worker:
     <<: *api-image
     # edge: imports, Slack alerts and AI providers need outbound internet.
     networks: [internal, edge]
-    command: ["celery", "-A", "app.worker.celery_app", "worker", "-Q", "default,imports", "--concurrency", "4", "--max-tasks-per-child", "100", "--max-memory-per-child", "600000", "--loglevel", "INFO"]
+    command: ["celery", "-A", "app.worker.celery_app", "worker", "-Q", "default,imports", "--concurrency", "2", "--max-tasks-per-child", "100", "--max-memory-per-child", "600000", "--loglevel", "INFO"]
     depends_on:
       redis:
         condition: service_healthy
@@ -177,9 +177,9 @@ services:
       start_period: 40s
     deploy:
       resources:
-        # 4 import processes on the 4 OCPU / 22 GB VM. Children grew to 1.5 GB and the old 2G
-        # limit OOM-killed them (2026-12-14); each is now recycled past 600 MB (celery_app.py).
-        limits: { memory: 3G, cpus: "2.0" }
+        # 2 import processes on the 2 OCPU / 12 GB VM (Oracle's free size). Each is recycled past
+        # 600 MB (celery_app.py), so both fit the limit.
+        limits: { memory: 1536M, cpus: "1.0" }
 
   scheduler:
     <<: *api-image
@@ -231,7 +231,7 @@ services:
       start_period: 20s
     deploy:
       resources:
-        limits: { memory: 1G, cpus: "1.5" }
+        limits: { memory: 768M, cpus: "1.0" }
     logging:
       driver: json-file
       options: { max-size: "20m", max-file: "5" }
