@@ -71,6 +71,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         name = self.path.strip("/").split("?")[0]
+        enabled = os.environ.get("SLACK_OPS_ENABLED", "true").lower()
+        dry = os.environ.get("SLACK_DRY_RUN", "false").lower()
+        billing = os.environ.get("BILLING_ENABLED", "false").lower()
+        on = {"1", "true", "yes", "on"}
+        if enabled not in on or dry not in {"0", "false", "no", "off"} or (
+            name == "payments" and billing not in on
+        ):
+            self._reply(200, "suppressed")
+            return
         channel_id = os.environ.get(CHANNELS.get(name, ""), "")
         if not channel_id or not os.environ.get("SLACK_BOT_TOKEN"):
             self._reply(404, "unknown channel")

@@ -3,6 +3,11 @@
 #   SLACK_BOT_TOKEN=xoxb-... SLACK_CHANNEL=C0123 infra/ops/slack-notify.sh "text"
 # Silently does nothing when the token or channel is unset; never fails the caller.
 set -u
+shopt -s nocasematch
+if [[ ! ${SLACK_OPS_ENABLED-true} =~ ^(true|yes|on|1)$ || ! ${SLACK_DRY_RUN-false} =~ ^(false|no|off|0)$ ]]; then
+  echo "slack-notify: suppressed"
+  exit 0
+fi
 text="${1:-}"
 if [ -z "${SLACK_BOT_TOKEN:-}" ] || [ -z "${SLACK_CHANNEL:-}" ] || [ -z "$text" ]; then
   echo "slack-notify: not configured, skipped"
@@ -15,6 +20,6 @@ res=$(curl -sS --max-time 15 -X POST https://slack.com/api/chat.postMessage \
   --data "$payload" || true)
 case "$res" in
   *'"ok":true'*) echo "slack-notify: posted" ;;
-  *) echo "slack-notify: not posted (${res:0:120})" ;;
+  *) echo "slack-notify: not posted" ;;
 esac
 exit 0

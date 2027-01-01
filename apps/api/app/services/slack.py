@@ -189,6 +189,8 @@ async def post(
             transport=_transport, timeout=settings.SLACK_TIMEOUT_SECONDS
         ) as client:
             for attempt in range(3):
+                if not enabled() or settings.SLACK_DRY_RUN:
+                    return False
                 delay = 2**attempt
                 try:
                     res = await client.post(
@@ -220,6 +222,8 @@ async def post(
 async def respond(response_url: str, payload: dict[str, Any]) -> bool:
     """Answer a slash command or button click through its response_url. Never raises."""
     try:
+        if not enabled() or settings.SLACK_DRY_RUN:
+            return False
         if not response_url.startswith("https://hooks.slack.com/"):
             return False
         async with httpx.AsyncClient(

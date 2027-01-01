@@ -132,7 +132,7 @@ def _session_with_tax_fallback(params: dict[str, Any]) -> dict[str, Any]:
         logger.warning("Stripe Tax unavailable; checkout without automatic tax", error=str(exc)[:200])
         from app.services import slack
 
-        for channel in ("errors", "payments"):
+        for channel in (("errors", "payments") if settings.BILLING_ENABLED else ()):
             slack.notify(
                 channel,
                 "Billing: Stripe Tax is not active; checkout is running without automatic tax.",
@@ -603,6 +603,8 @@ _BILLING_ALERTS: dict[str, tuple[str, str]] = {
 
 def billing_alert(kind: str, obj: dict) -> None:
     """Owner notification for money events. Ids and amounts only, never names or emails."""
+    if not settings.BILLING_ENABLED:
+        return
     spec = _BILLING_ALERTS.get(kind)
     if spec is None:
         return
