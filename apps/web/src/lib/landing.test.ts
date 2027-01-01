@@ -120,7 +120,11 @@ describe("landing metadata", () => {
     );
   it("is self-canonical with a data-driven description", async () => {
     stub(120);
+    // F093: the month is the current one at render time, even if the newest job is older.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-20T12:00:00Z"));
     const md = await landingMetadata(topicSpec("python"), Promise.resolve({ page: "2" }));
+    vi.useRealTimers();
     expect(md.alternates?.canonical).toBe("/remote-jobs/python?page=2");
     expect(md.title).toContain("Remote Python jobs (120)");
     expect(md.title).toContain(titleMonth().short);
@@ -133,6 +137,15 @@ describe("landing metadata", () => {
     expect(md.openGraph?.title).toBe(md.title);
     expect(md.twitter?.title).toBe(md.title);
     expect(md.robots).toBeUndefined();
+  });
+  it("uses the current month, not the newest job's, in the title (F093)", async () => {
+    stub(120);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-02-03T08:00:00Z"));
+    const md = await landingMetadata(topicSpec("python"), Promise.resolve({}));
+    vi.useRealTimers();
+    expect(md.title).toContain("Feb 2027");
+    expect(md.description).toContain("February 2027");
   });
   it("noindexes thin and out-of-range pages", async () => {
     stub(MIN_INDEXABLE_JOBS - 1);
