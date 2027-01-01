@@ -5,9 +5,12 @@
 // than in the first bundle: the SDK is ~140 KB gzipped, the largest piece of
 // JavaScript on the site. (Errors in the first moments of a page load are the
 // trade-off.) Events carry the deploy environment and the commit being run.
+// Never for known crawlers (F005): they would fetch the SDK and find the error host.
+import { isCrawler } from "./lib/crawler";
+
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
-if (dsn) {
+if (dsn && !isCrawler(typeof navigator === "undefined" ? "" : navigator.userAgent)) {
   void import("@sentry/nextjs").then((Sentry) =>
     Sentry.init({
       dsn,

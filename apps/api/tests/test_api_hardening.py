@@ -146,3 +146,16 @@ def test_edge_excludes_staff_status_and_api_before_upstream_dispatch():
     for host in ("ADMIN_HOST", "API_HOST"):
         block = config.split("{$" + host + ":", 1)[1].split("\n}", 1)[0]
         assert 'header >X-Robots-Tag "noindex, nofollow"' in block
+
+
+def test_error_tracking_host_is_closed_to_search_engines():
+    """F005: the error-report host answers robots.txt with Disallow: / and marks every reply noindex."""
+    from pathlib import Path
+
+    config = (Path(__file__).resolve().parents[3] / "infra/docker/Caddyfile").read_text()
+    block = config.split("{$ERRORS_HOST:", 1)[1].split("\n}\n", 1)[0]
+    assert 'header >X-Robots-Tag "noindex, nofollow"' in block
+    robots = block.split("handle /robots.txt {", 1)[1].split("\t}", 1)[0]
+    assert 'respond "User-agent: *\nDisallow: /\n" 200' in robots
+    # robots.txt is answered before the catch-all 404.
+    assert block.index("handle /robots.txt") < block.index("respond 404")

@@ -72,6 +72,11 @@ any monitor.
 
 ## Access to the ops tools
 
+The public error-report host (`ERRORS_HOST` in `infra/docker/Caddyfile`) accepts only the Sentry ingest
+paths, answers `robots.txt` with `Disallow: /` and sends `X-Robots-Tag: noindex, nofollow` on every reply. The
+web app does not load the error reporter for known crawlers (`apps/web/src/lib/crawler.ts`), so search
+engines neither fetch the SDK nor discover the host.
+
 GlitchTip (`127.0.0.1:8001`) and Uptime Kuma (`127.0.0.1:3001`) listen on the VM's loopback only. Reach
 them through an SSH tunnel; admin passwords are `GLITCHTIP_ADMIN_PASSWORD` and
 `UPTIME_KUMA_ADMIN_PASSWORD` in Infisical.
