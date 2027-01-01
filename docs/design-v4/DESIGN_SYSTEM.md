@@ -62,6 +62,8 @@ Focus: 2px brand outline, 2px offset, never removed. Icons: lucide-style set in 
   area); bottom tabs Home, Jobs, Work, People, Inbox, Menu (current one blue with a bar); popovers become
   bottom sheets with a grab bar; Menu opens the account menu, places and the current place's screens.
 
+- Staff console (`apps/admin`): same tokens and top bar, 320px left menu, tables, grey pill filters; its sign-in
+  follows the member one (blue product name, sentence and points on the grey page, 396px card), no gradient.
 - Public pages signed out (`PublicChrome.tsx` `SiteNav`, styles in `fb-shell.css`): the same 56px white top
   bar with the 40px logo, a 240px job search pill (a plain GET form to `/remote-jobs`), the main section links
   (one row from 1280px, a scrolling second row below; same links for search engines), **Log in** and

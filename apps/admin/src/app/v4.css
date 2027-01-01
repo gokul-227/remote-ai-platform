@@ -28,11 +28,6 @@ body {
   display: none !important;
 }
 
-/* Sign-in: brand panel is one solid colour, the form card is the focus. */
-.auth-hero {
-  background: var(--brand);
-}
-
 /* Top section tabs: one accent, Facebook underline, no coloured discs. */
 .top-tab:nth-child(n),
 :root[data-theme="dark"] .top-tab:nth-child(n) {

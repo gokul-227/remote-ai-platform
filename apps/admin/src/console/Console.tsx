@@ -997,7 +997,7 @@ function AuthShell({ children }: { children: ReactNode }) {
     <div className="auth-shell">
       <div className="auth-hero">
         <div className="auth-hero-inner">
-          <span className="welcome-eyebrow">REMOTE AI PLATFORM</span>
+          <p className="auth-product">Remote AI Platform</p>
           <h1>Operations Console</h1>
           <p>Manage users, moderation queues, marketplace imports, billing, support, and live platform health.</p>
           <SignInArt />
