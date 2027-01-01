@@ -125,7 +125,7 @@ export const PRIVACY: Section[] = [
         "Records of actions our staff take: deleted automatically after 3 years.",
         "Support requests: deleted automatically 1 year after they are closed.",
       ],
-      "Logs, error reports and backups are kept only as long as needed for security, troubleshooting and recovery, and then deleted or overwritten on a rolling basis.",
+      "Technical logs and error reports are deleted after 90 days at the latest. Backups are overwritten on a rolling basis.",
     ],
   },
   {
