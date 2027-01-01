@@ -654,8 +654,8 @@ class Settings(BaseSettings):
     # PostHog EU from the server after the change commits. Empty POSTHOG_KEY = forwarding
     # off (events still land in the product's own analytics_events table for the Growth
     # screen). ANALYTICS_ID_SALT keys the opaque member id; empty = no person profiles.
-    # Infisical holds the project key as POSTHOG_KEY_RAP; either name works.
-    POSTHOG_KEY: str = Field(default="", validation_alias=AliasChoices("POSTHOG_KEY", "POSTHOG_KEY_RAP"))
+    # Set it only after the owner agreed to this outside data flow.
+    POSTHOG_KEY: str = ""
     POSTHOG_HOST: str = "https://eu.i.posthog.com"
     POSTHOG_TIMEOUT_SECONDS: float = 2.0
     ANALYTICS_ID_SALT: str = ""
