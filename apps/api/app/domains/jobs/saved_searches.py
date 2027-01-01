@@ -319,6 +319,8 @@ async def send_job_alerts(db: AsyncSession, now: datetime | None = None) -> dict
                 continue
             try:
                 filters = JobSearchQuery.model_validate(row.params).filters()
+                if filters.get("training"):
+                    filters["is_remote"] = None
             except ValidationError:
                 continue
             memo = (json.dumps(filters, sort_keys=True, default=str), since.isoformat())

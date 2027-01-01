@@ -201,6 +201,7 @@ class JobSearchQuery(BaseModel):
     """Every job-search filter. Lists match any of their values (OR within a
     filter, AND across filters). Unknown (NULL) values never match a filter."""
 
+    training: bool | None = None
     query: str | None = None
     skills: list[str] | None = None
     is_remote: bool | None = True

@@ -5,16 +5,16 @@ import api from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 const key = "rap.jobAlert";
-type Topic = { name: string; query?: string; jobType?: string; location?: string };
+type Topic = { training?: boolean; name: string; query?: string; jobType?: string; location?: string };
 
-export function AlertContext({ name, query, jobType, location }: Topic) {
+export function AlertContext({ training, name, query, jobType, location }: Topic) {
   const { user, loading } = useAuth();
   useEffect(() => {
-    if (user || loading || !(query || jobType || location)) return;
+    if (user || loading || !(training || query || jobType || location)) return;
     try {
-      sessionStorage.setItem(key, JSON.stringify({ name: name.slice(0, 100), query, jobType, location, at: Date.now() }));
+      sessionStorage.setItem(key, JSON.stringify({ training, name: name.slice(0, 100), query, jobType, location, at: Date.now() }));
     } catch { /* Optional suggestion. */ }
-  }, [name, query, jobType, location, user, loading]);
+  }, [training, name, query, jobType, location, user, loading]);
   return null;
 }
 
@@ -36,7 +36,7 @@ export function SignupAlert({ created }: { created?: string }) {
     set("saving");
     try {
       await api.post("/jobs/saved-searches", { name: t.name, frequency: "weekly", alerts: true,
-        params: { query: t.query, job_type: t.jobType ? [t.jobType] : undefined, location: t.location } });
+        params: { training: t.training, query: t.query, job_type: t.jobType ? [t.jobType] : undefined, location: t.location } });
       set("saved");
     } catch { set("error"); }
   }

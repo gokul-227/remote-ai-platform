@@ -305,3 +305,14 @@ async def test_catalogue_place_boundaries_match_list_counts_and_pay(client: Asyn
         assert pay[f"qa/{country}"][0]["count"] == expected * 5
     partial = await client.get("/api/v1/jobs", params={"location": "ind"})
     assert len(partial.json()) == 2
+
+
+@pytest.mark.asyncio
+async def test_training_groups_only_count_live_roles(client: AsyncClient):
+    for title in ("Annotation specialist", "Transcription editor", "Language Lead", "Localisation tester"):
+        await _job(title=title, language="de", country_code="DE", is_remote=False)
+    await _job(title="Transcription", expired_at=datetime.now(UTC))
+    await _job(title="Designer")
+    groups = (await client.get("/api/v1/jobs/training-groups")).json()
+    assert groups == [{"language": "de", "country": "DE", "count": 4}]
+    assert len((await client.get("/api/v1/jobs?training=true")).json()) == 4
