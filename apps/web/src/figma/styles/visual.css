@@ -907,3 +907,54 @@ details[open] > summary:not([data-plain])::after {
   background: var(--rap-glow-head), var(--rap-gradient-head);
   border: 1px solid var(--rap-border-subtle);
 }
+
+/* Public pages' own heads (hubs, salaries, join, status, community pages). */
+.rap-public .rap-pub-tint {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: block;
+  margin: 8px 0 16px;
+  padding: 28px 32px;
+  min-height: 160px;
+  border: 1px solid var(--rap-border-subtle);
+  border-radius: var(--rap-radius-card);
+  background: var(--rap-glow-head), var(--rap-gradient-head) !important;
+  box-shadow: var(--rap-shadow-1);
+  color: var(--rap-text);
+}
+.rap-public .rap-pub-tint > :not(.rap-head-art) {
+  position: relative;
+  z-index: 1;
+  max-width: min(68%, 720px);
+}
+.rap-public .rap-pub-tint > h1 { font-weight: 800; }
+.rap-public .rap-pub-tint > .rap-head-art {
+  top: 50%;
+  right: 12px;
+  height: auto;
+  width: min(30%, 280px);
+  max-width: none;
+  transform: translateY(-50%);
+}
+@media (max-width: 720px) {
+  .rap-public .rap-pub-tint { padding: 20px 16px; min-height: 0; }
+  .rap-public .rap-pub-tint > :not(.rap-head-art) { max-width: none; }
+  .rap-public .rap-pub-tint > .rap-head-art {
+    position: relative;
+    display: block;
+    top: auto;
+    right: auto;
+    transform: none;
+    width: 150px;
+    margin: -8px 0 4px auto;
+  }
+}
+/* Public detail covers (job, company, person): the category gradient, softened, instead of a flat wash. */
+.rap-public :is(.rap-pub-job-cover, .rap-company-cover) {
+  background: radial-gradient(60% 120% at 85% 0%, #ffffff59, #ffffff00), var(--tone-grad, var(--rap-gradient-hero)) !important;
+  opacity: 1;
+}
+.rap-public :is(.rap-pub-job-cover, .rap-company-cover):not([data-tone]) {
+  background: var(--rap-glow-head), var(--rap-gradient-cover) !important;
+}

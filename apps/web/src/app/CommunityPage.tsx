@@ -5,6 +5,7 @@ import { socialMetadata } from "@/lib/share";
 import { ShareSheet } from "@/components/ShareSheet";
 import { PublicFrame, JsonLd } from "./PublicChrome";
 import LegacyRedirect from "./[...slug]/LegacyRedirect";
+import { Art } from "@/components/Art";
 
 type Kind = "groups" | "events";
 
@@ -52,7 +53,8 @@ export async function CommunityPage({ kind, id }: { kind: Kind; id: string }) {
           startDate: data.starts_at,
         }}
       />
-      <article className="rounded-3xl border border-slate-200 bg-surface p-6 shadow-sm">
+      <article className="rap-pub-tint" data-cat="rose">
+        <Art name={group ? "groups" : "events"} className="rap-head-art" />
         <strong className="text-link">{group ? "Public group" : "Community event"}</strong>
         <h1 className="my-4 break-words text-3xl font-bold">{data.title}</h1>
         {data.starts_at && <time dateTime={data.starts_at}>{eventWhen(data.starts_at, data.ends_at)}</time>}

@@ -6,6 +6,7 @@ import { PublicFrame } from "../PublicChrome";
 import { JobList } from "../remote-jobs/JobList";
 import { fetchFilteredJobs } from "../remote-jobs/PublicFilters";
 import { Share } from "./Share";
+import { Art } from "@/components/Art";
 
 const path = "/ai-training-jobs";
 export const metadata = { title: "AI training and language jobs" };
@@ -25,10 +26,13 @@ export default async function Training({ searchParams }: { searchParams: Promise
   const filter = country ? `country=${country}&` : language ? `language=${language}&` : "";
   return <PublicFrame wide>
     <AlertContext name="AI training and language" training />
-    <h1 className="text-3xl font-bold">AI training and language jobs</h1>
-    <p>Find annotation, transcription, language lead and localisation roles.</p>
-    <Share url={`${SITE_URL || "https://remoteaiplatform.com"}${path}`} />
-    <Link href="/#register" className="rap-pub-cta">Join to get weekly job alerts</Link>
+    <header className="rap-pub-tint" data-cat="violet">
+      <Art name="assistant" className="rap-head-art" />
+      <h1 className="text-3xl font-bold">AI training and language jobs</h1>
+      <p>Find annotation, transcription, language lead and localisation roles.</p>
+      <Share url={`${SITE_URL || "https://remoteaiplatform.com"}${path}`} />
+      <Link href="/#register" className="rap-pub-cta">Join to get weekly job alerts</Link>
+    </header>
     {!groups && <p role="alert">Job counts are unavailable.</p>}
     {groups && (["language", "country"] as const).map(key => {
       const counts = new Map<string, number>();

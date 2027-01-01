@@ -16,7 +16,7 @@ export const anchor = (heading: string) =>
 export function PublicLegalPage({ title, sections }: { title: string; sections: Section[] }) {
   return (
     <PublicFrame>
-      <PublicDiscoveryHero eyebrow="Clear information about using the platform" title={title} description={`Read it section by section below, or jump to a section from “On this page”. Last updated ${LAST_UPDATED}. If anything is unclear, contact our team.`} stats={[{ label: "Sections", value: sections.length, icon: "file" }, { label: "Updated", value: LAST_UPDATED, icon: "clock", tone: "purple" }]} links={[{ label: "Help center", href: "/help" }, { label: "Remote jobs", href: "/remote-jobs" }]} />
+      <PublicDiscoveryHero art="trust" eyebrow="Clear information about using the platform" title={title} description={`Read it section by section below, or jump to a section from “On this page”. Last updated ${LAST_UPDATED}. If anything is unclear, contact our team.`} stats={[{ label: "Sections", value: sections.length, icon: "file" }, { label: "Updated", value: LAST_UPDATED, icon: "clock", tone: "purple" }]} links={[{ label: "Help center", href: "/help" }, { label: "Remote jobs", href: "/remote-jobs" }]} />
       <div className="rap-legal-layout">
         <aside className="rap-legal-index"><div className="rap-legal-index-title"><span><span className="rap-widget-icon" data-tone="blue">☷</span></span><div><b>On this page</b><small>{sections.length} sections</small></div></div><nav aria-label="On this page">
           {sections.map(({ h }, index) => <a key={h} href={`#${anchor(h)}`}><span data-tone={index % 4} aria-hidden="true">{index + 1}</span>{h}</a>)}
