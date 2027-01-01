@@ -1,0 +1,6 @@
+[Unit]
+Description=Delete technical logs older than 90 days (containers and system journal)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/log-retention.sh
