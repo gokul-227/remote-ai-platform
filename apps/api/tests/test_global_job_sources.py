@@ -610,3 +610,12 @@ def test_workable_is_paced_more_slowly(monkeypatch):
     assert pb.GreenhouseAggregator().request_interval() == 0.25
     monkeypatch.setattr(settings, "JOB_SOURCE_REQUEST_DELAY_SECONDS", 0)
     assert pb.WorkableAggregator().request_interval() == 0
+
+
+def test_discovery_uses_the_wider_workable_gap(monkeypatch):
+    from app.domains.jobs.board_discovery import _source_interval
+
+    monkeypatch.setattr(settings, "JOB_SOURCE_REQUEST_DELAY_SECONDS", 0.25)
+    assert _source_interval("WORKABLE") == settings.WORKABLE_REQUEST_INTERVAL_SECONDS
+    assert _source_interval("GREENHOUSE") == 0.25
+    assert _source_interval("NOPE") == 0.0

@@ -187,6 +187,17 @@ def _probe_url(source: str, token: str) -> str | None:
     return None
 
 
+def _source_interval(source: str) -> float:
+    """The importer's gap between requests for this source (0 when unknown)."""
+    from app.domains.jobs.service import AGGREGATORS
+
+    for cls in AGGREGATORS:
+        interval = getattr(cls, "request_interval", None)
+        if cls.source_name == source and interval is not None:
+            return float(interval(cls()))
+    return 0.0
+
+
 async def probe(client: httpx.AsyncClient, source: str, token: str) -> tuple[str, int | None]:
     """One request: ok | empty | not_found | robots_blocked | error."""
     url = _probe_url(source, token)
@@ -240,10 +251,18 @@ async def validate_candidates(
         .scalars()
         .all()
     )
-    limiter = limiter or robots.HostLimiter(settings.JOB_BOARD_HOST_INTERVAL_SECONDS)
     groups: dict[str, list[JobBoardCandidate]] = {}
     for row in rows:
         groups.setdefault(row.source, []).append(row)
+    # One limiter per source, so an ATS that rate-limits hard (Workable) gets its
+    # own wider gap; a limiter passed in (tests) is used for every source.
+    limiters = {
+        source: limiter
+        or robots.HostLimiter(
+            max(settings.JOB_BOARD_HOST_INTERVAL_SECONDS, _source_interval(source))
+        )
+        for source in groups
+    }
     results: list[tuple[JobBoardCandidate, str, int | None]] = []
 
     async with httpx.AsyncClient(
@@ -258,7 +277,7 @@ async def validate_candidates(
                     return
                 url = _probe_url(cand.source, cand.token)
                 if url:
-                    await limiter.wait(url)
+                    await limiters[cand.source].wait(url)
                 status, n = await probe(client, cand.source, cand.token)
                 results.append((cand, status, n))
 
