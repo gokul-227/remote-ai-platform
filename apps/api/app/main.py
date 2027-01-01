@@ -34,6 +34,7 @@ from app.domains.admin.operations_router import router as admin_operations_route
 from app.domains.admin.portfolio_router import router as admin_portfolio_router
 from app.domains.admin.router import router as admin_router
 from app.domains.admin.sentry_webhook import router as sentry_webhook_router
+from app.domains.admin.slack_events_router import router as admin_slack_events_router
 from app.domains.admin.staff_router import router as admin_staff_router
 from app.domains.analytics.router import router as analytics_router
 from app.domains.analytics.views import router as member_analytics_router
@@ -268,15 +269,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     )
 
     async def _refresh_flag_overrides() -> None:
-        """Keep staff feature-flag overrides current on every API instance."""
+        """Keep staff feature-flag overrides and Slack event policies current on every API instance."""
         from app.core.feature_flags import refresh_overrides
+        from app.services import slack_events
 
         while True:
-            try:
-                async with AsyncSessionFactory() as flag_db:
-                    await refresh_overrides(flag_db)
-            except Exception as exc:  # table missing before migration, DB blip: keep env values
-                logger.debug("feature flag refresh skipped", error=type(exc).__name__)
+            for refresh in (refresh_overrides, slack_events.refresh):
+                try:
+                    async with AsyncSessionFactory() as flag_db:
+                        await refresh(flag_db)
+                except Exception as exc:  # table missing before migration, DB blip: keep env values
+                    logger.debug("staff override refresh skipped", error=type(exc).__name__)
             await asyncio.sleep(60)
 
     flag_refresher = asyncio.create_task(_refresh_flag_overrides())
@@ -383,6 +386,7 @@ def create_app() -> FastAPI:
     app.include_router(search_router, prefix=prefix)
     app.include_router(matching_router, prefix=prefix)
     app.include_router(admin_staff_router, prefix=prefix)
+    app.include_router(admin_slack_events_router, prefix=prefix)
     app.include_router(admin_backup_router, prefix=prefix)
     app.include_router(backup_ops_router, prefix=prefix)
     app.include_router(admin_router, prefix=prefix)

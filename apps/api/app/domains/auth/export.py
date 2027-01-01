@@ -272,6 +272,7 @@ EXCLUDED: dict[tuple[str, str], str] = {
         "user_id",
     ): "staff permissions are operational records, not the user's personal data",
     ("slack_identities", "user_id"): "staff Slack link for /rap, an operational record",
+    ("staff_devices", "user_id"): "hashed staff sign-in devices, a security record",
     ("slack_link_codes", "user_id"): "short-lived staff linking codes, not personal data",
 }
 

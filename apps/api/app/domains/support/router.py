@@ -112,6 +112,18 @@ async def open_ticket(
     db.add(SupportMessage(ticket_id=t.id, author_id=current_user.id, body=payload.body, created_at=_now()))
     await db.flush()
     await db.refresh(t)
+    if t.category == "SAFETY":
+        from app.services import slack
+
+        # Ids only: never the subject, the message or who opened it.
+        slack.notify(
+            "support",
+            ":sos: Safety ticket opened",
+            event="support.critical",
+            dedup_key=f"urgent:{t.id}",
+            fields={"ticket": str(t.id), "category": t.category, "severity": t.severity,
+                    "queue": f"{settings.ADMIN_URL.rstrip('/')}/#support" if settings.ADMIN_URL else None},
+        )
     return TicketDetail(ticket=TicketOut.model_validate(t), messages=await _messages(db, t, False))
 
 

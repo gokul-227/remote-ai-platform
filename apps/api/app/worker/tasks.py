@@ -98,6 +98,7 @@ async def record_scheduled_failure(task_name: str, task_id: str, error: str) -> 
             await slack.post(
                 "errors",
                 f":warning: Scheduled task failed: {task_name}",
+                event="errors.scheduled_task",
                 fields={
                     "error": error[:300],
                     "grouping": "one alert per task per hour; the staff console lists every run",
@@ -207,6 +208,7 @@ async def _import_failure_alert(db: Any, source: str, run: Any) -> None:
     await slack.post(
         "job_imports",
         f":warning: Job import {source} is failing: {_reason(run.error)}",
+        event="imports.failing",
         fields={
             "failures (last hour)": max(failures, 1),
             "state": (
@@ -298,6 +300,7 @@ async def discover_boards_async(run_id: uuid.UUID) -> dict[str, Any]:
         await slack.post(
             "job_imports",
             ":warning: Board discovery failed",
+            event="imports.discovery",
             dedup_key=f"discovery-fail:{run_id}",
             fields={"error": str(result["error"])[:300]},
         )
@@ -309,6 +312,7 @@ async def discover_boards_async(run_id: uuid.UUID) -> dict[str, Any]:
             f"{result.get('validated_promoted', 0)} added "
             f"({result.get('validated_promoted_jobs', 0)} jobs listed), "
             f"{result.get('validated_dead', 0)} dead",
+            event="imports.discovery",
             dedup_key=f"discovery:{run_id}",
             fields={
                 "live boards": result.get("boards_live"),

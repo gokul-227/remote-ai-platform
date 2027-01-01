@@ -22,6 +22,7 @@ import httpx
 
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.services import slack_events
 
 logger = get_logger(__name__)
 
@@ -117,9 +118,10 @@ async def claim(key: str, ttl_seconds: int = 3600) -> bool:
 
 
 def reset() -> None:
-    """Forget dedup/rate state (tests)."""
+    """Forget dedup/rate state and staff policies (tests)."""
     _seen.clear()
     _sent.clear()
+    slack_events.reset()
 
 
 def _admit(channel: str, dedup_key: str | None) -> bool:
@@ -151,30 +153,31 @@ async def post(
     channel: str,
     text: str,
     *,
+    event: str | None = None,
     dedup_key: str | None = None,
     fields: dict[str, Any] | None = None,
     actions: list[dict[str, Any]] | None = None,
 ) -> bool:
     """Post one message. Returns True when Slack accepted it. Never raises.
 
+    `event` names the entry of `slack_events.EVENTS` (severity, staff on/off switch);
     `actions` are Block Kit blocks (see `alert_buttons`) shown under the text."""
     try:
         target = channel_id(channel)
         if not enabled() or not target:
             return False
+        if event is not None:
+            await slack_events.refresh_if_stale()
+            if not slack_events.is_enabled(event):
+                logger.info("Slack event switched off", slack_event=event)
+                return False
         if not _admit(target, dedup_key):
             return False
         body = _prefix(text)[:3000]
         if fields:
             body += "\n" + "\n".join(f"• *{k}*: {v}" for k, v in fields.items() if v is not None)
         message: dict[str, Any] = {"channel": target, "text": body[:3900], "unfurl_links": False}
-        severity = {
-            "critical": "critical",
-            "support": "critical",
-            "errors": "error",
-            "security": "warning",
-            "costs": "warning",
-        }.get(channel, "info")
+        severity = slack_events.severity(event, channel)
         message["blocks"] = [
             {
                 "type": "section",
@@ -183,7 +186,7 @@ async def post(
             *(actions or []),
         ]
         if settings.SLACK_DRY_RUN:
-            logger.info("Slack dry run", channel=channel)
+            logger.info("Slack dry run", channel=channel, slack_event=event)
             return False
         async with httpx.AsyncClient(
             transport=_transport, timeout=settings.SLACK_TIMEOUT_SECONDS
@@ -203,7 +206,9 @@ async def post(
                         raise
                 else:
                     if res.status_code == 200 and res.json().get("ok") is True:
-                        logger.info("Slack delivered", channel=channel, attempts=attempt + 1)
+                        logger.info(
+                            "Slack delivered", channel=channel, slack_event=event, attempts=attempt + 1
+                        )
                         return True
                     if res.status_code == 429:
                         delay = max(delay, int(res.headers.get("Retry-After", "1")))
@@ -212,7 +217,9 @@ async def post(
                 if attempt == 2 or delay > 30 or not enabled() or settings.SLACK_DRY_RUN:
                     break
                 await asyncio.sleep(delay)
-            logger.warning("Slack delivery failed", channel=channel, attempts=attempt + 1)
+            logger.warning(
+                "Slack delivery failed", channel=channel, slack_event=event, attempts=attempt + 1
+            )
             return False
     except Exception as exc:  # never into the caller
         logger.warning("Slack post failed", channel=channel, error=type(exc).__name__)
@@ -240,6 +247,7 @@ def notify(
     channel: str,
     text: str,
     *,
+    event: str | None = None,
     dedup_key: str | None = None,
     fields: dict[str, Any] | None = None,
     actions: list[dict[str, Any]] | None = None,
@@ -247,12 +255,14 @@ def notify(
     """Fire-and-forget `post` on the running loop (request paths). Never raises."""
     if not enabled() or not channel_id(channel):
         return
+    if event is not None and not slack_events.is_enabled(event):
+        return
     try:
         loop = asyncio.get_running_loop()
     except RuntimeError:
         return
     task = loop.create_task(
-        post(channel, text, dedup_key=dedup_key, fields=fields, actions=actions)
+        post(channel, text, event=event, dedup_key=dedup_key, fields=fields, actions=actions)
     )
     _pending.add(task)
     task.add_done_callback(_pending.discard)
@@ -266,14 +276,24 @@ async def drain() -> None:
 
 # ── audit-event routing ────────────────────────────────────────────────────
 
-AUDIT_ROUTES: dict[str, tuple[str, str]] = {
-    "admin.user.role": ("security", "Member role changed"),
-    "staff.roles.update": ("security", "Staff roles changed"),
-    "admin.bootstrap": ("security", "Staff account bootstrapped"),
-    "admin.user.status": ("security", "Account status changed by staff"),
-    "admin.user.revoke_sessions": ("security", "Sessions revoked by staff"),
-    "feature_flag.update": ("security", "Feature flag changed"),
-    "background.dead_letter.retry": ("critical", "Dead letter retried by staff"),
+AUDIT_ROUTES: dict[str, tuple[str, str, str]] = {
+    "admin.user.role": ("security", "Member role changed", "security.permission_change"),
+    "staff.roles.update": ("security", "Staff roles changed", "security.permission_change"),
+    "admin.bootstrap": ("security", "Staff account bootstrapped", "security.permission_change"),
+    "admin.user.status": (
+        "security",
+        "Account status changed by staff",
+        "security.permission_change",
+    ),
+    "admin.user.revoke_sessions": (
+        "security",
+        "Sessions revoked by staff",
+        "security.permission_change",
+    ),
+    "feature_flag.update": ("security", "Feature flag changed", "security.permission_change"),
+    # Never switchable itself, so turning alerts off is always announced.
+    "slack_event.update": ("security", "Slack notification policy changed", ""),
+    "background.dead_letter.retry": ("critical", "Dead letter retried by staff", "queue.dead_letter"),
 }
 
 _SAFE_KEYS = (
@@ -300,6 +320,7 @@ def audit_hook(
             notify(
                 "support",
                 "Urgent support ticket",
+                event="support.critical",
                 dedup_key=f"urgent:{resource_id}",
                 fields={"ticket": resource_id},
             )
@@ -310,13 +331,15 @@ def audit_hook(
         route = AUDIT_ROUTES.get(action)
         if route is None:
             return
-        channel, title = route
+        channel, title, event = route
         fields: dict[str, Any] = {"action": action, f"{resource_type}": resource_id}
         fields["by"] = str(actor_id) if actor_id else "system"
         for k in _SAFE_KEYS:
             if k in payload:
                 fields[k] = str(payload[k])[:300]
-        notify(channel, f":closed_lock_with_key: {title}", fields=fields)
+        if action == "slack_event.update":
+            fields["after"] = str(payload.get("after"))[:300]
+        notify(channel, f":closed_lock_with_key: {title}", event=event or None, fields=fields)
     except Exception:
         logger.warning("Slack audit hook failed", action=action)
 
@@ -328,11 +351,13 @@ def _incident(action: str, resource_id: str | None, payload: dict[str, Any]) -> 
         notify(
             "critical",
             f":rotating_light: Incident opened ({payload.get('severity', '?')})",
+            event="incident.opened",
             fields={"id": resource_id, "console": link},
         )
     elif isinstance(after, dict) and after.get("status") in {"RESOLVED"}:
         notify(
             "critical",
             f":white_check_mark: Incident {str(after['status']).lower()}",
+            event="incident.resolved",
             fields={"id": resource_id, "console": link},
         )

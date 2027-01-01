@@ -5456,6 +5456,55 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/admin/slack-events:
+    get:
+      tags:
+      - Admin Slack
+      summary: List Policies
+      operationId: list_policies_api_v1_admin_slack_events_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPoliciesOut'
+      security:
+      - HTTPBearer: []
+  /api/v1/admin/slack-events/{event}:
+    put:
+      tags:
+      - Admin Slack
+      summary: Set Policy
+      operationId: set_policy_api_v1_admin_slack_events__event__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: event
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventPolicyIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPolicyOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/admin/backups:
     get:
       tags:
@@ -25830,6 +25879,123 @@ components:
       - group_id
       - organizer_id
       title: EventOut
+    EventPoliciesOut:
+      properties:
+        ops_enabled:
+          type: boolean
+          title: Ops Enabled
+        dry_run:
+          type: boolean
+          title: Dry Run
+        billing_enabled:
+          type: boolean
+          title: Billing Enabled
+        events:
+          items:
+            $ref: '#/components/schemas/EventPolicyOut'
+          type: array
+          title: Events
+      type: object
+      required:
+      - ops_enabled
+      - dry_run
+      - billing_enabled
+      - events
+      title: EventPoliciesOut
+    EventPolicyIn:
+      properties:
+        enabled:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Enabled
+        threshold:
+          anyOf:
+          - type: integer
+            maximum: 1000000.0
+            minimum: 1.0
+          - type: 'null'
+          title: Threshold
+        reason:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Reason
+      type: object
+      required:
+      - reason
+      title: EventPolicyIn
+    EventPolicyOut:
+      properties:
+        event:
+          type: string
+          title: Event
+        label:
+          type: string
+          title: Label
+        channel:
+          type: string
+          title: Channel
+        channel_configured:
+          type: boolean
+          title: Channel Configured
+        severity:
+          type: string
+          title: Severity
+        external:
+          type: boolean
+          title: External
+          default: false
+        billing_gated:
+          type: boolean
+          title: Billing Gated
+          default: false
+        enabled_override:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Enabled Override
+        effective_enabled:
+          type: boolean
+          title: Effective Enabled
+        threshold_default:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Threshold Default
+        threshold_override:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Threshold Override
+        threshold_effective:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Threshold Effective
+        threshold_unit:
+          type: string
+          title: Threshold Unit
+          default: ''
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Updated At
+      type: object
+      required:
+      - event
+      - label
+      - channel
+      - channel_configured
+      - severity
+      - effective_enabled
+      title: EventPolicyOut
     EventUpdate:
       properties:
         title:

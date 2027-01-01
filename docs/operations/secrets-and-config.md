@@ -33,7 +33,7 @@ read `/opt/rap/backup.env` (root only).
 | Contacts invites | `INVITE_SIGNING_KEY`, `CONTACT_INVITES_PER_DAY` |
 | Anti-spam caps (per member, 24 h) | `CONNECTION_REQUESTS_PER_DAY` (default 100), `COLD_CONVERSATIONS_PER_DAY` (default 50; people messaged who have not replied) |
 | Organisation invites (per organisation, 24 h) | `ORG_INVITES_PER_DAY` (default 50; every invite attempt counts) |
-| Alerts and `/rap` | `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `SLACK_CHANNEL_*` (11: + `PAYMENTS`, `KPIS`, `SEO`), `SLACK_LINK_CODE_MINUTES`, `SLACK_CONFIRM_MINUTES`, `SLACK_KPI_DIGEST_ENABLED`, `SLACK_DEDUP_SECONDS`, `SLACK_MAX_PER_MINUTE`, `UPTIME_HOOK_TOKEN`, `COST_*` |
+| Alerts and `/rap` | `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `SLACK_CHANNEL_*` (11: + `PAYMENTS`, `KPIS`, `SEO`), `SLACK_LINK_CODE_MINUTES`, `SLACK_CONFIRM_MINUTES`, `SLACK_KPI_DIGEST_ENABLED`, `SLACK_DEDUP_SECONDS`, `SLACK_MAX_PER_MINUTE`, `SLACK_OPS_ENABLED`, `SLACK_DRY_RUN`, `SLACK_AUTH_FAILURE_BURST`, `SLACK_SIGNUP_SPIKE_PER_HOUR`, `SLACK_AI_FAILURE_BURST`, `SLACK_QUEUE_BACKLOG`, `SLACK_QUEUE_BACKLOG_MINUTES`, `SLACK_USER_MILESTONE_STEP`, `UPTIME_HOOK_TOKEN`, `COST_*` (thresholds are defaults; staff override them per event, see [slack.md](slack.md#event-policies-staff-console)) |
 | Errors | `SENTRY_DSN` (= `GLITCHTIP_DSN`), `GLITCHTIP_DSN_WEB`, `GLITCHTIP_DSN_ADMIN`, `GLITCHTIP_SECRET_KEY`, `GLITCHTIP_DB_PASSWORD`, `GLITCHTIP_ADMIN_PASSWORD`, `UPTIME_KUMA_ADMIN_PASSWORD` |
 | Backups | `BACKUP_PASSPHRASE`, `BACKUP_REPORT_TOKEN`, `BACKUP_REPORT_URL`, `ARCHIVE_BUCKET`, `ARCHIVE_KEEP`, `BACKUP_ENVIRONMENT` |
 | Payments (off) | `MARKETPLACE_PAYMENTS_ENABLED`, `PAYMENT_PROVIDER` |
@@ -42,7 +42,7 @@ read `/opt/rap/backup.env` (root only).
 ## GitHub
 
 Secrets: `VM_SSH_KEY`, `SLACK_BOT_TOKEN`. Variables: `VM_HOST`, `VM_SSH_KNOWN_HOSTS`, `VM_SSH_USER`,
-`VM_EDGE_LIVE`, `SLACK_CHANNEL_DEPLOYS`, `AUTH_PROVIDER`. Browser-public values are variables, never secrets.
+`VM_EDGE_LIVE`, `SLACK_CHANNEL_DEPLOYS`, `SLACK_OPS_ENABLED`, `SLACK_DRY_RUN` (optional), `AUTH_PROVIDER`. Browser-public values are variables, never secrets.
 
 ## Rotation
 

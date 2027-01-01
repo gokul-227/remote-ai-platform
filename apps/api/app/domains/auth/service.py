@@ -269,6 +269,7 @@ def _security_alert(title: str, user_id: object) -> None:
     slack.notify(
         "security",
         f":warning: {title}",
+        event="security.identity_conflict",
         dedup_key=f"identity-conflict:{user_id}",
         fields={"user_id": str(user_id)},
     )

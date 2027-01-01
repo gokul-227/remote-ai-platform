@@ -167,6 +167,21 @@ button that maps to a confirm-type command asks for confirmation first. To add b
 | `#payments` | `SLACK_CHANNEL_PAYMENTS` | New purchases, invoices paid, new and cancelled subscriptions, failed payments, refunds, Stripe Tax off |
 | `#kpis` | `SLACK_CHANNEL_KPIS` | Daily digest at 07:05 UTC: users, sign-ups, jobs live, imports, active subscriptions, revenue, Postgres size |
 
+### Shared portfolio workspace
+
+The owner's workspace has six shared channels. Point several settings at the same channel id:
+
+| Portfolio channel | RAP settings |
+| --- | --- |
+| `#portfolio-incidents` | `SLACK_CHANNEL_ALERTS_CRITICAL`, `SLACK_CHANNEL_ALERTS_ERRORS`, `SLACK_CHANNEL_BACKUPS`, `SLACK_CHANNEL_JOB_IMPORTS`, `SLACK_CHANNEL_COSTS` |
+| `#portfolio-deployments` | `SLACK_CHANNEL_DEPLOYS` (GitHub repository variable) |
+| `#portfolio-security` | `SLACK_CHANNEL_SECURITY` |
+| `#portfolio-growth` | `SLACK_CHANNEL_SIGNUPS`, `SLACK_CHANNEL_KPIS`, `SLACK_CHANNEL_SEO`, `SLACK_CHANNEL_PAYMENTS` |
+| `#portfolio-support` | `SLACK_CHANNEL_SUPPORT` |
+| `#mdp-moderation` | not used by RAP |
+
+Every message starts with `RAP · <severity>`, so RAP's alerts can be told apart in a shared channel.
+
 Senders: API and worker (`app/services/slack.py`, `app/worker/ops.py`), the relay for GlitchTip and Uptime
 Kuma (`infra/ops/slack-relay`, `http://slack-relay:8080/<channel>`), GitHub Actions (`deploy-notify.yml`),
 the VM timer (`ops/vm/slack-health.sh`) and the backup scripts (`ops/backup`, through
@@ -220,6 +235,55 @@ None of these can be set up from the repo. Each one needs the owner in that serv
 
 Slack's "Send emails to this channel" needs a paid Slack plan. On the free plan, add the **Incoming Webhooks**
 feature to RAP Alerts and create one webhook per target channel; store the URLs in Infisical, not in the repo.
+
+## Event policies (staff console)
+
+Every API and worker message names an event from `apps/api/app/services/slack_events.py`. The event sets
+the channel, the severity in the message header and, for some, a threshold. A test fails if code posts
+without a registered event.
+
+- `GET /api/v1/admin/slack-events` lists every event: channel (and whether its id is configured),
+  severity, on/off and threshold with defaults and overrides. Events posted outside the API (deploy
+  notices, VM health, VM and GitHub security watches) are listed read-only.
+- `PUT /api/v1/admin/slack-events/{event}` with `{"enabled": false|true|null, "threshold": n|null,
+  "reason": "..."}` switches an event or sets its threshold. `null` returns to the default. Only
+  `ops_admin` or `super_admin` can change these. Each change is written to the audit log
+  (`slack_event.update`, with before, after and reason) and announced in `#security`. That
+  announcement cannot be switched off.
+- The defaults come from settings: `SLACK_AUTH_FAILURE_BURST`, `SLACK_SIGNUP_SPIKE_PER_HOUR`,
+  `SLACK_AI_FAILURE_BURST` (5 per 10 min), `SLACK_QUEUE_BACKLOG` (50 tasks) with
+  `SLACK_QUEUE_BACKLOG_MINUTES` (30), `SLACK_USER_MILESTONE_STEP` (100 members, 0 = off) and
+  `COST_WARN_PERCENT`. Overrides live in `slack_event_policies`. The API reloads them every 60 s and
+  the worker reloads them on use, at most every 60 s.
+- Payment events (`payment.*`) stay quiet while `BILLING_ENABLED` is false, whatever the policy says.
+  The relay's `/payments` route is also quiet then.
+
+New producers in this release:
+
+- `security.staff_new_device`: staff sign-in from a browser/OS the account has not used before.
+  Version numbers are ignored. Only a hash and a coarse label are stored (`staff_devices`), never
+  the IP address. The first device an account uses is recorded without an alert.
+- `support.critical`: a SAFETY ticket opened, or a ticket raised to URGENT. Carries ids only.
+- `ai.provider_failure`: a burst of requests where every AI provider in the chain failed.
+- `queue.backlog`: tasks still queued after the configured number of minutes, checked with the
+  heartbeat loop.
+- `growth.milestone`: the member count passed a multiple of the step. Posted once with the daily digest.
+
+Digests report real database counts only. Zero is shown as zero. Feedback and enterprise inquiries come
+in as support tickets in this product, so the support-ticket count includes them.
+
+## Kill switch and dry run
+
+- `SLACK_OPS_ENABLED=false` stops every sender: API and worker posts, `/rap` responses, the relay
+  (`200 suppressed`), `infra/ops/slack-notify.sh` (deploy notices, VM health) and the VM and GitHub
+  security watches. `/rap` requests themselves are still verified and answered inline.
+- `SLACK_DRY_RUN=true` runs the same checks (policy, dedup, rate limit) without contacting Slack. Each
+  post that would go out is logged as `Slack dry run` with its channel and event.
+- GitHub Actions reads both from repository variables. On the VM they come from `/opt/rap/.env`.
+- Delivery is logged as `Slack delivered`, `Slack delivery failed` or `Slack event switched off`,
+  with the channel, event and attempt count. A transient failure (network, 5xx, 429 with
+  `Retry-After` of 30 s or less) is retried twice with backoff. Dedup and the per-channel rate limit
+  are per process. Grouped alerts (imports, dead letters, milestones) use Redis across processes.
 
 ## Operations
 

@@ -103,6 +103,7 @@ components:
     - admin.portfolio
     - admin
     - admin.sentry_webhook
+    - admin.slack_events
     - admin.staff
     - analytics
     - analytics.views

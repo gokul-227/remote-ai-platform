@@ -238,6 +238,7 @@ async def _alert_dead(kind: str, error: str | None) -> None:
             await slack.post(
                 "errors",
                 ":email: An email was given up after every delivery attempt",
+                event="errors.email_dead",
                 fields={
                     "kind": kind,
                     "error": error,

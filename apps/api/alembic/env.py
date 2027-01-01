@@ -14,6 +14,7 @@ import app.domains.admin.backup_router  # noqa: F401
 import app.domains.admin.flag_models  # noqa: F401
 import app.domains.admin.incident_models  # noqa: F401
 import app.domains.admin.models  # noqa: F401
+import app.domains.admin.slack_policy_models  # noqa: F401
 import app.domains.admin.staff  # noqa: F401
 import app.domains.applications.models  # noqa: F401
 import app.domains.assistant.models  # noqa: F401

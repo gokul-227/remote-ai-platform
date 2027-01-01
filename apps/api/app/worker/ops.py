@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.logging import get_logger
-from app.services import slack
+from app.services import slack, slack_events
 
 logger = get_logger(__name__)
 
@@ -46,9 +46,39 @@ async def check_liveness(db: AsyncSession) -> dict[str, Any]:
             f":red_circle: No fresh {kind} heartbeat "
             f"(newest {liveness[kind]['newest_age_seconds']}s old, "
             f"stale after {settings.WORKER_HEARTBEAT_STALE_SECONDS}s)",
+            event="worker.heartbeat_stale",
             dedup_key=f"heartbeat:{kind}",
         )
-    return {"stale": stale}
+    backlog = await queue_backlog(db)
+    return {"stale": stale, "backlog": backlog}
+
+
+async def queue_backlog(db: AsyncSession) -> int:
+    """Tasks still QUEUED after SLACK_QUEUE_BACKLOG_MINUTES; at the threshold -> #alerts-errors."""
+    from app.domains.tasks.models import TASK_QUEUED, TaskRun
+
+    minutes = settings.SLACK_QUEUE_BACKLOG_MINUTES
+    waiting = int(
+        await db.scalar(
+            select(func.count())
+            .select_from(TaskRun)
+            .where(
+                TaskRun.status == TASK_QUEUED,
+                TaskRun.created_at < _now() - timedelta(minutes=minutes),
+            )
+        )
+        or 0
+    )
+    limit = slack_events.threshold("queue.backlog") or settings.SLACK_QUEUE_BACKLOG
+    if waiting >= limit:
+        await slack.post(
+            "errors",
+            f":hourglass: {waiting} tasks have waited over {minutes} minutes in the queue",
+            event="queue.backlog",
+            dedup_key=f"queue-backlog:{_now():%Y%m%d%H}",
+            fields={"threshold": limit, "console": "background tasks screen"},
+        )
+    return waiting
 
 
 async def daily_import_summary(db: AsyncSession) -> dict[str, Any]:
@@ -112,6 +142,7 @@ async def daily_import_summary(db: AsyncSession) -> dict[str, Any]:
     await slack.post(
         "job_imports",
         f":bar_chart: Job imports, last 24 h: {summary}; {saved} jobs saved",
+        event="imports.daily_summary",
         dedup_key=f"import-summary:{_now():%Y%m%d}",
         fields={
             "failing sources": "; ".join(failing) if failing else "none",
@@ -154,11 +185,19 @@ async def check_backups(db: AsyncSession) -> dict[str, Any]:
         }
         day = f"{_now():%Y%m%d}"
         await slack.post(
-            "backups", messages[state], dedup_key=f"backup:{state}:{day}", fields=fields
+            "backups",
+            messages[state],
+            event="backup.result",
+            dedup_key=f"backup:{state}:{day}",
+            fields=fields,
         )
         if state != "restore_unverified":
             await slack.post(
-                "critical", messages[state], dedup_key=f"backup:{state}:{day}", fields=fields
+                "critical",
+                messages[state],
+                event="backup.failed",
+                dedup_key=f"backup:{state}:{day}",
+                fields=fields,
             )
     return {"status": state}
 
@@ -284,7 +323,7 @@ async def cost_guard(db: AsyncSession) -> dict[str, Any]:
         m["percent"] = round(pct, 1)
         if pct >= settings.COST_CRITICAL_PERCENT:
             level, icon = "critical", ":rotating_light:"
-        elif pct >= settings.COST_WARN_PERCENT:
+        elif pct >= (slack_events.threshold("cost.threshold") or settings.COST_WARN_PERCENT):
             level, icon = "warning", ":warning:"
         else:
             continue
@@ -293,6 +332,7 @@ async def cost_guard(db: AsyncSession) -> dict[str, Any]:
             "costs",
             f"{icon} {name.replace('_', ' ')} at {pct:.0f}% of the free limit "
             f"({m['used']} / {m['limit']} {m['unit']})",
+            event="cost.threshold",
             dedup_key=f"cost:{name}:{level}:{_now():%Y%m%d}",
             fields={"detail": m.get("detail")} if m.get("detail") else None,
         )
@@ -324,6 +364,7 @@ async def seo_weekly_report(db: AsyncSession | None = None) -> dict[str, Any]:
             "seo" if slack.channel_id("seo") else "signups",
             f":warning: Weekly Search Console report failed ({type(exc).__name__}). "
             "Check that the service account can read the property.",
+            event="digest.seo_weekly",
             dedup_key=f"seo-weekly-failed:{_now():%Y%W}",
         )
         return {"error": type(exc).__name__}
@@ -349,6 +390,7 @@ async def seo_weekly_report(db: AsyncSession | None = None) -> dict[str, Any]:
         f"{cur['clicks']} clicks{_delta(cur['clicks'], prev.get('clicks', 0))}, "
         f"{cur['impressions']} impressions{_delta(cur['impressions'], prev.get('impressions', 0))}, "
         f"average position {cur['average_position']}",
+        event="digest.seo_weekly",
         dedup_key=f"seo-weekly:{_now():%Y%W}",
         fields={
             "top queries": top(cur.get("top_queries", [])),
@@ -402,11 +444,14 @@ async def daily_kpi_digest(db: AsyncSession) -> dict[str, Any]:
             f"support tickets ({label})": await count(
                 select(func.count()).select_from(SupportTicket).where(SupportTicket.created_at >= start)
             ),
+            # Feedback and enterprise inquiries arrive as support tickets in this product
+            # (no separate form or table), so they are inside the count above.
         }
 
     if now.weekday() == 0:
         await slack.post(
             "kpis", "Weekly growth", dedup_key=f"weekly:{now:%Y%m%d}",
+            event="digest.weekly",
             fields=await growth(now - timedelta(days=7), "7 d"),
         )
 
@@ -457,9 +502,26 @@ async def daily_kpi_digest(db: AsyncSession) -> dict[str, Any]:
             )
     except Exception as exc:
         logger.warning("kpi digest: database size failed", error=type(exc).__name__)
+    step = slack_events.threshold("growth.milestone") or 0
+    if step > 0:
+        before = await count(select(func.count()).select_from(User).where(User.created_at < since))
+        reached = (kpis["users"] // step) * step
+        if (
+            kpis["users"] // step > before // step
+            and reached > 0
+            and await slack.claim(f"milestone:{reached}", 40 * 86400)  # once, across processes
+        ):
+            await slack.post(
+                "kpis",
+                f":tada: {reached:,} members reached",
+                event="growth.milestone",
+                dedup_key=f"milestone:{reached}",
+                fields={"members now": kpis["users"], "milestone step": step},
+            )
     await slack.post(
         "kpis",
         f":sunrise: Daily KPIs, {_now():%a %d %b}",
+        event="digest.daily",
         dedup_key=f"kpis:{_now():%Y%m%d}",
         fields=kpis,
     )

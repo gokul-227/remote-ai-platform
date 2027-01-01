@@ -691,6 +691,13 @@ class Settings(BaseSettings):
     SLACK_SIGNUP_SPIKE_PER_HOUR: int = 25
     # Failed bearer authentications from one client IP inside 10 minutes.
     SLACK_AUTH_FAILURE_BURST: int = 30
+    # Requests whose every AI provider failed, inside 10 minutes, before #alerts-errors hears.
+    SLACK_AI_FAILURE_BURST: int = 5
+    # Tasks QUEUED for longer than SLACK_QUEUE_BACKLOG_MINUTES at or above this count.
+    SLACK_QUEUE_BACKLOG: int = 50
+    SLACK_QUEUE_BACKLOG_MINUTES: int = 30
+    # A member-count milestone every this many members (0 = off) in the daily digest.
+    SLACK_USER_MILESTONE_STEP: int = 100
     # UptimeRobot (and any monitor) webhook relay: POST /ops/uptime-hook?token=...
     UPTIME_HOOK_TOKEN: str = ""
 

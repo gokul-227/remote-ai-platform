@@ -136,6 +136,7 @@ def _session_with_tax_fallback(params: dict[str, Any]) -> dict[str, Any]:
             slack.notify(
                 channel,
                 "Billing: Stripe Tax is not active; checkout is running without automatic tax.",
+                event="payment.provider_failure",
                 dedup_key="billing-stripe-tax-off",
             )
         fallback = {k: v for k, v in params.items() if k not in {"automatic_tax", "tax_id_collection"}}
@@ -352,7 +353,7 @@ async def apply_referral_credits(db: AsyncSession, referral: Referral) -> bool:
             from app.services import slack
 
             slack.notify("errors", "Billing: a referral credit keeps failing; see staff console.",
-                         dedup_key=f"referral-{referral.id}")
+                         event="payment.provider_failure", dedup_key=f"referral-{referral.id}")
         await db.flush()
         return False
     referral.rewarded_at = grants.now()
@@ -626,7 +627,9 @@ def billing_alert(kind: str, obj: dict) -> None:
     }
     if kind == "invoice.payment_failed":
         fields["attempt"] = obj.get("attempt_count")
-    slack.notify("payments", title, dedup_key=f"billing:{kind}:{obj.get('id')}", fields=fields)
+    slack.notify(
+        "payments", title, event="payment.event", dedup_key=f"billing:{kind}:{obj.get('id')}", fields=fields
+    )
 
 
 # ── account deletion (auth/retention.py) ────────────────────────────────────

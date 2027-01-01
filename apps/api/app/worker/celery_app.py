@@ -11,7 +11,13 @@ schedulers can never run at once (see beat_lock.py).
 
 from celery import Celery
 from celery.schedules import crontab
-from celery.signals import beat_init, task_failure, worker_ready, worker_shutdown
+from celery.signals import (
+    beat_init,
+    task_failure,
+    worker_process_init,
+    worker_ready,
+    worker_shutdown,
+)
 
 from app.core.config import settings
 
@@ -122,10 +128,23 @@ def _acquire_beat_lock(**_: object) -> None:
     start_monitor("scheduler")
 
 
+def _load_slack_policies() -> None:
+    """Worker and scheduler read staff Slack policies through their own sessions."""
+    from app.services import slack_events
+    from app.worker import runtime
+
+    slack_events.set_loader(runtime.session_factory)
+
+
+worker_process_init.connect(lambda **_: _load_slack_policies(), weak=False)
+beat_init.connect(lambda **_: _load_slack_policies(), weak=False)
+
+
 @worker_ready.connect
 def _worker_ready(sender=None, **_: object) -> None:  # noqa: ANN001
     from app.worker.monitoring import start_monitor
 
+    _load_slack_policies()
     queues = (
         sorted(queue.name for queue in sender.task_consumer.queues) if sender is not None else []
     )

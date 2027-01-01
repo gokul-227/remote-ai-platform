@@ -24,6 +24,29 @@ litellm.telemetry = False
 litellm.drop_params = True
 
 
+
+_exhausted: list[float] = []
+
+
+def note_provider_exhausted(models: list[str]) -> None:
+    """Count requests whose whole provider chain failed; a burst inside 10 minutes
+    posts once to #alerts-errors (model names and the count only, never prompts)."""
+    from app.services import slack, slack_events
+
+    now = time.monotonic()
+    _exhausted.append(now)
+    while _exhausted and _exhausted[0] < now - 600:
+        _exhausted.pop(0)
+    burst = slack_events.threshold("ai.provider_failure") or 5
+    if len(_exhausted) >= burst:
+        slack.notify(
+            "errors",
+            f":robot_face: Every AI provider failed for {len(_exhausted)} requests in 10 minutes",
+            event="ai.provider_failure",
+            dedup_key="ai-provider-exhausted",
+            fields={"chain": ", ".join(models)[:300]},
+        )
+
 class AIProviderError(RuntimeError):
     """Raised when every configured primary/fallback model failed to produce a completion.
 
@@ -136,6 +159,7 @@ class LLMClient:
             attempted_models=list(models),
             error=self.last_error,
         )
+        note_provider_exhausted(list(models))
         raise AIProviderError(
             f"All AI providers failed ({', '.join(models)}): {self.last_error or 'unknown error'}"
         )

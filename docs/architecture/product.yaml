@@ -491,6 +491,8 @@ features:
     prefix: /api/v1/admin/operations
   - domain: admin.sentry_webhook
     prefix: /api/v1/ops
+  - domain: admin.slack_events
+    prefix: /api/v1/admin/slack-events
   - domain: analytics
     prefix: /api/v1/analytics
   - domain: health
@@ -562,6 +564,8 @@ api:
     prefix: /admin
   - domain: admin.sentry_webhook
     prefix: /ops
+  - domain: admin.slack_events
+    prefix: /admin/slack-events
   - domain: admin.staff
     prefix: /admin
   - domain: analytics

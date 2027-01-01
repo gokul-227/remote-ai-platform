@@ -117,6 +117,7 @@ async def report_backup(
     slack.notify(
         "backups" if ok else "critical",
         f"{':white_check_mark:' if ok else ':x:'} {what} {body.status} ({body.environment})",
+        event="backup.result" if ok else "backup.failed",
         fields={
             "archive": body.archive_name,
             "size_mb": round(body.size_bytes / 1_048_576, 1) if body.size_bytes else None,
@@ -128,7 +129,10 @@ async def report_backup(
     )
     if not ok:  # failures also land in #backups so its history is complete
         slack.notify(
-            "backups", f":x: {what} failed ({body.environment})", fields={"error": body.error}
+            "backups",
+            f":x: {what} failed ({body.environment})",
+            event="backup.result",
+            fields={"error": body.error},
         )
     return {"id": str(run.id)}
 
@@ -170,6 +174,7 @@ async def uptime_hook(
     sent = await slack.post(
         "critical",
         f"{':large_green_circle:' if up else ':red_circle:'} External monitor: {monitor} is {kind}",
+        event="monitor.uptime",
         fields={
             "url": field("monitorURL", "url"),
             "details": field("alertDetails", "details", "msg"),
