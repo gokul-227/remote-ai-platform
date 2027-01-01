@@ -28,6 +28,7 @@ logger = get_logger(__name__)
 POST_URL = "https://slack.com/api/chat.postMessage"
 
 CHANNELS: dict[str, str] = {
+    "support": "SLACK_CHANNEL_SUPPORT",
     "critical": "SLACK_CHANNEL_ALERTS_CRITICAL",
     "errors": "SLACK_CHANNEL_ALERTS_ERRORS",
     "deploys": "SLACK_CHANNEL_DEPLOYS",
@@ -50,7 +51,7 @@ _transport: httpx.AsyncBaseTransport | None = None  # tests inject httpx.MockTra
 
 
 def enabled() -> bool:
-    return bool(settings.SLACK_BOT_TOKEN)
+    return settings.SLACK_OPS_ENABLED and bool(settings.SLACK_BOT_TOKEN or settings.SLACK_DRY_RUN)
 
 
 def channel_id(channel: str) -> str:
@@ -161,36 +162,56 @@ async def post(
         target = channel_id(channel)
         if not enabled() or not target:
             return False
-        if not _admit(channel, dedup_key):
+        if not _admit(target, dedup_key):
             return False
         body = _prefix(text)[:3000]
         if fields:
             body += "\n" + "\n".join(f"• *{k}*: {v}" for k, v in fields.items() if v is not None)
         message: dict[str, Any] = {"channel": target, "text": body[:3900], "unfurl_links": False}
-        if actions:
-            message["blocks"] = [
-                {"type": "section", "text": {"type": "mrkdwn", "text": body[:2900]}},
-                *actions,
-            ]
+        severity = {
+            "critical": "critical",
+            "support": "critical",
+            "errors": "error",
+            "security": "warning",
+            "costs": "warning",
+        }.get(channel, "info")
+        message["blocks"] = [
+            {
+                "type": "section",
+                "text": {"type": "mrkdwn", "text": f"*RAP · {severity}*\n{body[:2900]}"},
+            },
+            *(actions or []),
+        ]
+        if settings.SLACK_DRY_RUN:
+            logger.info("Slack dry run", channel=channel)
+            return False
         async with httpx.AsyncClient(
             transport=_transport, timeout=settings.SLACK_TIMEOUT_SECONDS
         ) as client:
-            res = await client.post(
-                POST_URL,
-                json=message,
-                headers={"Authorization": f"Bearer {settings.SLACK_BOT_TOKEN}"},
-            )
-        ok = res.status_code == 200 and bool(res.json().get("ok"))
-        if not ok:
-            error = None
-            try:
-                error = res.json().get("error")
-            except Exception:  # noqa: S110 - non-JSON reply; status is logged
-                pass
-            logger.warning(
-                "Slack post rejected", channel=channel, status=res.status_code, error=error
-            )
-        return ok
+            for attempt in range(3):
+                delay = 2**attempt
+                try:
+                    res = await client.post(
+                        POST_URL,
+                        json=message,
+                        headers={"Authorization": f"Bearer {settings.SLACK_BOT_TOKEN}"},
+                    )
+                except httpx.TransportError:
+                    if attempt == 2:
+                        raise
+                else:
+                    if res.status_code == 200 and res.json().get("ok") is True:
+                        logger.info("Slack delivered", channel=channel, attempts=attempt + 1)
+                        return True
+                    if res.status_code == 429:
+                        delay = max(delay, int(res.headers.get("Retry-After", "1")))
+                    elif res.status_code < 500:
+                        break
+                if attempt == 2 or delay > 30 or not enabled() or settings.SLACK_DRY_RUN:
+                    break
+                await asyncio.sleep(delay)
+            logger.warning("Slack delivery failed", channel=channel, attempts=attempt + 1)
+            return False
     except Exception as exc:  # never into the caller
         logger.warning("Slack post failed", channel=channel, error=type(exc).__name__)
         return False
@@ -252,11 +273,8 @@ AUDIT_ROUTES: dict[str, tuple[str, str]] = {
 }
 
 _SAFE_KEYS = (
-    "reason",
     "role",
     "roles",
-    "before",
-    "after",
     "key",
     "enabled",
     "status",
@@ -274,6 +292,14 @@ def audit_hook(
 ) -> None:
     """Called by record_audit_event for every audit row; routes the ones that matter."""
     try:
+        if action == "support.ticket.update" and payload.get("severity") == "URGENT":
+            notify(
+                "support",
+                "Urgent support ticket",
+                dedup_key=f"urgent:{resource_id}",
+                fields={"ticket": resource_id},
+            )
+            return
         if action.startswith("admin.incident."):
             _incident(action, resource_id, payload)
             return
@@ -298,11 +324,11 @@ def _incident(action: str, resource_id: str | None, payload: dict[str, Any]) -> 
         notify(
             "critical",
             f":rotating_light: Incident opened ({payload.get('severity', '?')})",
-            fields={"id": resource_id, "reason": payload.get("reason"), "console": link},
+            fields={"id": resource_id, "console": link},
         )
     elif isinstance(after, dict) and after.get("status") in {"RESOLVED"}:
         notify(
             "critical",
             f":white_check_mark: Incident {str(after['status']).lower()}",
-            fields={"id": resource_id, "reason": payload.get("reason"), "console": link},
+            fields={"id": resource_id, "console": link},
         )

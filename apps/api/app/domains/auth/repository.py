@@ -55,11 +55,11 @@ class UserRepository:
             if inviter and inviter != user.id:
                 self.db.add(MemberReferral(member_id=user.id, inviter_id=inviter))
                 await self.db.flush()
-        await self._announce_signup(user)
+        await self._announce_signup()
         return user
 
-    async def _announce_signup(self, user: User) -> None:
-        """#signups: one line per new account (email domain only) and an hourly spike alert."""
+    async def _announce_signup(self) -> None:
+        """#signups: hourly aggregate spike alerts only."""
         from datetime import UTC, datetime, timedelta
 
         from app.core.config import settings
@@ -68,8 +68,6 @@ class UserRepository:
         if not slack.enabled():
             return
         try:
-            domain = (user.email or "").rsplit("@", 1)[-1]
-            slack.notify("signups", f":wave: New sign-up (@{domain})")
             since = datetime.now(UTC) - timedelta(hours=1)
             recent = await self.db.scalar(
                 select(func.count()).select_from(User).where(User.created_at >= since)

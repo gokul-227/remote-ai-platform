@@ -160,7 +160,7 @@ button that maps to a confirm-type command asks for confirmation first. To add b
 | `#deploys` | `SLACK_CHANNEL_DEPLOYS` (repo variable) | Deploy, CI, API image, CodeQL and Release runs (`deploy-notify.yml`) |
 | `#backups` | `SLACK_CHANNEL_BACKUPS` | Every backup/restore report, missed backups |
 | `#job-imports` | `SLACK_CHANNEL_JOB_IMPORTS` | Import failures (with buttons), board discovery, daily import summary |
-| `#signups` | `SLACK_CHANNEL_SIGNUPS` | Each new account and spikes; fallback for `#payments`, `#kpis`, `#seo` |
+| `#signups` | `SLACK_CHANNEL_SIGNUPS` | Hourly signup spikes only; fallback for `#payments`, `#kpis`, `#seo` |
 | `#security` | `SLACK_CHANNEL_SECURITY` | Role/staff/flag changes, session revocations, rejected-token bursts, non-staff accounts on staff endpoints, refused `/rap` users |
 | `#costs` | `SLACK_CHANNEL_COSTS` | Free-tier usage, Postgres size included, at 70 % / 90 % |
 | `#seo` | `SLACK_CHANNEL_SEO` | Weekly Search Console report (Mondays 07:30 UTC) |

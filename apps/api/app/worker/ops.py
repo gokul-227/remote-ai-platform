@@ -370,28 +370,49 @@ async def daily_kpi_digest(db: AsyncSession) -> dict[str, Any]:
     """One morning message with the numbers the owner checks first."""
     if not settings.SLACK_KPI_DIGEST_ENABLED:
         return {"skipped": True}
+    from app.domains.analytics.models import AnalyticsEvent
     from app.domains.auth.models import User
     from app.domains.billing.models import Invoice, Purchase, Subscription
     from app.domains.jobs.models import JobPost
     from app.domains.jobs.repository import live_job_conditions
+    from app.domains.support.models import SupportTicket
     from app.domains.tasks.models import TaskRun
     from app.domains.tasks.service import TASK_IMPORT_SOURCE
 
-    since = _now() - timedelta(days=1)
+    now = _now()
+    since = now - timedelta(days=1)
 
     async def count(stmt: Any) -> int:
-        try:
-            return int(await db.scalar(stmt) or 0)
-        except Exception as exc:
-            logger.warning("kpi digest: probe failed", error=type(exc).__name__)
-            await db.rollback()
-            return 0
+        return int(await db.scalar(stmt) or 0)
+
+    async def growth(start: datetime, label: str) -> dict[str, int]:
+        first_profile = (
+            select(func.min(AnalyticsEvent.created_at).label("completed"))
+            .where(AnalyticsEvent.event_name == "profile_completed", AnalyticsEvent.user_id.is_not(None))
+            .group_by(AnalyticsEvent.user_id)
+            .subquery()
+        )
+        return {
+            f"new sign-ups ({label})": await count(
+                select(func.count()).select_from(User).where(User.created_at >= start)
+            ),
+            f"first profile completions ({label})": await count(
+                select(func.count()).select_from(first_profile).where(first_profile.c.completed >= start)
+            ),
+            f"support tickets ({label})": await count(
+                select(func.count()).select_from(SupportTicket).where(SupportTicket.created_at >= start)
+            ),
+        }
+
+    if now.weekday() == 0:
+        await slack.post(
+            "kpis", "Weekly growth", dedup_key=f"weekly:{now:%Y%m%d}",
+            fields=await growth(now - timedelta(days=7), "7 d"),
+        )
 
     kpis: dict[str, Any] = {
+        **await growth(since, "24 h"),
         "users": await count(select(func.count()).select_from(User)),
-        "new sign-ups (24 h)": await count(
-            select(func.count()).select_from(User).where(User.created_at >= since)
-        ),
         "jobs live": await count(
             select(func.count()).select_from(JobPost).where(*live_job_conditions())
         ),

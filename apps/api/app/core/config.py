@@ -663,6 +663,9 @@ class Settings(BaseSettings):
     # ── Slack (owner notifications; app/services/slack.py) ───────────────────
     # Disabled while SLACK_BOT_TOKEN is empty; a channel with an empty id is skipped.
     SLACK_BOT_TOKEN: str = ""
+    SLACK_OPS_ENABLED: bool = True
+    SLACK_DRY_RUN: bool = False
+    SLACK_CHANNEL_SUPPORT: str = ""
     SLACK_CHANNEL_ALERTS_CRITICAL: str = ""
     SLACK_CHANNEL_ALERTS_ERRORS: str = ""
     SLACK_CHANNEL_DEPLOYS: str = ""
