@@ -71,6 +71,7 @@ export type Detail = {
   comments?: { id: string; task_id: string; author_id: string; content: string; created_at: string }[];
   people?: Record<string, Person>;
   member_ids?: string[];
+  owner_id?: string | null;
 };
 export type Activity = {
   id: string;
@@ -83,6 +84,9 @@ export type Activity = {
 const ACTION: Record<string, string> = {
   AI_PLAN_GENERATED: "made a project plan with AI",
   AI_WORK_REVIEWED: "reviewed work with AI",
+  MEMBER_ADDED: "added someone to the project",
+  MEMBER_LEFT: "left the project",
+  MEMBER_REMOVED: "removed someone from the project",
   MILESTONE_CREATED: "added a milestone",
   MILESTONE_STATUS_UPDATED: "changed a milestone",
   PAYMENT_ESCROWED: "put a payment in escrow",

@@ -5,6 +5,8 @@ import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { OrgSetup } from "./OrgSetup";
 import { ProjectReports } from "./ProjectReports";
+import { addProjectMember } from "./ProjectPanels";
+import { PeoplePicker } from "./inbox/PeoplePicker";
 import { useApi, dateTime, goRoute, isMember, statusOf } from "./live";
 import { Ic, Av, Btn, Card, Modal, cx, Field, inputCls, Notice, TableScroll } from "./rap_kit";
 import { BacklogView, type SprintDraft } from "./boards/Backlog";
@@ -51,25 +53,24 @@ const EMPTY = {
   points: "",
 };
 
-/** The views a new project gets, shown on the empty Boards page so the first visit is not blank. */
-const PROJECT_VIEWS: { icon: string; title: string; text: string; tone: string }[] = [
-  { icon: "columns", title: "Board", text: "Drag tasks across To do, In progress, Review and Done.", tone: "blue" },
-  { icon: "list", title: "Backlog", text: "Rank everything not yet planned in one list.", tone: "purple" },
-  { icon: "zap", title: "Sprints", text: "Plan two-week sprints and see what is left.", tone: "orange" },
-  { icon: "timeline", title: "Timeline", text: "See start and due dates as bars, spot late work.", tone: "green" },
-  { icon: "calendar", title: "Calendar", text: "Every due date laid out by month.", tone: "teal" },
-  { icon: "chart", title: "Reports", text: "Progress by status, owner and sprint, from real tasks.", tone: "pink" },
-];
-
 export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const { user } = useAuth();
   const company = isMember(user);
   const list = useApi<{ id: string; title: string; status?: string; key?: string | null }[]>(user ? "/projects" : null);
   const projects = list.data ?? [];
-  const [pidSel, setPid] = useState<string | null>(() => {
+  const [pidSel, setPidState] = useState<string | null>(() => {
     const id = window.location.hash.split("/")[1]?.split("?")[0];
     return id && /^[0-9a-f-]{36}$/i.test(id) ? id : null;
   });
+  // The open project lives in the address, so a reload or a shared link opens the same board.
+  const setPid = (id: string | null) => {
+    setPidState(id);
+    const root = window.location.hash.replace(/^#/, "").split(/[/?]/)[0] || "projects";
+    if (id) window.history.replaceState(null, "", `#${root}/${id}`);
+  };
+  const [wsTab, setWsTab] = useState<string | undefined>(undefined);
+  const [more, setMore] = useState(false);
+  const [adding, setAdding] = useState(false);
   const pid = pidSel || projects[0]?.id || null;
   const dq = useApi<Detail>(pid ? `/projects/${pid}` : null);
   const sprintsQ = useApi<Sprint[]>(pid ? `/projects/${pid}/sprints` : null);
@@ -125,6 +126,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const open = all.find((i) => i.id === openId) || null;
   useBackToClose(!!open, () => setOpenId(null));
   const people = d?.people ?? {};
+  const memberIds = d?.member_ids ?? [];
   const name = (id?: string | null) => (id && people[id]?.full_name) || "Member";
   const faces = [...new Set(all.map((i) => i.assigneeId).filter((x): x is string => !!x))];
   const epics = [...new Set(all.map((i) => i.epic).filter(Boolean))];
@@ -211,6 +213,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
         });
         list.reload();
         setPid(r.data.id);
+        setPage("board");
         setNewProject(false);
         setNp({ title: "", desc: "" });
         setNotice("Project created");
@@ -305,69 +308,55 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
       </div>
     );
 
-  const title = page === "board" ? "Projects" : (VIEWS.find((v) => v[0] === page)?.[1] ?? "Projects");
+  const title = VIEWS.find((v) => v[0] === page)?.[1] ?? "Projects";
   if (!projects.length)
     return (
-      <div className="rap-bd is-empty">
-        <div className="rap-bd-main">
-          <header className="rap-bd-head">
+      <div className="rap-pj-start">
+        <header className="rap-pj-start-head">
+          <span className="rap-pj-start-art" aria-hidden>
+            <svg viewBox="0 0 64 64" width="56" height="56">
+              <rect x="4" y="10" width="16" height="44" rx="5" fill="currentColor" opacity=".4" />
+              <rect x="24" y="10" width="16" height="30" rx="5" fill="currentColor" opacity=".7" />
+              <rect x="44" y="10" width="16" height="20" rx="5" fill="currentColor" />
+            </svg>
+          </span>
+          <div>
+            <h1>Projects</h1>
+            <p>A board, backlog, sprints, timeline and reports for work you plan with others.</p>
+          </div>
+        </header>
+        {needsOrg ? (
+          <OrgSetup what="Project boards" />
+        ) : company ? (
+          <form
+            className="rap-pj-start-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              addProject();
+            }}
+          >
+            <label htmlFor="rap-pj-name">Name your first project</label>
             <div>
-              <h1>{title}</h1>
-              <p>Plan, track and deliver work with your team.</p>
+              <input
+                id="rap-pj-name"
+                required
+                maxLength={200}
+                placeholder="For example: Mobile app"
+                value={np.title}
+                onChange={(e) => setNp({ ...np, title: e.target.value })}
+              />
+              <button type="submit" className="rap-pj-primary">
+                <Ic n="plus" s={18} /> Create project
+              </button>
             </div>
-            {!needsOrg && company && (
-              <Btn icon="plus" onClick={() => setNewProject(true)}>
-                Create project
-              </Btn>
-            )}
-          </header>
-          {needsOrg ? (
-            <OrgSetup what="Project boards" />
-          ) : (
-            <div className="rap-bd-start">
-              <h2>No projects yet</h2>
-              <p>
-                {company
-                  ? "Create a project to get a board, backlog, sprints, timeline, calendar and reports. It stays private until you add people."
-                  : "Projects you’re added to, or whose tasks you accept, appear here."}
-              </p>
-              {company ? (
-                <Btn icon="plus" onClick={() => setNewProject(true)}>
-                  Create project
-                </Btn>
-              ) : (
-                <Btn onClick={() => goRoute("taskmarket")}>View task offers</Btn>
-              )}
-            </div>
-          )}
-          {!needsOrg && (
-            <section className="rap-bd-includes" aria-label="What every project includes">
-              <h3>What every project includes</h3>
-              <ul>
-                {PROJECT_VIEWS.map((v) => (
-                  <li key={v.title} data-tone={v.tone}>
-                    <span aria-hidden>
-                      <Ic n={v.icon} s={18} />
-                    </span>
-                    <b>{v.title}</b>
-                    <small>{v.text}</small>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {!needsOrg && (
-            <div className="rap-bd-ghost" aria-hidden>
-              {["To do", "In progress", "Review", "Done"].map((c) => (
-                <div key={c}>
-                  {c}
-                  <i />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        {projectDialog}
+            <p>It stays private until you add people. You can add tasks straight away.</p>
+          </form>
+        ) : (
+          <div className="rap-pj-start-form">
+            <p>Projects you’re added to, or whose tasks you accept, appear here.</p>
+            <Btn onClick={() => goRoute("taskmarket")}>View task offers</Btn>
+          </div>
+        )}
         <Notice text={notice} onDismiss={() => setNotice("")} />
       </div>
     );
@@ -406,7 +395,15 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
       </select>
     );
   const viewButton = ([key, label, icon]: (typeof VIEWS)[number]) => (
-    <button key={key} type="button" aria-current={page === key ? "page" : undefined} onClick={() => setPage(key)}>
+    <button
+      key={key}
+      type="button"
+      aria-current={page === key ? "page" : undefined}
+      onClick={() => {
+        setWsTab(undefined);
+        setPage(key);
+      }}
+    >
       <Ic n={icon} s={18} />
       {label}
     </button>
@@ -440,6 +437,29 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
       setNotice(extractErrorMessage(e, "Could not delete the project."));
     }
   };
+  // The create form asks for a summary; who and which sprint sit beside it, the rest is optional.
+  const pickers: ["type" | "pri" | "who" | "sprint", string, [string, string][]][] = [
+    ["who", "Assignee", [["", "Unassigned"], ...memberIds.map((m): [string, string] => [m, name(m)])]],
+    [
+      "sprint",
+      "Sprint",
+      [["", "Backlog"], ...sprints.filter((s) => s.status !== "COMPLETED").map((s): [string, string] => [s.id, s.name])],
+    ],
+    ["type", "Type", TYPES],
+    ["pri", "Priority", PRIORITIES],
+  ];
+  const pickerField = ([key, label, options]: (typeof pickers)[number]) => (
+    <Field key={key} label={label}>
+      <select value={nt[key]} onChange={(e) => setNt({ ...nt, [key]: e.target.value })} className={inputCls}>
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+  const detailsOpen = !!(nt.desc || nt.due || nt.points || nt.hours || nt.labels || nt.ep);
   const listed = projects.find((p) => p.id === pid);
   const pkey = d?.project?.key || listed?.key || projectKey(d?.project?.title ?? listed?.title);
   return (
@@ -479,7 +499,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
           </aside>
         )}
         <div className="rap-bd-main">
-          <header className="rap-bd-head">
+          <header className="rap-bd-head rap-pj-head">
             <button
               type="button"
               className="rap-bd-toggle"
@@ -501,19 +521,59 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
               </nav>
               <h1>{title}</h1>
             </div>
-            <div className="rap-bd-head-actions">
-              <Btn v="gray" icon="spark" onClick={() => setRiskOpen(true)}>
-                Risks
-              </Btn>
-              <Btn v="gray" icon="file" onClick={() => setAiOpen(true)}>
-                AI reports
-              </Btn>
-              <Btn v="gray" icon="share" onClick={share}>
-                Share
-              </Btn>
-              <Btn v="primary" icon="plus" onClick={() => setCreate(true)}>
-                Create
-              </Btn>
+            <div className="rap-pj-actions">
+              {d && (
+                <button
+                  type="button"
+                  className="rap-pj-faces"
+                  aria-label={`People on this project: ${memberIds.length}`}
+                  onClick={() => {
+                    setWsTab("Members");
+                    setPage("workspace");
+                  }}
+                >
+                  {memberIds.slice(0, 3).map((id) => (
+                    <Av key={id} name={name(id)} s={30} src={people[id]?.avatar_url} />
+                  ))}
+                  {memberIds.length > 3 && <span className="rap-pj-faces-more">+{memberIds.length - 3}</span>}
+                </button>
+              )}
+              {d?.can_delete && (
+                <button type="button" className="rap-pj-add-people" onClick={() => setAdding(true)}>
+                  <Ic n="plus" s={16} /> <span>Add people</span>
+                </button>
+              )}
+              <button type="button" className="rap-pj-primary" onClick={() => setCreate(true)}>
+                <Ic n="plus" s={18} /> Create
+              </button>
+              <div className="rap-pj-more">
+                <button
+                  type="button"
+                  aria-label="More project actions"
+                  aria-expanded={more}
+                  onClick={() => setMore(!more)}
+                >
+                  <Ic n="more" s={18} />
+                </button>
+                {more && (
+                  <div className="rap-pj-menu" onClick={() => setMore(false)}>
+                    <button type="button" onClick={() => setRiskOpen(true)}>
+                      <Ic n="spark" s={16} /> Risks
+                    </button>
+                    <button type="button" onClick={() => setAiOpen(true)}>
+                      <Ic n="file" s={16} /> AI reports
+                    </button>
+                    <button type="button" onClick={share}>
+                      <Ic n="share" s={16} /> Copy board link
+                    </button>
+                    {company && (
+                      <button type="button" onClick={() => setNewProject(true)}>
+                        <Ic n="plus" s={16} /> New project
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </header>
           <div className="rap-bd-tabs">
@@ -525,11 +585,6 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
               <button type="button" onClick={() => goRoute("quality")}>
                 Code review
               </button>
-              {company && (
-                <button type="button" onClick={() => setNewProject(true)}>
-                  New project
-                </button>
-              )}
             </nav>
           </div>
           {["board", "backlog", "timeline", "calendar", "issues"].includes(page) && (
@@ -650,7 +705,8 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
             {!!dq.error && !d && <ErrorState title="We couldn't load this project." onRetry={dq.reload} />}
             {page === "workspace" && pid && (
               <ProjectWorkspace
-                key={pid}
+                key={`${pid}-${wsTab ?? ""}-${memberIds.length}`}
+                initialTab={wsTab}
                 projectId={pid}
                 items={all}
                 onOpen={setOpenId}
@@ -674,6 +730,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
                   addTask({ title: t, status, sprint_id: boardScope === "all" ? undefined : boardScope })
                 }
                 onComplete={setEnding}
+                startAdding={all.length === 0}
               />
             )}
             {page === "backlog" && d && (
@@ -863,118 +920,113 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
           )}
         </Modal>
         <Modal open={create} onClose={() => setCreate(false)} title="Create work item">
-          <div className="space-y-3">
+          <form
+            className="rap-pj-create"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void add();
+            }}
+          >
             <Field label="Summary">
               <input
+                autoFocus
+                required
                 value={nt.title}
                 onChange={(e) => setNt({ ...nt, title: e.target.value })}
                 className={inputCls}
                 placeholder="What needs to be done?"
               />
             </Field>
-            <Field label="Description">
-              <textarea
-                rows={4}
-                value={nt.desc}
-                onChange={(e) => setNt({ ...nt, desc: e.target.value })}
-                className={cx(inputCls, "h-auto py-2")}
-              />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              {(
-                [
-                  ["type", "Type", TYPES],
-                  ["pri", "Priority", PRIORITIES],
-                  [
-                    "who",
-                    "Assignee",
-                    [["", "Unassigned"], ...(d?.member_ids ?? []).map((m): [string, string] => [m, name(m)])],
-                  ],
-                  [
-                    "sprint",
-                    "Sprint",
-                    [
-                      ["", "Backlog"],
-                      ...sprints.filter((s) => s.status !== "COMPLETED").map((s): [string, string] => [s.id, s.name]),
-                    ],
-                  ],
-                ] as ["type" | "pri" | "who" | "sprint", string, [string, string][]][]
-              ).map(([key, label, options]) => (
-                <Field key={key} label={label}>
-                  <select
-                    value={nt[key]}
-                    onChange={(e) => setNt({ ...nt, [key]: e.target.value })}
-                    className={inputCls}
-                  >
-                    {options.map(([v, l]) => (
-                      <option key={v} value={v}>
-                        {l}
-                      </option>
-                    ))}
-                  </select>
+            <div className="grid grid-cols-2 gap-3">{pickers.slice(0, 2).map(pickerField)}</div>
+            <details className="rap-pj-details" open={detailsOpen}>
+              <summary>More details: description, type, priority, due date, points, labels, epic</summary>
+              <div className="space-y-3 pt-3">
+                <Field label="Description">
+                  <textarea
+                    rows={4}
+                    value={nt.desc}
+                    onChange={(e) => setNt({ ...nt, desc: e.target.value })}
+                    className={cx(inputCls, "h-auto py-2")}
+                  />
                 </Field>
-              ))}
-              <Field label="Due date">
-                <input
-                  type="date"
-                  value={nt.due}
-                  onChange={(e) => setNt({ ...nt, due: e.target.value })}
-                  className={inputCls}
-                />
-              </Field>
-              <Field label="Story points">
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min="0"
-                  max="100"
-                  step="1"
-                  value={nt.points}
-                  onChange={(e) => setNt({ ...nt, points: e.target.value })}
-                  className={inputCls}
-                />
-              </Field>
-              <Field label="Estimate (hours)">
-                <input
-                  type="number"
-                  min="0"
-                  step="0.25"
-                  value={nt.hours}
-                  onChange={(e) => setNt({ ...nt, hours: e.target.value })}
-                  className={inputCls}
-                />
-              </Field>
-              <Field label="Labels (comma separated)">
-                <input
-                  value={nt.labels}
-                  onChange={(e) => setNt({ ...nt, labels: e.target.value })}
-                  className={inputCls}
-                />
-              </Field>
-              <Field label="Epic">
-                <input
-                  value={nt.ep}
-                  onChange={(e) => setNt({ ...nt, ep: e.target.value })}
-                  className={inputCls}
-                  list="rap-epics"
-                />
-                <datalist id="rap-epics">
-                  {epics.map((e) => (
-                    <option key={e} value={e} />
-                  ))}
-                </datalist>
-              </Field>
+                <div className="grid grid-cols-2 gap-3">
+                  {pickers.slice(2).map(pickerField)}
+                  <Field label="Due date">
+                    <input
+                      type="date"
+                      value={nt.due}
+                      onChange={(e) => setNt({ ...nt, due: e.target.value })}
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Story points">
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value={nt.points}
+                      onChange={(e) => setNt({ ...nt, points: e.target.value })}
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Estimate (hours)">
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.25"
+                      value={nt.hours}
+                      onChange={(e) => setNt({ ...nt, hours: e.target.value })}
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Labels (comma separated)">
+                    <input
+                      value={nt.labels}
+                      onChange={(e) => setNt({ ...nt, labels: e.target.value })}
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="Epic">
+                    <input
+                      value={nt.ep}
+                      onChange={(e) => setNt({ ...nt, ep: e.target.value })}
+                      className={inputCls}
+                      list="rap-epics"
+                    />
+                    <datalist id="rap-epics">
+                      {epics.map((e) => (
+                        <option key={e} value={e} />
+                      ))}
+                    </datalist>
+                  </Field>
+                </div>
+              </div>
+            </details>
+            <div className="rap-pj-create-foot">
+              <Btn v="gray" onClick={() => setCreate(false)}>
+                Cancel
+              </Btn>
+              <button type="submit" className="rap-pj-primary">
+                Create
+              </button>
             </div>
-          </div>
-          <div className="mt-5 flex justify-end gap-2">
-            <Btn v="gray" onClick={() => setCreate(false)}>
-              Cancel
-            </Btn>
-            <Btn v="primary" onClick={add}>
-              Create
-            </Btn>
-          </div>
+          </form>
         </Modal>
+        {adding && pid && (
+          <PeoplePicker
+            title="Add people to this project"
+            action="Add"
+            connectedOnly
+            exclude={memberIds}
+            onClose={() => setAdding(false)}
+            onPick={async (p) => {
+              await act(() => addProjectMember(pid, p.id), `${p.name} added. They have been told.`);
+              setAdding(false);
+            }}
+          />
+        )}
         {projectDialog}
         <Notice text={notice} onDismiss={() => setNotice("")} />
       </div>

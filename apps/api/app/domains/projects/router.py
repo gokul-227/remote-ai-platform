@@ -395,27 +395,93 @@ async def create_project(
     )
     db.add(project)
     await db.flush()
-    from app.domains.meetings.router import may_invite
-
     for member_id in dict.fromkeys(data.member_ids):
         if member_id == current_user.id:
             continue
-        member = await db.get(User, member_id)
-        # Same rule as channels and meetings: only active people you are connected
-        # with (and who have not blocked you) can be added without their consent.
-        if member is None or not member.is_active or not (
-            await may_invite(db, current_user.id, member_id, None)
-            or await _contract_between(db, current_user.id, member_id)
-        ):
-            raise HTTPException(
-                status_code=422,
-                detail="You can only add people you are connected with or have a contract with",
-            )
+        await _require_addable(db, current_user, member_id)
         db.add(ProjectMember(project_id=project.id, user_id=member_id))
     await record_activity(db, project.id, current_user.id, "PROJECT_CREATED")
     await emit_analytics_event(db, "project_created", current_user.id)
     await emit_first_value(db, current_user.id, "project_created", current_user.created_at)
     return project
+
+
+async def _require_addable(db: AsyncSession, current_user: User, member_id: uuid.UUID) -> User:
+    """Same rule as channels and meetings: only active people you are connected with (and who
+    have not blocked you), or have a contract with, can be added without their consent."""
+    from app.domains.meetings.router import may_invite
+
+    member = await db.get(User, member_id)
+    if member is None or not member.is_active or not (
+        await may_invite(db, current_user.id, member_id, None)
+        or await _contract_between(db, current_user.id, member_id)
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="You can only add people you are connected with or have a contract with",
+        )
+    return member
+
+
+class MemberAdd(BaseModel):
+    user_id: uuid.UUID
+
+
+class MemberOut(BaseModel):
+    user_id: uuid.UUID
+    role: str
+
+
+@router.post("/{project_id}/members", status_code=status.HTTP_201_CREATED, response_model=MemberOut)
+async def add_member(
+    project_id: uuid.UUID,
+    data: MemberAdd,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> MemberOut:
+    """The owner adds a connection (or contract party) to the board; they are told."""
+    project = await require_project_owner(project_id, current_user, db)
+    owner_id = await db.scalar(select(CompanyProfile.user_id).where(CompanyProfile.id == project.company_id))
+    existing = await db.get(ProjectMember, (project.id, data.user_id))
+    if data.user_id == owner_id or existing is not None:
+        raise HTTPException(status_code=409, detail="Already on this project")
+    member = await _require_addable(db, current_user, data.user_id)
+    db.add(ProjectMember(project_id=project.id, user_id=member.id))
+    await record_activity(db, project.id, current_user.id, "MEMBER_ADDED", {"user_id": str(member.id)})
+    await notify_user(
+        db,
+        member.id,
+        "Added to a project",
+        f"{current_user.full_name or 'A member'} added you to “{project.title}”.",
+        "project",
+    )
+    return MemberOut(user_id=member.id, role="MEMBER")
+
+
+@router.delete("/{project_id}/members/{user_id}", status_code=204)
+async def remove_member(
+    project_id: uuid.UUID,
+    user_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """The owner removes someone, or a member leaves. People on the board through a contract
+    stay while the contract does."""
+    project = await require_project_access(project_id, current_user, db)
+    if user_id != current_user.id and not acts_as_admin(current_user) and not await _owns_project(
+        db, current_user, project
+    ):
+        raise HTTPException(status_code=403, detail="Only the project owner can remove people")
+    row = await db.get(ProjectMember, (project.id, user_id))
+    if row is None:
+        raise HTTPException(status_code=404, detail="Not on this project")
+    if row.role == "WORKER":
+        raise HTTPException(status_code=409, detail="This person works on the project under a contract")
+    await db.delete(row)
+    await record_activity(
+        db, project.id, current_user.id, "MEMBER_LEFT" if user_id == current_user.id else "MEMBER_REMOVED",
+        {"user_id": str(user_id)},
+    )
 
 
 async def _contract_between(db: AsyncSession, me: uuid.UUID, other: uuid.UUID) -> bool:
@@ -692,6 +758,7 @@ async def project_detail(
         # assignees and commenters, keyed by user id.
         "people": {str(k): v for k, v in (await user_summaries(db, people_ids)).items()},
         "member_ids": list(members),
+        "owner_id": owner_id,
         "can_delete": acts_as_admin(current_user) or current_user.id == owner_id,
         "plan": latest_plan.payload if latest_plan else None,
     }
