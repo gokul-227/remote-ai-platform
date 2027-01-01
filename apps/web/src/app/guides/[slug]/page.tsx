@@ -258,7 +258,7 @@ export default async function GuidePage({ params }: Props) {
   const body = await BODIES[guide.slug]();
   return (
     <PublicFrame>
-      <PublicDiscoveryHero eyebrow="Remote work field guide" title={guide.title} breadcrumbs={trail} description={guide.description} stats={[{ label: "Published guides", value: GUIDES.length, icon: "file" }, { label: "Last updated", value: new Date(guide.updated).toLocaleDateString("en", { month: "short", year: "numeric" }), icon: "clock", tone: "purple" }]} links={[{ label: "Browse current jobs", href: "/remote-jobs" }, { label: "More practical guides", href: "/guides" }]} />
+      <PublicDiscoveryHero art="guides" eyebrow="Remote work field guide" title={guide.title} breadcrumbs={trail} description={guide.description} stats={[{ label: "Published guides", value: GUIDES.length, icon: "file" }, { label: "Last updated", value: new Date(guide.updated).toLocaleDateString("en", { month: "short", year: "numeric" }), icon: "clock", tone: "purple" }]} links={[{ label: "Browse current jobs", href: "/remote-jobs" }, { label: "More practical guides", href: "/guides" }]} />
       
       <article className="rap-page-hero-lift rounded-xl bg-white p-6 sm:p-8">{body}</article>
       <nav aria-label="More guides" className="mt-8">

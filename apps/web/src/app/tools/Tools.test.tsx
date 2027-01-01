@@ -62,3 +62,12 @@ it("withholds the previous score after a failed replacement until text is review
   fireEvent.change(field, { target: { value: "Skills: SQL" } });
   expect(screen.getByText("Share result")).toBeVisible();
 });
+
+it("has an index page at /tools that links every tool", async () => {
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { default: ToolsIndex } = await import("./page");
+  const html = renderToStaticMarkup(<ToolsIndex />);
+  expect(html).toContain("Free career tools");
+  for (const t of tools) expect(html).toContain(`href="/tools/${t.slug}"`);
+  expect(staticSitemap()).toContain("/tools");
+});

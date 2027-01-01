@@ -35,6 +35,7 @@ export function Recs({ kind = "all" }: { kind?: "all" | "freelance" }) {
   };
   return (
     <Page
+      art="jobs"
       title={kind === "freelance" ? "Best matches" : "Recommended jobs"}
       sub="Compare your skills, experience, role, timezone, availability, rate and remote preferences."
     >

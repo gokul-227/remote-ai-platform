@@ -334,6 +334,7 @@ export function MyNetwork() {
   return (
     <div className="rap-network">
       <PageHeader
+        art="network"
         actions={
           <Btn icon="users" onClick={() => goRoute("suggestions")}>
             Find people
@@ -437,6 +438,7 @@ export function PeopleYouMayKnowScreen() {
   return (
     <div className="rap-network">
       <PageHeader
+        art="network"
         title="People you may know"
         sub="Find members by name, role or location"
         actions={
@@ -460,6 +462,7 @@ export function InvitationsScreen() {
   return (
     <div className="rap-network">
       <PageHeader
+        art="network"
         title="Invitations"
         sub="Connection requests you have received and sent"
         actions={

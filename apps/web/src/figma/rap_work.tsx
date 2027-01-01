@@ -1,3 +1,4 @@
+import { Art } from "@/components/Art";
 import { useOutboundApply } from "./useOutboundApply";
 import { FreelancerReviews } from "./FreelancerReviews";
 import { ReviewTrustNote } from "./review_trust_note";
@@ -136,8 +137,12 @@ export function Work() {
   return (
     <div className="rap-work-page">
       <div className="rap-work-head">
-        <div className="rap-member-heading">
-          <h1>Find work</h1>
+        <div className="rap-member-heading rap-head-visual rap-head-slim" data-cat="amber">
+          <div className="rap-head-copy">
+            <h1>Find work</h1>
+            <p>Freelance projects you can send a proposal for, with contracts and milestones both sides can see.</p>
+          </div>
+          <Art name="work" className="rap-head-art" />
         </div>
         <form
           onSubmit={(e) => {
@@ -528,7 +533,8 @@ export function Talent() {
     <div className="rap-talent-page">
       <div>
         <PageHeader
-          title="Find freelancers"
+          art="people"
+        title="Find freelancers"
           sub="Search professionals and freelancers by skill, rate and experience, then invite them to a job."
         />
         <form
@@ -814,7 +820,8 @@ export function Contracts() {
     <div className="rap-work-page">
       <div className="rap-work-stack">
         <PageHeader
-          title="Your contracts"
+          art="work"
+        title="Your contracts"
           sub="Track agreements, milestones and the work you deliver together."
           actions={
             isMember(user) && (
@@ -1274,7 +1281,8 @@ function PaymentsView({ company }: { company: boolean }) {
     <div className="rap-work-page">
       <div className="rap-work-stack">
         <PageHeader
-          title={company ? "Payments to freelancers" : "Payment records"}
+          art="work"
+        title={company ? "Payments to freelancers" : "Payment records"}
           sub={
             company
               ? "Payments you made directly to freelancers, recorded against your contracts. The platform does not hold or move the money."
@@ -1530,7 +1538,7 @@ export function TaskMarketplace({ initial }: { initial?: string } = {}) {
   return (
     <div className="rap-work-page">
       <div className="rap-work-stack">
-        <PageHeader title={head.title} sub={head.sub} />
+        <PageHeader art="work" title={head.title} sub={head.sub} />
         <SectionTabs label="Engagements" items={TABS} v={tab} set={setTab} c="mb-4" />
         {buckets.includes(tab) && <ProposalList key={tab} tab={tab} />}
         {!buckets.includes(tab) && !!failed && !loadingTab && (

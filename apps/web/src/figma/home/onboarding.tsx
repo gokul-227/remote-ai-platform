@@ -171,6 +171,7 @@ export function Onboarding({ resume = false }: { resume?: boolean } = {}) {
   };
   return (
     <Page
+      art="home"
       title="Build your professional profile"
       sub="A few details help the right opportunities find you"
       w="max-w-[900px]"

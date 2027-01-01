@@ -117,6 +117,7 @@ export function staticSitemap(): string {
       "/sitemap",
       "/join",
       "/help", "/about", "/contact", "/pricing",
+      "/tools",
       "/tools/resume-checker",
       "/tools/salary-explorer",
       "/tools/job-keywords",

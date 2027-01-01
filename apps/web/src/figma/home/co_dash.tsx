@@ -17,6 +17,7 @@ export function CoDash() {
   const h = hiring.data;
   return (
     <Page
+      art="hiring"
       title="Hiring overview"
       sub="Find the right people and keep hiring moving"
       act={

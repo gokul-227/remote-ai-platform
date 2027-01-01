@@ -8,6 +8,7 @@
  */
 import type { ReactNode } from "react";
 import { Btn, Ic, cx } from "./rap_kit";
+import { Art, artForIcon } from "@/components/Art";
 
 export function LoadingState({ text = "Loading…", rows = 3, c = "" }: { text?: string; rows?: number; c?: string }) {
   return (
@@ -72,9 +73,7 @@ export function EmptyState({
 }) {
   return (
     <div className={cx("rap-st rap-st-empty", c)}>
-      <span className="rap-st-icon" aria-hidden="true">
-        <Ic n={icon} s={40} />
-      </span>
+      <Art name={artForIcon(icon)} className="rap-empty-art" />
       <h2 className="rap-st-title">{title}</h2>
       {text && <p className="rap-st-text">{text}</p>}
       {(action || secondary) && (

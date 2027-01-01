@@ -1,7 +1,9 @@
+import type { ArtName } from "@/components/Art";
 import { OrgSetup, needsOrganisation } from "../OrgSetup";
 import { ErrorState, LoadingState } from "../States";
 import { goRoute } from "../live";
 import { Ic, Btn, Card, cx, PageHeader } from "../rap_kit";
+import { Art, artForIcon } from "@/components/Art";
 
 // Helpers shared by the home, jobs and hiring screens (split from rap_home.tsx, RAP-F-002).
 export const openJob = (id: string) => {
@@ -31,7 +33,7 @@ export function Empty({
   return (
     <Card c="rap-jx-state">
       <div className="v2-empty">
-        <Ic n={icon} s={28} c="mx-auto" />
+        <Art name={artForIcon(icon)} className="rap-empty-art" />
         <h2>{text}</h2>
         <p>{body}</p>
         <Btn c="mt-4" onClick={onAction ?? (() => visit(to))}>
@@ -59,17 +61,23 @@ export function Page({
   act,
   children,
   w,
+  art,
+  head,
 }: {
   title: string;
   sub?: string;
   act?: any;
   children: any;
   w?: string;
+  art?: ArtName;
+  head?: any;
 }) {
   return (
     <div className="rap-jx-page">
       <div className={cx("mx-auto", w || "max-w-[1200px]")}>
-        <PageHeader title={title} sub={sub} actions={act} />
+        <PageHeader title={title} sub={sub} actions={act} art={art}>
+          {head}
+        </PageHeader>
         {children}
       </div>
     </div>

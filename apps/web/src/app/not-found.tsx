@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Ic } from "@/figma/icons";
 import { PublicFrame } from "./PublicChrome";
+import { Art } from "@/components/Art";
 
 // A 404 gets its own title and stays out of the index instead of inheriting the home page's.
 export const metadata: Metadata = {
@@ -22,15 +23,14 @@ const PLACES = [
   },
   { href: "/guides", icon: "compass", tone: 4, title: "Remote work guides", text: "Practical advice for remote work." },
   { href: "/help", icon: "support", tone: 2, title: "Help center", text: "Answers about your account." },
+  { href: "/tools", icon: "check", tone: 3, title: "Free career tools", text: "Check your resume and remote pay." },
 ] as const;
 
 export default function NotFound() {
   return (
     <PublicFrame wide>
       <section className="rap-notfound" aria-labelledby="nf-title">
-        <span className="rap-notfound-art" aria-hidden>
-          <Ic n="compass" s={44} />
-        </span>
+        <Art name="lost" className="rap-notfound-pic" />
         <h1 id="nf-title" className="text-2xl font-bold">
           Page not found
         </h1>

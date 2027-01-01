@@ -42,7 +42,7 @@ export default async function Page() {
       {/* The live catalogue view has its own "Pricing" heading; the launch hero would be a second h1
           and would promise free paid plans next to checkout buttons. */}
       {!catalog.enabled && (
-        <PublicDiscoveryHero
+        <PublicDiscoveryHero art="pricing"
           eyebrow="Clear plans for every stage"
           title="Choose the tools your work needs."
           description="Explore available plans for your career, projects and team. Paid plans are free during launch."

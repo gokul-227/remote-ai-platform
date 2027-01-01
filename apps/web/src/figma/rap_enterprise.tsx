@@ -1,3 +1,4 @@
+import { Art, PLACE_CAT, type ArtName } from "@/components/Art";
 import { HELP_FAQ } from "./legal_content";
 import { useState, useEffect, type ReactNode } from "react";
 import { Ic, Btn, Card, Modal, TableScroll } from "./rap_kit";
@@ -13,20 +14,23 @@ function Page({
   sub,
   action,
   children,
+  art = "work",
 }: {
   title: string;
   sub: string;
   action?: ReactNode;
   children: ReactNode;
+  art?: ArtName;
 }) {
   return (
     <div className="v2-page">
-      <header className="v2-page-head">
-        <div>
+      <header className="v2-page-head rap-head-visual" data-cat={PLACE_CAT[art]}>
+        <div className="rap-head-copy">
           <h1>{title}</h1>
           <p>{sub}</p>
         </div>
-        {action}
+        {action && <div className="rap-head-actions">{action}</div>}
+        <Art name={art} className="rap-head-art" />
       </header>
       {children}
     </div>
@@ -334,7 +338,7 @@ export function HelpCenter() {
   const articles = HELP_FAQ;
   const results = articles.filter((a) => a.join(" ").toLowerCase().includes(q.toLowerCase()));
   return (
-    <Page title="Help center" sub="Answers for your account, your opportunities and your work.">
+    <Page art="help" title="Help center" sub="Answers for your account, your opportunities and your work.">
       <Card c="mb-4">
         <h2>Find the answer you need</h2>
         <p className="mb-3 mt-1 text-sm text-slate-500">Search guidance or choose a frequently visited setting.</p>

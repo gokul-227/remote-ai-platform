@@ -85,7 +85,7 @@ describe("public pages", () => {
 
   it("the 404 page contains no banned personal or infrastructure terms", () => {
     // SVG path data is drawing coordinates, not copy: drop it before the phone-number check.
-    const html = renderToStaticMarkup(<NotFound />).replace(/ d="[^"]*"/g, "").replaceAll(LINKEDIN_URL, "");
+    const html = renderToStaticMarkup(<NotFound />).replace(/<svg[\s\S]*?<\/svg>/g, "").replaceAll(LINKEDIN_URL, "");
     for (const term of BANNED) expect(html, String(term)).not.toMatch(term);
     expect(html).toContain("Page not found");
   });

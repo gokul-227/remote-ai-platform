@@ -20548,6 +20548,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/public/community:
+    get:
+      tags:
+      - Public pages
+      summary: Community
+      description: |-
+        Public groups (largest first) and upcoming events for visitors, with the sitemap's visibility rules.
+
+        Only what already has a public page is listed: public groups whose owner is active, and
+        upcoming events that are not cancelled and not inside a private group.
+      operationId: community_api_v1_public_community_get
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 48
+          minimum: 1
+          default: 12
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCommunity'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/events:
     get:
       tags:
@@ -32897,6 +32931,23 @@ components:
       required:
       - name
       title: PublicAuthor
+    PublicCommunity:
+      properties:
+        groups:
+          items:
+            $ref: '#/components/schemas/PublicGroupCard'
+          type: array
+          title: Groups
+        events:
+          items:
+            $ref: '#/components/schemas/PublicEventCard'
+          type: array
+          title: Events
+      type: object
+      required:
+      - groups
+      - events
+      title: PublicCommunity
     PublicCompany:
       properties:
         id:
@@ -32916,6 +32967,58 @@ components:
       - id
       - name
       title: PublicCompany
+    PublicEventCard:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        starts_at:
+          type: string
+          format: date-time
+          title: Starts At
+        ends_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Ends At
+      type: object
+      required:
+      - id
+      - title
+      - starts_at
+      title: PublicEventCard
+    PublicGroupCard:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        category:
+          type: string
+          title: Category
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+        member_count:
+          type: integer
+          title: Member Count
+      type: object
+      required:
+      - id
+      - name
+      - category
+      - member_count
+      title: PublicGroupCard
     PublicPost:
       properties:
         id:

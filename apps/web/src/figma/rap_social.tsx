@@ -1,3 +1,4 @@
+import { Art } from "@/components/Art";
 import { CompanyBranding } from "./rap_billing_extras";
 import { StoriesRail } from "./StoriesRail";
 import { notificationGroup, notificationTarget } from "./notification_routes";
@@ -5,6 +6,7 @@ import { navTone } from "./tone";
 import type { ReactNode } from "react";
 import { MessageCreditNote } from "./rap_billing_extras";
 import { PrivateGroupAccess } from "./PrivateGroupAccess";
+import { GuestCommunity } from "./GuestCommunity";
 import { AttachmentPicker, MessageAttachments } from "./ChannelAttachments";
 import { GroupModeration } from "./GroupModeration";
 import { ExternalReading } from "./ExternalReading";
@@ -885,19 +887,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
       setNotice(extractErrorMessage(e, "That didn't work. Please try again."));
     }
   };
-  if (!user)
-    return (
-      <div className="v2-page rap-community">
-        <div className="rap-panel v2-empty">
-          <Ic n="users" s={36} c="mx-auto" />
-          <h3>Sign in to find your community</h3>
-          <p>Groups are for Remote AI Platform members.</p>
-          <div className="mt-4">
-            <Btn onClick={() => go("login")}>Sign in</Btn>
-          </div>
-        </div>
-      </div>
-    );
+  if (!user) return <GuestCommunity />;
   return (
     <div className="v2-page rap-community">
       {selected ? (
@@ -1170,7 +1160,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
         )
       ) : (
         <>
-          <header className="rap-discovery-hero">
+          <header className="rap-discovery-hero" data-cat="rose">
             <div className="rap-discovery-copy">
               <span className="rap-discovery-kicker">
                 <Ic n="users" s={15} /> Communities
@@ -1187,23 +1177,7 @@ export function Groups({ initial }: { initial?: string | null } = {}) {
               </div>
             </div>
             <div className="rap-discovery-art" aria-hidden="true">
-              <svg viewBox="0 0 220 160">
-                <rect x="26" y="22" width="76" height="46" rx="14" fill="#fff" />
-                <path d="M46 68v16l18-16z" fill="#fff" />
-                <rect x="40" y="36" width="48" height="6" rx="3" fill="#0866ff" />
-                <rect x="40" y="49" width="32" height="6" rx="3" fill="#c7d7f2" />
-                <rect x="124" y="12" width="70" height="40" rx="13" fill="#f7b928" />
-                <path d="M172 52v14l-16-14z" fill="#f7b928" />
-                <circle cx="148" cy="32" r="4" fill="#fff" />
-                <circle cx="160" cy="32" r="4" fill="#fff" />
-                <circle cx="172" cy="32" r="4" fill="#fff" />
-                <circle cx="64" cy="106" r="14" fill="#fed7aa" />
-                <path d="M36 150c2-18 13-27 28-27s26 9 28 27z" fill="#f02849" />
-                <circle cx="158" cy="106" r="14" fill="#fde2c4" />
-                <path d="M130 150c2-18 13-27 28-27s26 9 28 27z" fill="#31a24c" />
-                <circle cx="111" cy="94" r="16" fill="#ffe0c2" />
-                <path d="M78 150c2-23 16-34 33-34s31 11 33 34z" fill="#fff" />
-              </svg>
+              <Art name="groups" />
             </div>
             <Btn icon="plus" onClick={() => setCreate(true)}>
               Create group
@@ -1797,8 +1771,9 @@ export function Notifications() {
   };
   return (
     <div className="rap-community mx-auto max-w-[840px] space-y-3">
-      <div className="rap-panel p-4 rap-notif-head">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="rap-panel p-4 rap-notif-head rap-head-tint" data-cat="cyan">
+        <Art name="notifications" className="rap-head-art" />
+        <div className="relative flex flex-wrap items-center justify-between gap-2 rap-notif-row">
           <div>
             <h1>Notifications</h1>
             <p className="mt-1 text-sm text-slate-500">Keep up with activity across your network and work.</p>

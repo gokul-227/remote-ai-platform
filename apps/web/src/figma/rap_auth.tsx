@@ -15,6 +15,7 @@ import { registrationRoute, takeReturnTo } from "./live";
 import * as workos from "@/lib/workos";
 import { track } from "@/lib/analytics";
 import { OAuthIcon } from "./oauth_icons";
+import { Art } from "@/components/Art";
 
 const OAUTH_LABELS: [OAuthProvider, string][] = [
   ["google", "Google"],
@@ -182,19 +183,20 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
   return (
     <div className="rap-auth-page min-h-screen text-slate-900">
       <main>
-        <section className="rap-auth-brand">
+        <section className="rap-auth-brand rap-auth-vivid">
           <a href="#main" className="rap-auth-logo">
             <Logo variant="primary" h={44} />
           </a>
           <h1>Find work and stay connected</h1>
+          <Art name="auth" className="rap-auth-art" />
           <div className="rap-auth-features">
             {[
-              ["users", "Meet professionals", "Join groups, share updates and find events."],
-              ["target", "Explore jobs", "Save roles and see how your skills match."],
-              ["board", "Work with your team", "Plan projects, share files and meet online."],
-            ].map(([icon, title, copy]) => (
-              <div key={title} className="flex items-start gap-4">
-                <span className="rap-auth-feature-ic rounded-full p-3">
+              ["users", "Meet professionals", "Join groups, share updates and find events.", "rose"],
+              ["target", "Explore jobs", "Save roles and see how your skills match.", "blue"],
+              ["board", "Work with your team", "Plan projects, share files and meet online.", "amber"],
+            ].map(([icon, title, copy, cat]) => (
+              <div key={title} className="flex items-start gap-4" data-cat={cat}>
+                <span className="rap-auth-feature-ic rap-cat-tile" data-solid>
                   <Ic n={icon} />
                 </span>
                 <div>

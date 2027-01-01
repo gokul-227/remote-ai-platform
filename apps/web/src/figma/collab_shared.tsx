@@ -1,27 +1,30 @@
 import type { ReactNode } from "react";
-import { Ic } from "./rap_kit";
 import { ErrorState } from "./NetworkStates";
 import { safeHref } from "./live";
+import { Art, PLACE_CAT, artForIcon, type ArtName } from "@/components/Art";
 
 export function Page({
   title,
   sub,
   action,
   children,
+  art = "inbox",
 }: {
   title: string;
   sub: string;
   action?: ReactNode;
   children: ReactNode;
+  art?: ArtName;
 }) {
   return (
     <div className="v2-page">
-      <header className="v2-page-head">
-        <div>
+      <header className="v2-page-head rap-head-visual" data-cat={PLACE_CAT[art]}>
+        <div className="rap-head-copy">
           <h1>{title}</h1>
           <p>{sub}</p>
         </div>
-        {action}
+        {action && <div className="rap-head-actions">{action}</div>}
+        <Art name={art} className="rap-head-art" />
       </header>
       {children}
     </div>
@@ -41,7 +44,7 @@ export function Empty({
 }) {
   return (
     <div className="v2-empty">
-      <Ic n={icon} s={28} c="mx-auto" />
+      <Art name={artForIcon(icon)} className="rap-empty-art" />
       <h3>{title}</h3>
       <p>{text}</p>
       {action && <div className="rap-state-action">{action}</div>}
