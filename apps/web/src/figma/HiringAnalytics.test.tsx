@@ -37,15 +37,16 @@ describe("Hiring analytics", () => {
   it("shows the funnel, times, sources and jobs, and changes the window", async () => {
     mocks.get.mockResolvedValue({ data });
     render(<HiringAnalytics />);
-    expect(await screen.findByText("6 reached · 2 now")).toBeInTheDocument();
-    expect(screen.getByText(/6 applications · 3 in progress · 1 hired/)).toBeInTheDocument();
-    expect(screen.getByText("Screening: 1.5 days")).toBeInTheDocument();
-    expect(screen.getByText("Hired: —")).toBeInTheDocument();
-    expect(screen.getByText("Invited by your team: 1")).toBeInTheDocument();
-    expect(screen.getByRole("rowheader", { name: /Writer.*closed/ })).toBeInTheDocument();
-    expect(screen.getByText("4 days")).toBeInTheDocument();
+    const path = await screen.findByRole("list", { name: "Applications that reached each stage" });
+    expect(path).toHaveTextContent("6Applied3Screening1.5 days1Hired");
+    expect(screen.getByText(/3 in progress · 1 not selected · 1 withdrawn/)).toBeInTheDocument();
+    expect(screen.getByText("Invited by your team").parentElement).toHaveTextContent("1");
+    expect(screen.getByRole("link", { name: /Writer.*6 applied · 1 hired \(4 days\) · closed/ })).toHaveAttribute(
+      "href",
+      "#candidates?job=j1",
+    );
     expect(mocks.get).toHaveBeenLastCalledWith("/companies/me/hiring-analytics", { params: { days: 90 } });
-    fireEvent.change(screen.getByLabelText(/Applications from the last/), { target: { value: "365" } });
+    fireEvent.click(screen.getByRole("button", { name: "Year" }));
     expect(mocks.get).toHaveBeenLastCalledWith("/companies/me/hiring-analytics", { params: { days: 365 } });
   });
 

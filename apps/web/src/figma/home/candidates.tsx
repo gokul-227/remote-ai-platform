@@ -245,7 +245,8 @@ export function Candidates() {
   return (
     <Page
       title="Applicants"
-      sub="Everyone who applied, step by step"
+      tone="violet"
+      art="people"
       w="max-w-none"
       act={
         <>

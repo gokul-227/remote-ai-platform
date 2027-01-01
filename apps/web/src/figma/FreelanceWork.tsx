@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { bucket, type Submission } from "./WorkProposals";
 import { displayName, goRoute, safeHref, useApi } from "./live";
 import { ReviewTrustNote } from "./review_trust_note";
-import { Av, Btn, Field, Ic, Lg, Modal, Notice, cx, inputCls } from "./rap_kit";
+import { Av, Btn, Field, Ic, Lg, Modal, Notice, cx, inputCls, TitleBand } from "./rap_kit";
 import { FeedbackModal, useFeedbackTargets, type FeedbackTarget } from "./rap_work";
 import { EmptyState, ErrorState, LoadingState } from "./States";
 
@@ -134,7 +134,7 @@ export function Proposals() {
     );
   return (
     <div className="rap-ct rap-gig">
-      <h1>Proposals and offers</h1>
+      <TitleBand title="Proposals and offers" tone="violet" art="inbox" />
       <div className="rap-co-tabs" role="group" aria-label="Which proposals">
         {tabs.map(([key, label, n]) => (
           <button key={key} type="button" aria-pressed={key === tab} onClick={() => setPicked(key)}>
@@ -388,7 +388,7 @@ export function Deliveries() {
   const failed = [tasksQ, client].find((q) => q.error && !q.data);
   return (
     <div className="rap-ct rap-gig">
-      <h1>Deliveries</h1>
+      <TitleBand title="Deliveries" tone="teal" art="files" />
       {loading && <LoadingState text="Loading your work…" />}
       {failed && !loading && <ErrorState title="We couldn't load your work." onRetry={failed.reload} />}
       {check.length > 0 && (
@@ -707,7 +707,7 @@ export function Reviews() {
   const list = rows(q.data?.reviews);
   return (
     <div className="rap-ct rap-gig">
-      <h1>Reviews</h1>
+      <TitleBand title="Reviews" tone="orange" art="trust" />
       {fb.targets.length > 0 && (
         <section aria-labelledby="fl-rate">
           <h2 id="fl-rate">How was it?</h2>

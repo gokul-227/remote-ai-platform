@@ -4,7 +4,7 @@
 // AddToPool sits on applicant and profile views; TalentPools is the screen that manages them.
 import { useCallback, useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
-import { Av, Btn, Field, Ic, Modal, inputCls } from "./rap_kit";
+import { Av, Btn, Field, Ic, Modal, inputCls, TitleBand } from "./rap_kit";
 import { displayName, goRoute } from "./live";
 import { OrgSetup, needsOrganisation } from "./OrgSetup";
 import { OrgSwitcher } from "./OrgSwitcher";
@@ -283,7 +283,7 @@ export function TalentPools() {
         </>
       ) : (
         <>
-          <h1>Talent pools</h1>
+          <TitleBand title="Talent pools" tone="pink" art="groups" />
           <OrgSwitcher />
           <form
             className="rap-gig-newpool"

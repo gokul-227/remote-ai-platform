@@ -31,6 +31,7 @@ export function CoDash() {
   return (
     <Page
       title="Hiring overview"
+      tone="green"
       act={
         <Btn icon="plus" onClick={() => visit("postjob")}>
           Post a job

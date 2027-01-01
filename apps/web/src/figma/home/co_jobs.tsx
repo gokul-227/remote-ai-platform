@@ -47,6 +47,8 @@ export function CoJobs() {
   return (
     <Page
       title="Job postings"
+      tone="blue"
+      art="jobs"
       act={
         <span className="flex gap-2">
           <Btn v="outline" onClick={() => setBulk(!bulk)}>

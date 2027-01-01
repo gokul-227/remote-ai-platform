@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { goRoute, useApi } from "./live";
-import { Btn, Ic, Modal, cx, inputCls } from "./rap_kit";
+import { Btn, Ic, Modal, cx, inputCls, TitleBand } from "./rap_kit";
 import { EmptyState, ErrorState, LoadingState } from "./States";
 
 type Entry = {
@@ -74,14 +74,18 @@ function MemberDiary({ memberId }: { memberId?: string }) {
   const counted = (rows ?? []).filter((r) => r.status !== "VOID");
   return (
     <div className="rap-ct rap-gig">
-      <header className="rap-ct-head">
-        <h1>Work diary</h1>
-        {tasks.length > 0 && (
-          <Btn icon="plus" onClick={() => setLogging(true)}>
-            Log time
-          </Btn>
-        )}
-      </header>
+      <TitleBand
+        title="Work diary"
+        tone="violet"
+        art="work"
+        action={
+          tasks.length > 0 && (
+            <Btn icon="plus" onClick={() => setLogging(true)}>
+              Log time
+            </Btn>
+          )
+        }
+      />
       {!!tasksQ.error && !tasksQ.loading && (
         <ErrorState title="We couldn't load your tasks and time entries." onRetry={tasksQ.reload} />
       )}

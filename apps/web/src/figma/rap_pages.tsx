@@ -44,7 +44,7 @@ import {
 } from "./live";
 import { ErrorState, LoadingState } from "./NetworkStates";
 import { Groups } from "./community/Groups";
-import { Ic, Av, Lg, Btn, Card, Tag, Tabs, cx, Field, inputCls, Notice, PageHeader } from "./rap_kit";
+import { Ic, Av, Lg, Btn, Card, Tag, Tabs, cx, Field, inputCls, Notice, PageHeader, TitleBand } from "./rap_kit";
 
 const nav = (h: string) => {
   goRoute(h);
@@ -710,13 +710,17 @@ export function CoProfile() {
   };
   return (
     <Wrap w="max-w-[900px]">
-      <PageHeader
+      <TitleBand
+        title={exists ? "Your company page" : "Set up your company page"}
+        tone="violet"
         art="companies"
-        title="Your company page"
-        sub={
-          exists
-            ? "This is how candidates see your organisation"
-            : "Set up your organisation so candidates can learn about your team"
+        action={
+          exists &&
+          orgId && (
+            <Btn icon="eye" onClick={() => goRoute(`company/${orgId}`)}>
+              See as visitors
+            </Btn>
+          )
         }
       />
       {loading ? (
