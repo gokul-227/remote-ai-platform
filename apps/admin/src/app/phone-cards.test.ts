@@ -25,4 +25,8 @@ describe("staff console look", () => {
     expect(phone).toMatch(/border-radius: 0;/);
     expect(phone).toMatch(/margin-bottom: 8px;/);
   });
+
+  it("wrapped table text keeps a minimum width so ordinary words are not split", () => {
+    expect(block(".cell-text")).toMatch(/min-width: 14ch;/);
+  });
 });

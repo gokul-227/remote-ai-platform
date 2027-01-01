@@ -1813,6 +1813,8 @@ td.actions .row {
 
 /* Long text in a cell wraps at a readable width; ids are small and break anywhere. */
 .cell-text {
+  /* Long links may still break anywhere, but ordinary words keep a column wide enough to stay whole. */
+  min-width: 14ch;
   max-width: 420px;
   font-weight: 400;
   white-space: pre-wrap;

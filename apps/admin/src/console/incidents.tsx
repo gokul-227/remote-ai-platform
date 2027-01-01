@@ -19,6 +19,7 @@ import {
   Badge,
   human,
   useSort,
+  actionLabel,
 } from "./kit";
 
 interface Incident {
@@ -352,7 +353,7 @@ function IncidentDetail({ id, writable, changed }: { id: string; writable: boole
       />
       {activity.data?.map((a) => (
         <article className="card timeline-card" key={a.id}>
-          <strong>{human(a.action.replace(/^admin\./, ""))}</strong>
+          <strong>{actionLabel(a.action)}</strong>
           <div className="muted">
             {when(a.created_at)} · {a.actor_name ?? "Deleted staff"}
           </div>

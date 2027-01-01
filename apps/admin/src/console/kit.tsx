@@ -444,6 +444,51 @@ const NAMES: Record<string, string> = {
 };
 
 /** Plain words for an internal code: "partially_refunded" -> "Partially refunded", "USER_LOGIN" -> "User login". */
+/** Plain words for recorded staff and system actions; unknown codes fall back to human(). */
+const ACTIONS: Record<string, string> = {
+  "admin.user.status": "Changed account access",
+  "admin.user.role": "Changed account type",
+  "admin.user.revoke_sessions": "Signed a member out everywhere",
+  "admin.job.status": "Hid or restored a job",
+  "admin.job.delete": "Deleted a job",
+  "admin.moderation.decision": "Decided a report",
+  "admin.risk_flag.decision": "Decided a risk flag",
+  "admin.announcement.create": "Created an announcement",
+  "admin.announcement.update": "Changed an announcement",
+  "admin.project.status": "Changed a project's status",
+  "admin.incident.create": "Declared an incident",
+  "admin.bootstrap": "Set up the first staff account",
+  "incident.opened": "Opened an incident",
+  "incident.resolved": "Resolved an incident",
+  "feature_flag.update": "Changed a feature switch",
+  "staff.roles.update": "Changed staff roles",
+  "staff.member_content_access": "Opened a member's private content",
+  "support.ticket.update": "Updated a support ticket",
+  "trust.verification.verified": "Verified a member",
+  "company.domain.confirmed": "Confirmed a company domain",
+  "company.domain.removed": "Removed a company domain",
+  "company.domain.revoked": "Revoked a company domain",
+  "background.dead_letter.retry": "Retried a failed task",
+  "background.source.update": "Changed an import source",
+  "background.source.manual_import": "Started an import",
+  "background.source.board_update": "Changed import boards",
+  "background.source.validate_boards": "Checked import boards",
+  "plan.edit": "Changed a price",
+  "slack.identity.unlink": "Unlinked a Slack account",
+  "auth.staff_sign_in": "Staff sign-in",
+  "auth.sign_in_failed": "Failed sign-in",
+  "auth.staff_access_denied": "Staff access refused",
+  "auth.erasure": "Deleted an account",
+  "security.permission_change": "Permission change",
+  "security.staff_new_device": "Staff sign-in from a new device",
+  "security.staff_denied": "Staff access refused",
+  "security.auth_failures": "Repeated failed sign-ins",
+  "security.signup_spike": "Unusual number of sign-ups",
+  "security.identity_conflict": "Sign-in identity conflict",
+};
+export const actionLabel = (code?: string | null) =>
+  (code && ACTIONS[code]) || human(code?.replace(/^admin\./, ""));
+
 export const human = (code?: string | null) => {
   if (!code) return "—";
   const t = code.replace(/[_.]+/g, " ").trim().toLowerCase();
@@ -977,6 +1022,39 @@ export function useCellLabels(root: { current: HTMLElement | null }) {
     observer.observe(el, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  });
+}
+
+/**
+ * On wide screens a screen's actions float inside the page header (see globals.css). Reserve their width on the
+ * header text so the description wraps beside them instead of running underneath.
+ */
+export function useHeadActionSpace(root: { current: HTMLElement | null }) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el || typeof MutationObserver === "undefined") return;
+    let frame = 0;
+    const fit = () => {
+      frame = 0;
+      const copy = el.querySelector<HTMLElement>(".page-head-copy");
+      if (!copy) return;
+      const head = el.querySelector<HTMLElement>(".page > section:first-child > .module-head");
+      const floating = !!head && head.childElementCount > 1 && getComputedStyle(head).position === "absolute";
+      const space = floating ? `${Math.ceil(head!.getBoundingClientRect().width) + 16}px` : "";
+      if (copy.style.paddingRight !== space) copy.style.paddingRight = space;
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(fit);
+    };
+    fit();
+    const observer = new MutationObserver(schedule);
+    observer.observe(el, { childList: true, subtree: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", schedule);
       if (frame) cancelAnimationFrame(frame);
     };
   });

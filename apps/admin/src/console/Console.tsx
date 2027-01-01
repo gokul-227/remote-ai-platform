@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getSession, onSessionChange, sendCode, signOut, verifyCode, type StaffSession } from "@/lib/session";
 import { ApiError, api, publicGet } from "@/lib/client";
 import { CONSOLE_ENV, envLabel, envMatches } from "@/lib/env";
-import { AreasContext, EmptyDestination, State, errText, useCellLabels, useRailCounts } from "./kit";
+import { AreasContext, EmptyDestination, State, errText, useCellLabels, useHeadActionSpace, useRailCounts } from "./kit";
 import { Ic } from "./icons";
 import { BrandLogo } from "./logo";
 import { RailShieldArt, SignInArt } from "./illustrations";
@@ -376,6 +376,7 @@ export default function Console() {
   const search = useRef<HTMLInputElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   useCellLabels(mainRef);
+  useHeadActionSpace(mainRef);
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {
       if (

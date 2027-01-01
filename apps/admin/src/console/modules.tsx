@@ -29,6 +29,7 @@ import {
   Chips,
   useCan,
   useSort,
+  actionLabel,
 } from "./kit";
 import { SlackLink } from "./slack";
 import { ActivityChart, BarChart, DeployStatus, KpiCards, Trends, type Kpis } from "./dashboard";
@@ -362,7 +363,7 @@ export function RecentActivity() {
                 <Ic n={e.actor_role ? "user" : "zap"} s={18} />
               </span>
               <div>
-                <b>{human(e.action)}</b>
+                <b>{actionLabel(e.action)}</b>
                 <span className="muted clip">
                   {e.actor_name || (e.actor_role ? roleWord(e.actor_role) : "System")} ·{" "}
                   {e.resource_label || human(e.resource_type)}
@@ -1589,7 +1590,7 @@ export function Audit({ prefix = "", title = "Audit log" }: { prefix?: string; t
                       </div>
                     )}
                   </td>
-                  <td title={e.action}>{human(e.action.replace(/^admin\./, ""))}</td>
+                  <td title={e.action}>{actionLabel(e.action)}</td>
                   <td title={e.resource_id ?? undefined}>
                     {e.resource_label ?? human(e.resource_type)}
                     {e.resource_label ? (
