@@ -1734,7 +1734,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MatchAlertOut'
+                anyOf:
+                - $ref: '#/components/schemas/MatchAlertOut'
+                - type: 'null'
+                title: Response Get Match Alert Api V1 Jobs Saved Searches Match Alert Get
       security:
       - HTTPBearer: []
     put:
@@ -1863,6 +1866,14 @@ paths:
       security:
       - HTTPBearer: []
       parameters:
+      - name: training
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Training
       - name: query
         in: query
         required: false
@@ -2286,7 +2297,7 @@ paths:
         required: false
         schema:
           type: string
-          pattern: ^(recent|relevant|salary)$
+          pattern: ^(recent|relevant|salary|remote_first|all)$
           default: recent
           title: Sort
       - name: skip
@@ -2375,6 +2386,14 @@ paths:
       security:
       - HTTPBearer: []
       parameters:
+      - name: training
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Training
       - name: query
         in: query
         required: false
@@ -2798,7 +2817,7 @@ paths:
         required: false
         schema:
           type: string
-          pattern: ^(recent|relevant|salary)$
+          pattern: ^(recent|relevant|salary|remote_first|all)$
           default: recent
           title: Sort
       - name: skip
@@ -2845,6 +2864,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/jobs/training-groups:
+    get:
+      tags:
+      - Job Posts
+      summary: Training Groups
+      operationId: training_groups_api_v1_jobs_training_groups_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties:
+                    anyOf:
+                    - type: string
+                    - type: integer
+                    - type: 'null'
+                  type: object
+                type: array
+                title: Response Training Groups Api V1 Jobs Training Groups Get
   /api/v1/jobs/landing-snapshot:
     get:
       tags:
@@ -2913,11 +2953,7 @@ paths:
       tags:
       - Job Posts
       summary: List Sitemap Entries
-      description: |-
-        Every publicly listed job's id and dates, for the sitemap (SEO-01). The
-        job list caps pages at 100 full postings; this returns small rows so the
-        sitemap covers the whole public inventory cheaply. Public: the same jobs
-        the anonymous list shows.
+      description: Newest eligible jobs after deduplication and the global sitemap cap.
       operationId: list_sitemap_entries_api_v1_jobs_sitemap_entries_get
       parameters:
       - name: skip
@@ -3335,6 +3371,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JobPostResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/jobs/{job_id}/alternatives:
+    get:
+      tags:
+      - Job Posts
+      summary: Job Alternatives
+      operationId: job_alternatives_api_v1_jobs__job_id__alternatives_get
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    type: string
+                title: Response Job Alternatives Api V1 Jobs  Job Id  Alternatives Get
         '422':
           description: Validation Error
           content:
@@ -6943,6 +7011,70 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/external/{job_id}:
+    post:
+      tags:
+      - Applications
+      summary: External Apply
+      operationId: external_apply_api_v1_applications_external__job_id__post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      - name: answer
+        in: query
+        required: false
+        schema:
+          enum:
+          - opened
+          - 'yes'
+          - later
+          - 'no'
+          type: string
+          default: opened
+          title: Answer
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+                title: Response External Apply Api V1 Applications External  Job Id  Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/external:
+    get:
+      tags:
+      - Applications
+      summary: External Tracker
+      operationId: external_tracker_api_v1_applications_external_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties:
+                    type: string
+                  type: object
+                type: array
+                title: Response External Tracker Api V1 Applications External Get
+      security:
+      - HTTPBearer: []
   /api/v1/applications/me:
     get:
       tags:
@@ -20902,6 +21034,15 @@ components:
             $ref: '#/components/schemas/FunnelSummaryRow'
           type: array
           title: Rows
+        origins:
+          items:
+            additionalProperties:
+              anyOf:
+              - type: string
+              - type: integer
+            type: object
+          type: array
+          title: Origins
       type: object
       required:
       - rows
@@ -23368,6 +23509,7 @@ components:
           default: FIXED
         rate_amount:
           type: number
+          maximum: 9999999999.99
           exclusiveMinimum: 0.0
           title: Rate Amount
         currency:
@@ -23413,6 +23555,7 @@ components:
           title: Title
         amount:
           type: number
+          maximum: 9999999999.99
           exclusiveMinimum: 0.0
           title: Amount
         due_date:
@@ -23599,6 +23742,7 @@ components:
         rate_amount:
           anyOf:
           - type: number
+            maximum: 9999999999.99
             exclusiveMinimum: 0.0
           - type: 'null'
           title: Rate Amount
@@ -27760,11 +27904,11 @@ components:
           - type: string
           - type: 'null'
           title: Location
-          default: Remote
         is_remote:
-          type: boolean
+          anyOf:
+          - type: boolean
+          - type: 'null'
           title: Is Remote
-          default: true
         job_type:
           type: string
           title: Job Type
@@ -27992,11 +28136,11 @@ components:
           - type: string
           - type: 'null'
           title: Location
-          default: Remote
         is_remote:
-          type: boolean
+          anyOf:
+          - type: boolean
+          - type: 'null'
           title: Is Remote
-          default: true
         job_type:
           type: string
           title: Job Type
@@ -28096,6 +28240,10 @@ components:
           type: string
           format: date-time
           title: Posted At
+        source_recent:
+          type: boolean
+          title: Source Recent
+          default: false
         expired_at:
           anyOf:
           - type: string
@@ -29383,6 +29531,7 @@ components:
         amount:
           anyOf:
           - type: number
+            maximum: 9999999999.99
             minimum: 0.0
           - type: 'null'
           title: Amount
@@ -31224,6 +31373,7 @@ components:
         budget:
           anyOf:
           - type: number
+            maximum: 9999999999.99
             minimum: 0.0
           - type: 'null'
           title: Budget
@@ -34618,7 +34768,9 @@ components:
           - type: 'null'
           title: Location
         is_remote:
-          type: boolean
+          anyOf:
+          - type: boolean
+          - type: 'null'
           title: Is Remote
         job_type:
           type: string

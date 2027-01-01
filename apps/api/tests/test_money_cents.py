@@ -77,7 +77,8 @@ async def test_reads_switch_to_cents_only_behind_the_flag(
     contract_id = await _contract(client, db, test_user, auth_headers)
     off = (await client.get(f"/api/v1/contracts/{contract_id}", headers=auth_headers)).json()
     assert off["rate_amount"] == 1234.56
-    assert sorted(m["amount"] for m in off["milestones"]) == [0.30000000000000004, 19.99]
+    # F075: the column itself is exact now, so 0.1 + 0.2 is stored and read as 0.3 either way.
+    assert sorted(m["amount"] for m in off["milestones"]) == [0.3, 19.99]
     monkeypatch.setattr(settings, "MONEY_READ_CENTS", True)
     on = (await client.get(f"/api/v1/contracts/{contract_id}", headers=auth_headers)).json()
     assert on["rate_amount"] == 1234.56

@@ -6,7 +6,9 @@ and escrow release/refund financial workflows.
 """
 
 import uuid
+from collections.abc import Iterable
 from datetime import UTC, datetime
+from decimal import Decimal
 
 import stripe
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -65,7 +67,7 @@ def _build_transaction_response(
         payee_id=p.payee_id,
         payer=_party_summary(payer) if payer else None,
         payee=_party_summary(payee) if payee else None,
-        amount=p.amount,
+        amount=float(p.amount),
         currency=p.currency,
         status=p.status,
         provider=p.provider,
@@ -82,6 +84,11 @@ async def _enrich_transaction(
     payer = await db.get(User, p.payer_id)
     payee = await db.get(User, p.payee_id)
     return _build_transaction_response(p, payer, payee, client_secret)
+
+
+def _total(amounts: Iterable[Decimal]) -> float:
+    """Exact sum of stored amounts, sent as the same JSON number as before."""
+    return float(sum(amounts, Decimal(0)))
 
 
 @router.get(
@@ -108,14 +115,14 @@ async def get_wallet_balance(
     by_currency = [
         CurrencyBalance(
             currency=cur,
-            escrow_held=round(
-                sum(p.amount for p in (*payer_txs, *payee_txs) if p.currency == cur and p.status == "ESCROWED"), 2
+            escrow_held=_total(
+                p.amount for p in (*payer_txs, *payee_txs) if p.currency == cur and p.status == "ESCROWED"
             ),
-            total_earned=round(sum(p.amount for p in payee_txs if p.currency == cur and p.status == "RELEASED"), 2),
-            total_spent=round(
-                sum(p.amount for p in payer_txs if p.currency == cur and p.status in {"RELEASED", "ESCROWED"}), 2
+            total_earned=_total(p.amount for p in payee_txs if p.currency == cur and p.status == "RELEASED"),
+            total_spent=_total(
+                p.amount for p in payer_txs if p.currency == cur and p.status in {"RELEASED", "ESCROWED"}
             ),
-            total_released=round(sum(p.amount for p in payer_txs if p.currency == cur and p.status == "RELEASED"), 2),
+            total_released=_total(p.amount for p in payer_txs if p.currency == cur and p.status == "RELEASED"),
         )
         for cur in currencies
     ]

@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.money import money
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.auth.staff_access import acts_as_admin
@@ -73,7 +74,7 @@ def _build_contract_response(
         rate_amount=(
             from_cents(contract.rate_amount_cents, contract.rate_amount)
             if settings.MONEY_READ_CENTS
-            else contract.rate_amount
+            else float(contract.rate_amount)
         ),
         currency=contract.currency,
         status=contract.status,
@@ -274,7 +275,7 @@ async def update_contract(
     if data.rate_type is not None:
         contract.rate_type = data.rate_type
     if data.rate_amount is not None:
-        contract.rate_amount = data.rate_amount
+        contract.rate_amount = money(data.rate_amount)
     if data.terms is not None:
         contract.terms = data.terms
     if data.start_date is not None:

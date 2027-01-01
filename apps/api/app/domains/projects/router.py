@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.quality_engine import QualityEngineAgent
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.money import MONEY_MAX
 from app.core.schemas import HttpUrlListIn
 from app.domains.analytics.service import emit_analytics_event
 from app.domains.auth.dependencies import get_current_user, require_role
@@ -92,7 +93,7 @@ class ProjectCreate(BaseModel):
     description: str = Field(min_length=1)
     technologies: list[str] = Field(default_factory=list)
     timeline: str | None = None
-    budget: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    budget: float | None = Field(default=None, ge=0, le=MONEY_MAX, allow_inf_nan=False)
     company_id: uuid.UUID | None = None
     member_ids: list[uuid.UUID] = Field(default_factory=list)
 
@@ -134,7 +135,7 @@ class MilestoneCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     description: str | None = None
     position: int = Field(default=0, ge=0)
-    amount: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    amount: float | None = Field(default=None, ge=0, le=MONEY_MAX, allow_inf_nan=False)
     due_date: datetime | None = None
     contract_milestone_id: uuid.UUID | None = None
 
@@ -1254,7 +1255,7 @@ async def create_sandbox_escrow(
         project.id,
         current_user.id,
         "PAYMENT_ESCROWED",
-        {"payment_id": str(payment.id), "amount": payment.amount, "currency": payment.currency},
+        {"payment_id": str(payment.id), "amount": float(payment.amount), "currency": payment.currency},
     )
     return {
         "id": str(payment.id),
@@ -1262,7 +1263,7 @@ async def create_sandbox_escrow(
         "task_id": str(payment.task_id) if payment.task_id else None,
         "payer_id": str(payment.payer_id),
         "payee_id": str(payment.payee_id),
-        "amount": payment.amount,
+        "amount": float(payment.amount),
         "currency": payment.currency,
         "status": payment.status,
         "provider": payment.provider,
@@ -1295,7 +1296,7 @@ async def release_sandbox_payment(
         project.id,
         current_user.id,
         "PAYMENT_RELEASED",
-        {"payment_id": str(payment.id), "amount": payment.amount, "currency": payment.currency},
+        {"payment_id": str(payment.id), "amount": float(payment.amount), "currency": payment.currency},
     )
     await notify_user(
         db,
@@ -1327,7 +1328,7 @@ async def refund_sandbox_payment(
         project.id,
         current_user.id,
         "PAYMENT_REFUNDED",
-        {"payment_id": str(payment.id), "amount": payment.amount, "currency": payment.currency},
+        {"payment_id": str(payment.id), "amount": float(payment.amount), "currency": payment.currency},
     )
     await notify_user(
         db,

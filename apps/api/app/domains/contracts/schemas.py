@@ -7,11 +7,12 @@ from typing import Any
 from pydantic import BaseModel, Field, model_validator
 
 from app.core.config import settings
+from app.core.money import MONEY_MAX
 
 
 class ContractMilestoneCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
-    amount: float = Field(gt=0, allow_inf_nan=False)
+    amount: float = Field(gt=0, le=MONEY_MAX, allow_inf_nan=False)
     due_date: datetime | None = None
 
 
@@ -46,7 +47,7 @@ class ContractCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     scope_description: str = Field(min_length=1)
     rate_type: str = Field(default="FIXED", pattern="^(FIXED|HOURLY|MONTHLY)$")
-    rate_amount: float = Field(gt=0, allow_inf_nan=False)
+    rate_amount: float = Field(gt=0, le=MONEY_MAX, allow_inf_nan=False)
     currency: str = Field(default="USD", max_length=3)
     terms: str | None = None
     start_date: datetime | None = None
@@ -58,7 +59,7 @@ class ContractUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
     scope_description: str | None = None
     rate_type: str | None = Field(default=None, pattern="^(FIXED|HOURLY|MONTHLY)$")
-    rate_amount: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    rate_amount: float | None = Field(default=None, gt=0, le=MONEY_MAX, allow_inf_nan=False)
     terms: str | None = None
     start_date: datetime | None = None
     end_date: datetime | None = None
