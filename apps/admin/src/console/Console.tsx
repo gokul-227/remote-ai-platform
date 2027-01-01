@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getSession, onSessionChange, sendCode, signOut, verifyCode, type StaffSession } from "@/lib/session";
 import { ApiError, api, publicGet } from "@/lib/client";
 import { CONSOLE_ENV, envLabel, envMatches } from "@/lib/env";
-import { AreasContext, State, errText, useCellLabels, useRailCounts } from "./kit";
+import { AreasContext, EmptyDestination, State, errText, useCellLabels, useRailCounts } from "./kit";
 import { Ic } from "./icons";
 import { BrandLogo } from "./logo";
 import { RailShieldArt, SignInArt } from "./illustrations";
@@ -889,18 +889,20 @@ export default function Console() {
             </section>
           )}
           <div className="page" key={screen} data-screen={screen}>
-            {!permsReady ? (
-              <State loading />
-            ) : can(screen) ? (
-              view[screen]
-            ) : (
-              <State
-                empty
-                emptyIcon="shield"
-                emptyTitle="Your staff role does not cover this screen"
-                emptyHint="Ask a super administrator to change your roles under Staff & roles if you need it."
-              />
-            )}
+            <EmptyDestination.Provider value={ALL.find((item) => item.key !== screen && can(item.key)) ?? null}>
+              {!permsReady ? (
+                <State loading />
+              ) : can(screen) ? (
+                view[screen]
+              ) : (
+                <State
+                  empty
+                  emptyIcon="shield"
+                  emptyTitle="Your staff role does not cover this screen"
+                  emptyHint="Ask a super administrator to change your roles under Staff & roles if you need it."
+                />
+              )}
+            </EmptyDestination.Provider>
           </div>
           <footer className="foot">
             <span>Remote AI Platform · Operations</span>

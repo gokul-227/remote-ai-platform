@@ -180,3 +180,16 @@ it("can resend a staff code without submitting an old code", async () => {
   expect(verifyCode).not.toHaveBeenCalled();
   expect(document.activeElement).toBe(field);
 });
+
+it("offers an accessible destination when a support role cannot open the dashboard", async () => {
+  window.location.hash = "overview";
+  api.mockImplementation(async (path: string) => {
+    if (path === "/auth/me") return { data: { id: "staff", email: "staff@example.test", role: "ADMIN" } };
+    if (path === "/admin/me/permissions") return { data: { read_areas: ["support"] } };
+    throw new Error("offline");
+  });
+  render(<Console />);
+  const link = await screen.findByRole("link", { name: "Open Ticket queue" });
+  expect(link.getAttribute("href")).toBe("#tickets");
+  expect(screen.queryByText("Go to dashboard")).toBeNull();
+});

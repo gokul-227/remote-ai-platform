@@ -51,6 +51,10 @@ export function useLoad<T>(path: string | null) {
  * Areas this staff member's roles may read (`read_areas` from /admin/me/permissions); null while
  * unknown, which hides nothing. Display only: the API checks every request itself.
  */
+export const EmptyDestination = createContext<{ key: string; label: string } | null>({
+  key: "overview",
+  label: "Dashboard",
+});
 export const AreasContext = createContext<string[] | null>(null);
 export function useCan() {
   const areas = useContext(AreasContext);
@@ -250,6 +254,7 @@ export function State({
   emptyIcon?: string;
   action?: ReactNode;
 }) {
+  const destination = useContext(EmptyDestination);
   if (error)
     return (
       <div className="card error-state" role="alert">
@@ -282,11 +287,11 @@ export function State({
         <EmptyStateArt variant={emptyIcon ?? "inbox"} />
         <h3>{emptyTitle ?? "Nothing here yet"}</h3>
         <p className="muted">{emptyHint ?? "New records show up here as soon as they are created."}</p>
-        {action ?? (
-          <a className="btn empty-action" href="#overview">
-            Go to dashboard
+        {action ?? (destination && (
+          <a className="btn empty-action" href={`#${destination.key}`}>
+            {destination.key === "overview" ? "Go to dashboard" : `Open ${destination.label}`}
           </a>
-        )}
+        ))}
       </div>
     );
   return null;
