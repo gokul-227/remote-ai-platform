@@ -902,7 +902,12 @@ export function PersonPage({ id: given }: { id?: string }) {
           <More
             items={[
               ...(isMember(user) && !self
-                ? ([["Invite to job", "briefcase", () => setOpen("invite")]] as [string, string, () => void][])
+                ? ([
+                    ["Invite to job", "briefcase", () => setOpen("invite")],
+                    ...(canHire
+                      ? []
+                      : [["Make an offer", "file", () => goRoute("contracts?hire=" + encodeURIComponent(p.user_id))]]),
+                  ] as [string, string, () => void][])
                 : []),
               ...(shared
                 ? ([["Share profile", "send", () => setOpen("share")]] as [string, string, () => void][])

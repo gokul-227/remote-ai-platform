@@ -42,7 +42,7 @@ const CoJobs = lazy(() => import("./home/co_jobs").then((m) => ({ default: m.CoJ
 const PersonPage = lazy(() => import("./ProfilePage").then((m) => ({ default: m.PersonPage })));
 const Profile = lazy(() => import("./ProfilePage").then((m) => ({ default: m.Profile })));
 const JobDetail = lazy(() => import("./rap_pages").then((m) => ({ default: m.JobDetail })));
-const ContractSign = lazy(() => import("./rap_pages").then((m) => ({ default: m.ContractSign })));
+const ContractSign = lazy(() => import("./ContractPages").then((m) => ({ default: m.ContractSign })));
 const Workspace = lazy(() => import("./rap_pages").then((m) => ({ default: m.Workspace })));
 const CodeReview = lazy(() => import("./github/CodeReview").then((m) => ({ default: m.CodeReview })));
 const GitHub = lazy(() => import("./github/GitHub").then((m) => ({ default: m.GitHub })));
@@ -58,7 +58,7 @@ const Projects = lazy(() => import("./rap_projects").then((m) => ({ default: m.P
 const TalentMatching = lazy(() => import("./rap_talent").then((m) => ({ default: m.TalentMatching })));
 const Work = lazy(() => import("./rap_work").then((m) => ({ default: m.Work })));
 const Talent = lazy(() => import("./rap_work").then((m) => ({ default: m.Talent })));
-const Contracts = lazy(() => import("./rap_work").then((m) => ({ default: m.Contracts })));
+const Contracts = lazy(() => import("./ContractPages").then((m) => ({ default: m.Contracts })));
 const Earnings = lazy(() => import("./rap_work").then((m) => ({ default: m.Earnings })));
 const CoPayments = lazy(() => import("./rap_work").then((m) => ({ default: m.CoPayments })));
 const TaskMarketplace = lazy(() => import("./rap_work").then((m) => ({ default: m.TaskMarketplace })));
