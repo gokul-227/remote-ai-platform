@@ -3185,7 +3185,7 @@ paths:
       tags:
       - Job Posts
       summary: Get Employer
-      description: One employer by URL slug; 404 when it has no live remote jobs.
+      description: One employer by URL slug (`count` is its remote jobs); 404 when it has no live jobs.
       operationId: get_employer_api_v1_jobs_employers__slug__get
       parameters:
       - name: slug
