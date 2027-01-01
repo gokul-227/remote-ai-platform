@@ -1,5 +1,5 @@
-import { sure } from "./sure";
 import { useState } from "react";
+import { sure } from "./sure";
 import { ErrorState, LoadingState } from "./rap_workkit";
 import { ProjectWorkspace } from "./ProjectWorkspace";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -9,7 +9,7 @@ import { ProjectReports } from "./ProjectReports";
 import { addProjectMember } from "./ProjectPanels";
 import { PeoplePicker } from "./inbox/PeoplePicker";
 import { useApi, dateTime, goRoute, isMember, statusOf } from "./live";
-import { Ic, Av, Btn, Card, Modal, cx, Field, inputCls, Notice, TableScroll } from "./rap_kit";
+import { Ic, Av, Btn, Card, Modal, cx, Field, inputCls, Notice, TableScroll, TitleBand } from "./rap_kit";
 import { BacklogView, type SprintDraft } from "./boards/Backlog";
 import { BoardView, type GroupBy } from "./boards/Board";
 import { IssueDialog } from "./boards/IssueDialog";
@@ -313,19 +313,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   if (!projects.length)
     return (
       <div className="rap-pj-start">
-        <header className="rap-pj-start-head">
-          <span className="rap-pj-start-art" aria-hidden>
-            <svg viewBox="0 0 64 64" width="56" height="56">
-              <rect x="4" y="10" width="16" height="44" rx="5" fill="currentColor" opacity=".4" />
-              <rect x="24" y="10" width="16" height="30" rx="5" fill="currentColor" opacity=".7" />
-              <rect x="44" y="10" width="16" height="20" rx="5" fill="currentColor" />
-            </svg>
-          </span>
-          <div>
-            <h1>Projects</h1>
-            <p>A board, backlog, sprints, timeline and reports for work you plan with others.</p>
-          </div>
-        </header>
+        <TitleBand title="Projects" tone="violet" art="projects" />
         {needsOrg ? (
           <OrgSetup what="Project boards" />
         ) : company ? (
@@ -427,7 +415,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
     </select>
   );
   const removeProject = async () => {
-    if (!(await sure("Delete this project?", "Delete project", "Its board goes away for the whole team."))) return;
+    if (!(await sure("Delete this project?", "Delete project", "Its board and tasks are removed for everyone."))) return;
     try {
       await api.delete(`/projects/${pid}`);
       setPid(null);
