@@ -632,7 +632,6 @@ export function Jobs() {
                 jobPlace(sel.raw),
                 sel.easy && applicants != null && applicants + " " + (applicants === 1 ? "applicant" : "applicants"),
                 sel.post && `Posted ${sel.post}`,
-                activelyRecruiting(sel.raw) && "Posted recently",
               ]
                 .filter(Boolean)
                 .join(" · ")}
