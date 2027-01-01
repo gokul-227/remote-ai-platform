@@ -1,4 +1,4 @@
-import { workStyle } from "@/lib/workStyle";
+import { geography, workStyle } from "@/lib/workStyle";
 import { safeHref, toFigmaJob, type ApiJob } from "./live";
 import { Lg, Tag, RichText } from "./rap_kit";
 
@@ -34,7 +34,7 @@ export function JobHeading({
           <p className="font-semibold">{fj.co}</p>
           <p className="text-sm text-slate-500">
             {[
-              job.location,
+              geography(job),
               fj.post && "Posted " + fj.post,
               fj.easy &&
                 typeof job.applicant_count === "number" &&

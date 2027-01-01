@@ -1,4 +1,4 @@
-import { workStyle } from "@/lib/workStyle";
+import { geography, workStyle } from "@/lib/workStyle";
 import { internalPublicReadHeaders } from "./internalPublicRead";
 import { permitsGoogleJobs } from "./jobSources";
 
@@ -73,7 +73,7 @@ export function jobHighlights(job: PublicJob): [string, string][] {
   }
   const workplace = workStyle(job);
   if (workplace) out.push(["Workplace", workplace]);
-  if (job.location) out.push(["Location", job.location]);
+  if (geography(job)) out.push(["Location", geography(job)]);
   const countries = inferCountries(job.location);
   if (job.is_remote && countries.length) out.push(["Hiring in", countries.join(", ") + " (as named in the listing)"]);
   if (job.region) out.push(["Region", job.region.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase())]);

@@ -59,7 +59,7 @@ export default async function JobPage({ params }: Props) {
   if (!job) notFound();
   const where = jobPlace(job);
   const site = SITE_URL || "https://remoteaiplatform.com";
-  const highlights = jobHighlights(job);
+  const highlights = jobHighlights(job).filter(([key]) => key !== "Workplace" && key !== "Location");
   const topics = topicsForJob(job);
   // Hub and spoke: home → all jobs → the job's main category → the job.
   const trail: [string, string][] = [

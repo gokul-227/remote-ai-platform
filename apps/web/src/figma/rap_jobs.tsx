@@ -1,4 +1,4 @@
-import { workStyle } from "@/lib/workStyle";
+import { geography, workStyle } from "@/lib/workStyle";
 import { CoverDraftButton } from "./CoverDraft";
 import { ScreeningField, type ScreeningQ } from "./ScreeningField";
 import { JobDiscovery, JobOptions, savedFilters, type Search } from "./JobDiscovery";
@@ -600,7 +600,7 @@ export function Jobs() {
             <h2 className="rap-job-detail-title">{sel.t}</h2>
             <p className="rap-job-detail-meta">
               {[
-                sel.loc,
+                geography(sel.raw),
                 sel.easy && applicants != null && applicants + " " + (applicants === 1 ? "applicant" : "applicants"),
                 sel.post && `Posted ${sel.post}`,
                 activelyRecruiting(sel.raw) && "Posted recently",

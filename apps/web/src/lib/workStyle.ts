@@ -9,9 +9,11 @@ export function workStyle(job: JobStyle) {
   }
 }
 
-export function jobPlace(job: JobStyle) {
+export function geography(job: JobStyle) {
   const location = job.location?.trim();
-  const style = workStyle(job);
-  return location && !/^(remote|hybrid|on-?site|not specified)$/i.test(location)
-    ? `${location} · ${style}` : style;
+  return location && !/^(remote|hybrid|on-?site|not specified)$/i.test(location) ? location : "";
+}
+
+export function jobPlace(job: JobStyle) {
+  return [geography(job), workStyle(job)].filter(Boolean).join(" · ");
 }
