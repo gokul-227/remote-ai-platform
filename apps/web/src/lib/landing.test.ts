@@ -12,7 +12,6 @@ import {
 } from "./landing";
 import { PLACES, TOPICS } from "./seo";
 import { websiteJsonLd } from "./brand";
-import { titleMonth } from "./seoContent";
 import { employerSpec, placeSpec, roleSkillSpec, topicPlaceSpec, topicSpec } from "@/app/remote-jobs/specs";
 import { landingMetadata } from "@/app/remote-jobs/Landing";
 import { GONE_HTML, proxy } from "@/proxy";
@@ -127,12 +126,12 @@ describe("landing metadata", () => {
     vi.useRealTimers();
     expect(md.alternates?.canonical).toBe("/remote-jobs/python?page=2");
     expect(md.title).toContain("Remote Python jobs (120)");
-    expect(md.title).toContain(titleMonth().short);
+    expect(md.title).toContain("Dec 2026");
     expect(String(md.title)).toMatch(/page 2|p\.2/);
     expect(String(md.title).length).toBeLessThanOrEqual(65);
     expect(md.description).toContain("14 new this week");
     expect(md.description).toContain("25% list pay");
-    expect(md.description).toContain(titleMonth().long);
+    expect(md.description).toContain("December 2026");
     expect(String(md.description).length).toBeLessThanOrEqual(158);
     expect(md.openGraph?.title).toBe(md.title);
     expect(md.twitter?.title).toBe(md.title);
