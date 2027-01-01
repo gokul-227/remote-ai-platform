@@ -1,3 +1,4 @@
+import { useOutboundApply } from "./useOutboundApply";
 import { geography, workStyle } from "@/lib/workStyle";
 import { CoverDraftButton } from "./CoverDraft";
 import { ScreeningField, type ScreeningQ } from "./ScreeningField";
@@ -132,6 +133,7 @@ export function Jobs() {
     limit: 50,
   });
   const [notice, setNotice] = useState("");
+  const { openExternal, prompt } = useOutboundApply(setNotice);
   const detailRef = useRef<HTMLElement>(null);
   const resultRefs = useRef(new Map<string, HTMLButtonElement>());
   const selectJob = (id: string) => {
@@ -211,15 +213,6 @@ export function Jobs() {
       setNotice(extractErrorMessage(e, "Couldn’t update saved jobs."));
     }
   };
-  const [outbound, setOutbound] = useState<{ id: string; title: string } | null>(null);
-  const [returned, setReturned] = useState(false);
-  useEffect(() => {
-    if (!outbound) return;
-    const show = () => setReturned(true);
-    window.addEventListener("focus", show);
-    return () => window.removeEventListener("focus", show);
-  }, [outbound]);
-
   const startApply = () => {
     if (!sel) return;
     if (!user) {
@@ -229,13 +222,7 @@ export function Jobs() {
     }
     if (!sel.easy) {
       const link = safeHref(sel.raw.external_url);
-      if (link) {
-        window.open(link, "_blank", "noopener");
-        setReturned(false);
-        setOutbound({ id: sel.id, title: sel.t });
-        void api.post(`/applications/external/${sel.id}`).catch(() =>
-          setNotice("Couldn’t update your tracker. Please try again."));
-      }
+      if (link) openExternal(sel.id, sel.t, link);
       else
         setNotice(
           "This listing was imported from another job board and has no application link. Apply on the original board.",
@@ -760,19 +747,7 @@ export function Jobs() {
           retry={recent.reload}
         />
       )}
-      <Modal open={returned && !!outbound} onClose={() => setReturned(false)} title="Did you apply?">
-        <p>{outbound?.title}</p>
-        <div className="flex flex-wrap gap-2">
-          {Object.entries({ yes: "Yes", later: "Not yet", no: "Not for me" }).map(([answer, label]) =>
-            <button key={answer} className="rap-pill-btn" onClick={async () => {
-              try {
-                await api.post(`/applications/external/${outbound?.id}?answer=${answer}`);
-                setOutbound(null);
-                setNotice("Tracker updated.");
-              } catch { setNotice("Couldn’t update your tracker. Please try again."); }
-            }}>{label}</button>)}
-        </div>
-      </Modal>
+      {prompt}
       <Modal open={apply && !!sel} onClose={() => setApply(false)} title={"Apply to " + (sel?.co ?? "")}>
         <div className="mb-4">
           <Bar v={((step + 1) / steps.length) * 100} c="bg-brand" />

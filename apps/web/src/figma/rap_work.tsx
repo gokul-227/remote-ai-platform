@@ -1,3 +1,4 @@
+import { useOutboundApply } from "./useOutboundApply";
 import { FreelancerReviews } from "./FreelancerReviews";
 import { ReviewTrustNote } from "./review_trust_note";
 import { ProposalForm, ProposalList, buckets } from "./WorkProposals";
@@ -53,6 +54,7 @@ export function Work() {
   const [expanded, setExpanded] = useState<string[]>([]);
   const [prop, setProp] = useState(false);
   const [notice, setNotice] = useState("");
+  const { openExternal, prompt } = useOutboundApply(setNotice);
   const [where, setWhere] = useState("");
   const [filters, setFilters] = useState<Filters>({});
   const [panelOpen, setPanelOpen] = useState(false);
@@ -122,7 +124,7 @@ export function Work() {
     if (!user) return goRoute("login");
     if (!cur.easy) {
       const link = safeHref(cur.raw.external_url);
-      if (link) window.open(link, "_blank", "noopener");
+      if (link) openExternal(cur.id, cur.t, link);
       return;
     }
     setProp(true);
@@ -483,6 +485,7 @@ export function Work() {
           }}
         />
       )}
+      {prompt}
       <Notice text={notice} onDismiss={() => setNotice("")} />
     </div>
   );
