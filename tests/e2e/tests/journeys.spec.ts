@@ -104,9 +104,7 @@ test("a professional signs up, builds a profile, saves the job and applies", asy
     .getByRole("button", { name: "Apply now", exact: true })
     .click();
   const dialog = page.getByRole("dialog", { name: /apply to/i });
-  for (let i = 0; i < 2; i++) await dialog.getByRole("button", { name: "Next" }).click();
   await dialog.getByLabel("Cover note (optional)").fill("I'd love to draw for you.");
-  await dialog.getByRole("button", { name: "Next" }).click();
   await dialog.getByRole("button", { name: "Submit application" }).click();
   // A success screen with the way to the tracker (flows.md broken #9).
   const done = page.getByRole("dialog", { name: "Application sent" });

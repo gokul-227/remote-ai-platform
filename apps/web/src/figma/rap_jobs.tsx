@@ -1,12 +1,11 @@
 import { Photo, photoFor } from "@/components/Photo";
-import { Art } from "@/components/Art";
 import { useOutboundApply } from "./useOutboundApply";
-import { jobPlace } from "@/lib/workStyle";
 import { createPortal } from "react-dom";
 import { usePanelSlot } from "./panel_slot";
 import { ApplySuccess, type Applied } from "./ApplySuccess";
-import { CoverDraftButton } from "./CoverDraft";
-import { ScreeningField, type ScreeningQ } from "./ScreeningField";
+import { ApplySheet } from "./ApplySheet";
+import { JobHeading } from "./JobHeading";
+import { JobMatch, type JobMatchData } from "./JobMatch";
 import { JobDiscovery, JobOptions, savedFilters, type Search } from "./JobDiscovery";
 import { ReviewTrustNote } from "./review_trust_note";
 import { ProfileHistory } from "./ProfileHistory";
@@ -37,7 +36,7 @@ import {
   type Filters,
 } from "@/lib/jobFilters";
 import { useAuth } from "@/lib/auth";
-import { UpgradeLink, PromotionChip, PaidPlacements, ApplicationsLeft, paymentRequired } from "./rap_billing";
+import { UpgradeLink, PromotionChip, PaidPlacements, ApplicationsLeft } from "./rap_billing";
 import { CompanyBranding, OpenToOpportunitiesBanner } from "./rap_billing_extras";
 import {
   useApi,
@@ -129,16 +128,6 @@ export function Jobs() {
     }
   });
   const [apply, setApply] = useState(false);
-  const [step, setStep] = useState(0);
-  const [note, setNote] = useState("");
-  // Screening answers (question id -> text) and attached file ids for this application.
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [attachIds, setAttachIds] = useState<string[]>([]);
-  const myFilesQ = useApi<{ id: string; name: string; kind: string; mime: string | null }[]>(apply ? "/files" : null, {
-    view: "mine",
-    sort: "updated",
-    limit: 50,
-  });
   const [notice, setNotice] = useState("");
   const { openExternal, prompt } = useOutboundApply(setNotice);
   const detailRef = useRef<HTMLElement>(null);
@@ -198,20 +187,11 @@ export function Jobs() {
   useTrackView("job", selId ? sel?.id : null);
   const saved = new Set((savedQ.data ?? []).map((j) => j.id));
   const applied = new Set((appsQ.data ?? []).filter((a) => a.application.status !== "WITHDRAWN").map((a) => a.job.id));
-  const matchQ = useApi<{
-    overall_score: number;
-    skill_score: number;
-    experience_score: number;
-    timezone_score: number;
-    compensation_score: number;
-    matching_skills: string[];
-    missing_skills: string[];
-  }>(engineer && sel ? `/matching/jobs/${sel.id}` : null);
+  const matchQ = useApi<JobMatchData>(engineer && sel ? `/matching/jobs/${sel.id}` : null);
   const similar = sel
     ? list.filter((j) => j.id !== sel.id && j.tags.some((t) => sel.tags.includes(t))).slice(0, 3)
     : [];
   const applicants = jobsQ.data?.find((j) => j.id === sel?.id)?.applicant_count;
-  const steps = ["Contact info", "Resume", "Additional questions", "Review"];
   const toggleSave = async (id: string) => {
     if (!engineer) return;
     try {
@@ -237,39 +217,7 @@ export function Jobs() {
         );
       return;
     }
-    if (!user) {
-      goRoute("login");
-      return;
-    }
     setApply(true);
-    setStep(0);
-    setNote("");
-    setAnswers({});
-    setAttachIds([]);
-  };
-  const questions: ScreeningQ[] = sel?.raw?.screening_questions ?? [];
-  const missingRequired = questions.some((q) => q.required !== false && !(answers[q.id] ?? "").trim());
-  const submit = async () => {
-    if (!sel) return;
-    try {
-      await api.post(`/applications/jobs/${sel.id}`, {
-        cover_note: note.trim() || undefined,
-        answers: Object.entries(answers)
-          .filter(([, a]) => a.trim())
-          .map(([question_id, answer]) => ({ question_id, answer: answer.trim() })),
-        attachment_ids: attachIds,
-      });
-      // A clear success screen with the way to the tracker (flows.md broken #9), not only a notice.
-      setAppliedTo({ title: sel.t, company: sel.co });
-      appsQ.reload();
-      return;
-    } catch (e) {
-      // The weekly-limit 402 opens the upgrade sheet (rap_upgrade.tsx) instead of a notice.
-      const code = (e as { response?: { data?: { code?: string } } })?.response?.data?.code;
-      if (code !== "APPLICATION_LIMIT") setNotice(extractErrorMessage(e, "We couldn't submit your application."));
-      if (paymentRequired(e)) setApplyLimit(true);
-    }
-    setApply(false);
   };
   const setFilters = useCallback((next: Filters) => {
     setHidden([]);
@@ -342,15 +290,11 @@ export function Jobs() {
           };
   return (
     <div className="rap-jobs-page">
-      <div className="rap-member-heading rap-head-visual rap-head-slim" data-cat="blue">
-        <div className="rap-head-copy">
-          <h1>Search jobs</h1>
-          <p>Remote, hybrid and on-site roles from employers and job boards, refreshed every few hours.</p>
-        </div>
-        <Art name="jobs" className="rap-head-art" />
-      </div>
-      {engineer && <PreferenceBar />}
       <div className="rap-jobs-search">
+        <div className="rap-jobs-top">
+          <h1>Find your next job</h1>
+          {engineer && <PreferenceBar />}
+        </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -373,7 +317,7 @@ export function Jobs() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder='Title, skill or company — "exact phrase"'
+              placeholder="Title, skill or company"
               aria-label="Search jobs"
             />
           </div>
@@ -398,6 +342,7 @@ export function Jobs() {
               aria-checked={!!alertSearch?.alerts}
               className="rap-pill-btn soft"
             >
+              <Ic n="bell" s={18} />
               {alertSearch?.alerts ? "Job alert on" : "Job alert off"}
             </button>
           )}
@@ -519,15 +464,12 @@ export function Jobs() {
                   ) : (
                     <Lg name={j.co} s={48} r={6} />
                   )}
-                  <span className="rap-job-row-pic" aria-hidden="true">
-                    <Photo name={photoFor(j.t, j.id)} sizes="110px" />
-                  </span>
                   <span className="rap-job-row-text">
                     <span className="rap-job-row-title">{j.t}</span>
                     <span className="rap-job-row-co">{j.co}</span>
-                    <span className="rap-job-row-loc">
-                      {j.loc}
-                      {j.type && ` (${j.type})`}
+                    <span className="rap-job-row-facts">
+                      {j.pay && <b>{j.pay}</b>}
+                      <span>{[j.loc, j.type].filter(Boolean).join(" · ")}</span>
                     </span>
                     <span className="rap-job-row-meta">
                       <span className="rap-job-row-fresh">{j.post}</span>
@@ -621,41 +563,7 @@ export function Jobs() {
             >
               Back to results
             </button>
-            <div className="rap-job-hero" aria-hidden="true">
-              <Photo name={photoFor(sel.t, sel.id)} sizes="900px" />
-            </div>
-            <div className="rap-job-detail-co">
-              {safeHref(sel.raw.company_logo) ? (
-                <Av name={sel.co} s={56} src={safeHref(sel.raw.company_logo)} />
-              ) : (
-                <Lg name={sel.co} s={56} r={6} />
-              )}
-              <span>{sel.co}</span>
-            </div>
-            <h2 className="rap-job-detail-title">{sel.t}</h2>
-            <p className="rap-job-detail-meta">
-              {[
-                jobPlace(sel.raw),
-                sel.easy && applicants != null && applicants + " " + (applicants === 1 ? "applicant" : "applicants"),
-                sel.post && `Posted ${sel.post}`,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            <ul className="rap-job-chips" aria-label="Job highlights">
-              {[
-                sel.type,
-                sel.lvl,
-                sel.pay,
-              ]
-                .filter(Boolean)
-                .map((l) => (
-                  <li key={l} className="rap-job-chip">
-                    <Ic n="check" s={14} />
-                    {l}
-                  </li>
-                ))}
-            </ul>
+            <JobHeading as="h2" job={{ ...sel.raw, applicant_count: applicants }} />
             <div className="rap-job-actions">
               {applied.has(sel.id) ? (
                 <span className="rap-pill-btn applied">
@@ -690,51 +598,18 @@ export function Jobs() {
             <JobOptions key={sel.id} job={sel.raw} member={!!user} />
             {engineer && (
               <div className="rap-job-match">
-                <div className="rap-job-match-head">
-                  <h3>
-                    <Ic n="spark" s={18} />
-                    How you match
-                  </h3>
-                  {m && <span>{Math.round(m.overall_score)}%</span>}
-                </div>
+                <h3>How you match</h3>
                 {m ? (
+                  <JobMatch m={m} onAddSkills={() => goRoute("profile")} />
+                ) : matchQ.loading ? (
+                  <p>Calculating your match…</p>
+                ) : statusOf(matchQ.error) === 404 ? (
                   <>
-                    <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                      {[
-                        ["Skills", m.skill_score],
-                        ["Experience", m.experience_score],
-                        ["Time zone", m.timezone_score],
-                        ["Compensation", m.compensation_score],
-                      ].map(([l, v]) => (
-                        <div key={String(l)}>
-                          <div className="mb-1 flex justify-between text-xs font-semibold text-slate-600">
-                            <span>{l}</span>
-                            <span>{Math.round(Number(v))}%</span>
-                          </div>
-                          <Bar v={Number(v)} c="bg-brand" />
-                        </div>
-                      ))}
-                    </div>
-                    {m.matching_skills.length > 0 && (
-                      <p className="mt-3 text-sm text-emerald-700">
-                        Strong: {m.matching_skills.slice(0, 4).join(", ")}.
-                      </p>
-                    )}
-                    {m.missing_skills.length > 0 && (
-                      <p className="text-sm text-amber-800">
-                        Gap: {m.missing_skills.slice(0, 3).join(", ")} appear in the requirements but not on your
-                        profile.
-                      </p>
-                    )}
+                    <p>Complete your professional profile to see how you match this role.</p>
+                    <Btn onClick={() => goRoute("onboarding")}>Complete profile</Btn>
                   </>
                 ) : (
-                  <p className="mt-3 text-sm text-slate-600">
-                    {matchQ.loading
-                      ? "Calculating your match…"
-                      : statusOf(matchQ.error) === 404
-                        ? "Complete your professional profile to see how you match this role."
-                        : "Your match isn’t available right now."}
-                  </p>
+                  <p>Your match isn’t available right now.</p>
                 )}
               </div>
             )}
@@ -775,7 +650,11 @@ export function Jobs() {
                 <h3>Similar jobs</h3>
                 {similar.map((j) => (
                   <button key={j.id} onClick={() => selectJob(j.id)}>
-                    {j.t} · {j.co}
+                    <Lg name={j.co} s={44} r={12} />
+                    <span>
+                      <strong>{j.t}</strong>
+                      <small>{[j.co, j.pay].filter(Boolean).join(" · ")}</small>
+                    </span>
                   </button>
                 ))}
               </section>
@@ -801,137 +680,18 @@ export function Jobs() {
           setApply(false);
         }}
       />
-      <Modal open={apply && !!sel && !appliedTo} onClose={() => setApply(false)} title={"Apply to " + (sel?.co ?? "")}>
-        <div className="mb-4">
-          <Bar v={((step + 1) / steps.length) * 100} c="bg-brand" />
-          <p className="mt-1 text-xs font-semibold text-slate-500">
-            Step {step + 1} of {steps.length} - {steps[step]}
-          </p>
-        </div>
-        {step === 0 && (
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <Av name={user?.full_name || "You"} s={56} src={user?.avatar_url} />
-              <div>
-                <p className="font-bold">{displayName(user)}</p>
-                <p className="text-sm text-slate-500">{user?.email}</p>
-              </div>
-            </div>
-            <p className="text-sm text-slate-500">The company sees your profile and contact email.</p>
-            <ApplicationsLeft />
-          </div>
-        )}
-        {step === 1 && (
-          <div className="space-y-3">
-            <p className="text-sm text-slate-600">Your application uses the resume and details on your profile.</p>
-            <Btn
-              v="outline"
-              full
-              icon="plus"
-              onClick={() => {
-                setApply(false);
-                goRoute("profile");
-              }}
-            >
-              Update my profile or resume
-            </Btn>
-          </div>
-        )}
-        {step === 2 && (
-          <div className="space-y-3">
-            {questions.map((q) => (
-              <Field key={q.id} label={`${q.question}${q.required === false ? " (optional)" : ""}`}>
-                <ScreeningField
-                  q={q}
-                  value={answers[q.id] ?? ""}
-                  onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))}
-                  files={(myFilesQ.data ?? []).filter((f) => f.kind === "file").slice(0, 50)}
-                  className={cx(inputCls, q.type && q.type !== "text" ? "" : "h-auto py-2")}
-                />
-              </Field>
-            ))}
-            <Field label="Attach files (optional, up to 3)">
-              <div className="space-y-1" data-testid="apply-attachments">
-                {(myFilesQ.data ?? [])
-                  .filter((f) => f.kind === "file")
-                  .slice(0, 20)
-                  .map((f) => {
-                    const on = attachIds.includes(f.id);
-                    return (
-                      <label key={f.id} className="flex items-center gap-2 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={on}
-                          disabled={!on && attachIds.length >= 3}
-                          onChange={() => setAttachIds((ids) => (on ? ids.filter((x) => x !== f.id) : [...ids, f.id]))}
-                        />
-                        <span className="truncate">{f.name}</span>
-                      </label>
-                    );
-                  })}
-                {myFilesQ.loading ? (
-                  "Loading files…"
-                ) : myFilesQ.error ? (
-                  <button onClick={myFilesQ.reload}>Couldn’t load files. Retry</button>
-                ) : null}
-                {!myFilesQ.loading && !myFilesQ.error && !(myFilesQ.data ?? []).some((f) => f.kind === "file") && (
-                  <p className="text-sm text-slate-500">Upload a CV or portfolio in Files to attach it here.</p>
-                )}
-              </div>
-            </Field>
-            <Field label="Cover note (optional)">
-              <textarea
-                rows={4}
-                maxLength={2000}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                className={cx(inputCls, "h-auto py-2")}
-                placeholder="Why you are a strong fit"
-              />
-              <CoverDraftButton jobId={String(sel.id)} hasText={!!note.trim()} onDraft={setNote} />
-            </Field>
-          </div>
-        )}
-        {step === 3 && (
-          <div className="space-y-2 text-sm">
-            <p className="font-bold">Review your application</p>
-            {[
-              ["Role", sel?.t ?? ""],
-              ["Contact", user?.email ?? ""],
-              ["Cover note", note.trim() ? note.trim().slice(0, 60) : "None"],
-              [
-                "Answers",
-                questions.length
-                  ? `${questions.filter((q) => (answers[q.id] ?? "").trim()).length} of ${questions.length}`
-                  : "None asked",
-              ],
-              ["Attachments", attachIds.length ? `${attachIds.length} file${attachIds.length > 1 ? "s" : ""}` : "None"],
-              ["Match", m ? Math.round(m.overall_score) + "%" : "—"],
-            ].map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 border-b border-slate-100 py-2">
-                <span className="shrink-0 text-slate-500">{k}</span>
-                <span className="min-w-0 break-words text-right font-semibold">{v}</span>
-              </div>
-            ))}
-          </div>
-        )}
-        <div className="mt-6 flex justify-between">
-          {step > 0 ? (
-            <Btn v="outline" onClick={() => setStep(step - 1)}>
-              Back
-            </Btn>
-          ) : (
-            <span />
-          )}
-          {step < 3 ? (
-            <Btn onClick={() => setStep(step + 1)} disabled={step === 2 && missingRequired}>
-              Next
-            </Btn>
-          ) : (
-            <Btn onClick={submit}>Submit application</Btn>
-          )}
-        </div>
-      </Modal>
+      {apply && sel && !appliedTo && (
+        <ApplySheet
+          key={sel.id}
+          job={sel.raw}
+          onClose={() => setApply(false)}
+          onSent={(sent) => {
+            setAppliedTo(sent);
+            appsQ.reload();
+          }}
+          onLimit={() => setApplyLimit(true)}
+        />
+      )}
       {applyLimit && (
         <div className="py-2" data-testid="apply-upgrade">
           <ApplicationsLeft />

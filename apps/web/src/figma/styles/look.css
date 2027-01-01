@@ -343,7 +343,7 @@ li:nth-child(3n) > .rap-step::after { background: linear-gradient(180deg, rgb(18
 
 /* ==== Docs, Sheets, Slides: photo head in the app's own colour ==== */
 .rap-of-hero { --of: 7 87 224; } .rap-of-hero[data-kind="SHEET"] { --of: 0 100 78; } .rap-of-hero[data-kind="SLIDES"] { --of: 168 62 0; }
-:root:root .rap-of-start > .rap-of-hero { position: relative; isolation: isolate; overflow: hidden; min-height: 210px; align-items: flex-end; margin-bottom: 24px; padding: clamp(20px, 3vw, 34px); border: 0; border-radius: 28px; color: #fff; background: rgb(var(--of)); }
+:root:root :is(.rap-of-start, .rap-cr) > .rap-of-hero { position: relative; isolation: isolate; overflow: hidden; min-height: 210px; align-items: flex-end; margin-bottom: 24px; padding: clamp(20px, 3vw, 34px); border: 0; border-radius: 28px; color: #fff; background: rgb(var(--of)); }
 :root:root .rap-of-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(95deg, rgb(var(--of)) 6%, rgb(var(--of) / .86) 46%, rgb(var(--of) / .1)); }
 :root:root .rap-of-hero h1 { font-size: clamp(34px, 4.4vw, 62px); font-weight: 800; line-height: 1; letter-spacing: -.05em; color: #fff; }
 :root:root .rap-of-hero p { font-size: 17px; color: #fff; }

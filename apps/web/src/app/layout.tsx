@@ -28,6 +28,7 @@ import "@/figma/styles/fb-shell.css";
 import "@/figma/styles/visual.css";
 import "@/figma/styles/motion.css";
 import "@/figma/styles/look.css";
+import "@/figma/styles/jobs-journey.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";
 

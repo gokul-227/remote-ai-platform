@@ -1,7 +1,8 @@
+import { ApplySheet } from "./ApplySheet";
+import { JobMatch } from "./JobMatch";
 import { Art } from "@/components/Art";
 import { useOutboundApply } from "./useOutboundApply";
 import { DomainVerificationCard } from "./DomainVerification";
-import { CoverDraftButton } from "./CoverDraft";
 import { ProfilePages, useProfileDirectory } from "./ProfileDirectory";
 import { ReviewTrustNote } from "./review_trust_note";
 import { SeatsNote } from "./rap_billing_extras";
@@ -553,15 +554,10 @@ export function JobDetail() {
   const mine = useApi<any>(eng && jq.data?.company_id ? "/companies/me" : null);
   const [apply, setApply] = useState(false);
   const [tab, setTab] = useState("Overview");
-  const [cover, setCover] = useState("");
   const [notice, setNotice] = useState("");
   const { openExternal, prompt } = useOutboundApply(setNotice);
   const j = jq.data;
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const questions: NonNullable<ApiJob["screening_questions"]> = j?.screening_questions ?? [];
-  const [submitting, setSubmitting] = useState(false);
   const [appliedTo, setAppliedTo] = useState<Applied | null>(null);
-  const requiredMissing = questions.some((q) => q.required !== false && !answers[q.id]?.trim());
   const skills: string[] = j?.skills ?? [];
   const related = useApi<ApiJob[]>(skills.length ? "/jobs" : null, { skills: skills.slice(0, 10), limit: 8 });
   const similar = (related.data ?? [])
@@ -606,15 +602,6 @@ export function JobDetail() {
   const saved = (savedQ.data ?? []).some((s: any) => s.id === j.id);
   const applied = (appsQ.data ?? []).some((a: any) => a.job.id === j.id && a.application.status !== "WITHDRAWN");
   const m = mq.data;
-  const fit = m
-    ? [
-        ["Skills", m.skill_score],
-        ["Experience", m.experience_score],
-        ["Timezone", m.timezone_score],
-        ["Rate", m.compensation_score],
-        ["Availability", m.availability_score],
-      ]
-    : [];
   const toggleSave = async () => {
     try {
       await (saved ? api.delete(`/saved-jobs/${j.id}`) : api.post(`/saved-jobs/${j.id}`));
@@ -640,23 +627,6 @@ export function JobDetail() {
     }
     setApply(true);
   };
-  const submit = async () => {
-    try {
-      setSubmitting(true);
-      await api.post(`/applications/jobs/${j.id}`, {
-        cover_note: cover.trim() || undefined,
-        answers: questions
-          .filter((q) => answers[q.id]?.trim())
-          .map((q) => ({ question_id: q.id, answer: answers[q.id].trim() })),
-      });
-      setAppliedTo({ title: fj.t, company: fj.co });
-      appsQ.reload();
-    } catch (e) {
-      setNotice(extractErrorMessage(e, "We couldn't submit your application."));
-    }
-    setSubmitting(false);
-    setApply(false);
-  };
   return (
     <Wrap w="rap-detail-page max-w-[1160px]">
       <ApplySuccess applied={appliedTo} onClose={() => setAppliedTo(null)} />
@@ -665,7 +635,6 @@ export function JobDetail() {
           <Card p={false}>
             <div className="p-4">
               <JobHeading job={j} />
-              {m && !owner && <Tag v="blue">{Math.round(m.overall_score)}% match</Tag>}
               <div className="rap-job-buttons">
                 {owner ? (
                   <>
@@ -782,28 +751,7 @@ export function JobDetail() {
               {mq.error && statusOf(mq.error) !== 404 ? (
                 <ErrorState text="We couldn’t load your match." retry={mq.reload} />
               ) : m ? (
-                <>
-                  {!!m.matching_skills?.length && (
-                    <p className="mb-2 text-sm">
-                      <b>Matching skills</b> · {m.matching_skills.join(", ")}
-                    </p>
-                  )}
-                  {!!m.missing_skills?.length && (
-                    <p className="mb-2 text-sm">
-                      <b>Missing from your profile</b> · {m.missing_skills.join(", ")}
-                    </p>
-                  )}
-                  {fit.map(([l, v]: any) => (
-                    <div key={l} className="mt-2">
-                      <div className="flex justify-between text-xs text-slate-600">
-                        <span>{l}</span>
-                        <span>{Math.round(v)}%</span>
-                      </div>
-                      <Bar v={v} c="bg-brand" />
-                    </div>
-                  ))}
-                  {m.reasoning && <p className="mt-3 text-sm text-slate-600">{m.reasoning}</p>}
-                </>
+                <JobMatch m={m} onAddSkills={() => nav("profile")} />
               ) : (
                 <p className="text-sm text-slate-600">
                   {mq.loading
@@ -848,41 +796,17 @@ export function JobDetail() {
           </Card>
         </div>
       </div>
-      <Modal open={apply} onClose={() => setApply(false)} title={"Apply to " + fj.co}>
-        {questions.map((q) => (
-          <Field key={q.id} label={q.question + (q.required === false ? " (optional)" : "")}>
-            <textarea
-              rows={2}
-              maxLength={2000}
-              aria-label={q.question}
-              aria-required={q.required !== false}
-              className={cx(inputCls, "h-auto py-2")}
-              value={answers[q.id] ?? ""}
-              onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
-            />
-          </Field>
-        ))}
-        <Field label="Cover note (optional)">
-          <textarea
-            rows={5}
-            maxLength={2000}
-            value={cover}
-            onChange={(e) => setCover(e.target.value)}
-            className={cx(inputCls, "h-auto py-2")}
-            placeholder="Why you are a strong fit"
-          />
-          <CoverDraftButton jobId={String(j.id)} hasText={!!cover.trim()} onDraft={setCover} />
-        </Field>
-        <p className="mt-2 text-xs text-slate-500">The company can see your profile details and application.</p>
-        <div className="mt-5 flex justify-end gap-2">
-          <Btn v="gray" onClick={() => setApply(false)}>
-            Cancel
-          </Btn>
-          <Btn disabled={submitting || requiredMissing} onClick={submit}>
-            Submit application
-          </Btn>
-        </div>
-      </Modal>
+      {apply && !appliedTo && (
+        <ApplySheet
+          job={j}
+          onClose={() => setApply(false)}
+          onSent={(sent) => {
+            setAppliedTo(sent);
+            setApply(false);
+            appsQ.reload();
+          }}
+        />
+      )}
       {prompt}
       <Notice text={notice} onDismiss={() => setNotice("")} />
     </Wrap>

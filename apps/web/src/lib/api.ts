@@ -90,6 +90,16 @@ export function tokenExpiry(token: string): number | null {
 export const ACTIVE_ORG_KEY = "rap-active-org";
 
 // Interceptor to attach JWT token and a unique request trace ID
+// The JSON default above would turn a form into text and the server would find no file in it. Without a
+// type the browser sets the right one (with its boundary). Files also need longer than the usual 15 seconds.
+api.interceptors.request.use((config) => {
+  if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+    config.headers.delete("Content-Type");
+    config.timeout = Math.max(config.timeout ?? 0, 120_000);
+  }
+  return config;
+});
+
 api.interceptors.request.use(async (config) => {
   config.headers["X-Request-ID"] = generateRequestId();
   if (typeof window !== "undefined") {

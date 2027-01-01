@@ -7,6 +7,7 @@ import { useApi } from "../live";
 import { Ic, Lg, Btn, Tag, Modal, cx, Field, inputCls } from "../rap_kit";
 import { openJob, visit, LoadError, Loading, Page } from "./shared";
 import { SavedList } from "./saved";
+import { FriendlyEmpty } from "../FriendlyEmpty";
 
 const STATUS_LABEL: Record<string, string> = {
   OPENED: "Opened application",
@@ -40,6 +41,51 @@ const TRACKER: Record<string, string[]> = {
   Interview: ["SHORTLISTED"],
   Archived: ["DECLINED", "WITHDRAWN", "REJECTED", "ACCEPTED", "CANCELLED"],
 };
+/** The stages an application passes, in order. Ended applications show no path. */
+const PATH = ["Applied", "In review", "Interview", "Decision"];
+const PATH_AT: Record<string, number> = {
+  EXTERNAL_APPLIED: 0,
+  SUBMITTED: 0,
+  APPLIED: 0,
+  REVIEWING: 1,
+  SHORTLISTED: 2,
+  ACCEPTED: 3,
+};
+function Path({ status }: { status: string }) {
+  const at = PATH_AT[status];
+  if (at === undefined) return null;
+  return (
+    <ol className="rap-track-path" aria-label="Progress">
+      {PATH.map((name, i) => (
+        <li key={name} data-state={i < at ? "done" : i === at ? "now" : "next"} aria-current={i === at ? "step" : undefined}>
+          <i aria-hidden="true">{i < at ? <Ic n="check" s={14} /> : i + 1}</i>
+          <span>{name}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+function nextStep(status: string, company: string): string {
+  switch (status) {
+    case "INVITED":
+      return `${company} invited you. Answer to start.`;
+    case "OPENED":
+      return "You opened the employer's page. Did you apply?";
+    case "EXTERNAL_APPLIED":
+      return "You applied on the employer's site. They will contact you directly.";
+    case "SUBMITTED":
+    case "APPLIED":
+      return `Sent. We'll tell you when ${company} replies.`;
+    case "REVIEWING":
+      return `${company} is reading your application.`;
+    case "SHORTLISTED":
+      return "You're shortlisted. Practise for the interview.";
+    case "ACCEPTED":
+      return "Congratulations, they said yes.";
+    default:
+      return "";
+  }
+}
 export function Applications({ initial }: { initial?: string } = {}) {
   /* Live */ const [picked, setTab] = useState<string | null>(initial ?? null);
   const apps = useApi<any[]>("/applications/me", { limit: 100 });
@@ -91,7 +137,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
     <Page
       art="jobs"
       title={tab === "Saved" ? "Saved jobs" : "Job tracker"}
-      sub="Saved jobs and every application, with a clear next step"
+      sub="Where each application stands, and what to do next"
     >
       <div role="tablist" aria-label="Job tracker" className="rap-myjobs-tabs">
         {["Saved", ...Object.keys(TRACKER)].map((t) => (
@@ -130,15 +176,19 @@ export function Applications({ initial }: { initial?: string } = {}) {
         {!apps.loading && !!apps.error && !apps.data && <LoadError what="your applications" onRetry={apps.reload} />}
         {shown.map((x) => (
           <div key={x.id} className="rap-myjobs-row">
-            <div className="flex flex-wrap items-center gap-3">
-              <Lg name={x.company} s={56} r={4} />
+            <div className="rap-track-top">
+              <Lg name={x.company} s={56} r={16} />
               <div className="rap-myjobs-main">
                 <button className="rap-myjobs-title" onClick={() => openJob(x.jobId)}>
                   {x.title}
                 </button>
-                <p className="text-sm text-slate-500">{x.company}</p>
+                <p>{x.company}</p>
               </div>
               <span className={cx("rap-status-pill", statusTone(x.status))}>{statusLabel(x.status)}</span>
+            </div>
+            <Path status={x.status} />
+            <p className="rap-track-next">{nextStep(x.status, x.company)}</p>
+            <div className="rap-track-actions">
               {["OPENED", "EXTERNAL_APPLIED", "DECLINED"].includes(x.status) ?
                 <Btn v="gray" onClick={() => openJob(x.jobId)}>View job</Btn> :
               <Btn v="gray" onClick={() => setSelected(x)}>
@@ -180,40 +230,12 @@ export function Applications({ initial }: { initial?: string } = {}) {
           </div>
         ))}
         {tab !== "Saved" && !apps.loading && !(apps.error && !apps.data) && !shown.length && (
-          <div className="rap-myjobs-emptycard">
-            <div className="v2-empty">
-              <Ic n="briefcase" s={36} c="mx-auto text-slate-400" />
-              <h2>
-                {tab === "Archived"
-                  ? "A record of your job search"
-                  : tab === "In progress"
-                    ? "Your next steps, together"
-                    : "Find your next opportunity"}
-              </h2>
-              <p className="my-3 text-slate-500">
-                {tab === "Archived"
-                  ? "Withdrawn and completed applications will stay here for reference. Your active search continues in the other tabs."
-                  : tab === "In progress"
-                    ? "Invitations and applications under review appear here. Explore jobs and apply when you find a role that fits."
-                    : "Track each application from your first introduction to the hiring decision. Start by finding a role that fits your skills."}
-              </p>
-              <Btn onClick={() => visit("jobs")}>Explore jobs</Btn>
-            </div>
-            <div className="grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2">
-              <div>
-                <h3 className="font-semibold">Build your shortlist</h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  Save interesting roles while you compare teams and requirements.
-                </p>
-              </div>
-              <div>
-                <h3 className="font-semibold">Stay ready to apply</h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  Keep your professional profile current and tailor your introduction to each opportunity.
-                </p>
-              </div>
-            </div>
-          </div>
+          <FriendlyEmpty
+            icon="briefcase"
+            title={tab === "Archived" ? "Nothing archived yet" : tab === "Interview" ? "No interviews yet" : "No applications here yet"}
+            body={tab === "Archived" ? "Finished applications stay here." : "Apply to a job and follow it here."}
+            action={<Btn onClick={() => visit("jobs")}>Explore jobs</Btn>}
+          />
         )}
       </div>
       <Modal open={!!selected} onClose={() => setSelected(null)} title="Application details">
