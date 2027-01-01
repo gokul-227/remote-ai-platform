@@ -166,7 +166,7 @@ describe("public content and discovery", () => {
     expect(html).toContain('href="/remote-jobs"');
     expect(html).toContain('id="open-roles"');
     expect(html).toContain('"@type":"ItemList"');
-    expect(html).toContain('"position":51');
+    expect(html).toContain('"position":28');
   });
 
   it("links thin landing pages back up to the parent hub", async () => {
@@ -244,4 +244,19 @@ it("keeps profile and company titles within the search-result length", async () 
   const company = String((await companyMetadata(params("company"))).title);
   expect(company.length).toBeLessThanOrEqual(65);
   expect(company.startsWith("International Business Consulting")).toBe(true);
+});
+
+it("bounds the job hub HTML at the public count cap", async () => {
+  data.employers.mockResolvedValue(Array.from({ length: 500 }, (_, i) =>
+    ({ name: `Example company ${i}`, slug: `example-${i}`, count: 10 })));
+  data.landingJobs.mockResolvedValue({
+    total: 10000,
+    jobs: Array.from({ length: 27 }, (_, i) => ({
+      id: `job-${i}`, title: "Senior software developer", company_name: "Example", location: "Berlin",
+    })),
+  });
+  const html = renderToStaticMarkup(await RemoteJobsIndex({ searchParams: Promise.resolve({}) }));
+  expect(new TextEncoder().encode(html).length).toBeLessThan(300000);
+  expect(html).toContain('href="/remote-jobs?page=2"');
+  expect(html).not.toContain('href="/remote-jobs?page=100"');
 });

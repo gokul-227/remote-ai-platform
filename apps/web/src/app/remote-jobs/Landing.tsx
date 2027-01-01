@@ -17,6 +17,7 @@ import {
 } from "@/lib/seoContent";
 import {
   MIN_INDEXABLE_JOBS,
+  PAGE_SIZE,
   countLabel,
   fetchLandingJobs,
   fetchLandingStats,
@@ -210,7 +211,7 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
             "@type": "ItemList",
             itemListElement: jobs.map((j, i) => ({
               "@type": "ListItem",
-              position: (page - 1) * 50 + i + 1,
+              position: (page - 1) * PAGE_SIZE + i + 1,
               url: `${site}/jobs/${j.id}`,
             })),
           },
