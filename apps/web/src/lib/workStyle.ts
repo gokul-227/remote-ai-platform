@@ -13,6 +13,8 @@ export function workStyle(job: JobStyle) {
 export function geography(job: JobStyle) {
   const location = (job.location ?? "")
     .replace(/\((?:remote|hybrid|on-?site)\)/gi, "")
+    .replace(/^\s*(?:remote|hybrid|on-?site)\s*\(([^()]+)\)\s*$/i, "$1")
+    .replace(/^\s*(?:remote|hybrid|on-?site)\s+(?:in|from)\s+/i, "")
     .replace(/^\s*(?:remote|hybrid|on-?site)\s*[,:;/–-]\s*/i, "")
     .replace(/\s*[,;/–-]\s*(?:remote|hybrid|on-?site)\s*$/i, "")
     .trim();

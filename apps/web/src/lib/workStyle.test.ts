@@ -14,6 +14,8 @@ it("keeps the work style separate from geography", () => {
 it("says from where a remote job can be done", () => {
   expect(jobPlace({ location: "Remote", is_remote: true })).toBe("Remote · from anywhere");
   expect(jobPlace({ location: "Remote, Kenya", is_remote: true })).toBe("Remote · from Kenya");
+  expect(jobPlace({ location: "Remote (EU)", is_remote: true })).toBe("Remote · from EU");
+  expect(jobPlace({ location: "Remote in Germany", is_remote: true })).toBe("Remote · from Germany");
   expect(jobPlace({ location: "Worldwide", workplace_type: "remote" })).toBe("Remote · from anywhere");
 });
 

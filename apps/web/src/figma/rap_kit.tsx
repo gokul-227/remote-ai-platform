@@ -58,6 +58,10 @@ export function Av({
           height={s}
           loading="lazy"
           referrerPolicy="no-referrer"
+          // On server-rendered pages the photo can fail before React attaches onError.
+          ref={(el) => {
+            if (el?.complete && el.naturalWidth === 0 && el.currentSrc) setFailed(photo);
+          }}
           onError={() => setFailed(photo)}
           className={cx("h-full w-full rounded-full object-cover", ring && "ring-2 ring-brand ring-offset-2")}
         />
