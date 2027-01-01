@@ -903,12 +903,12 @@ html .rap-public .rap-v4-hero-preview .rap-pub-job-meta {
   align-items: flex-start;
   gap: 8px;
 }
-.rap-app .rap-work-related .rap-rail-head h3 {
+.rap-app .rap-work-related .rap-rail-head h2 {
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.rap-app .rap-work-related .rap-rail-head > :last-child:not(h3) {
+.rap-app .rap-work-related .rap-rail-head > :last-child:not(h2) {
   flex: none;
   white-space: nowrap;
 }

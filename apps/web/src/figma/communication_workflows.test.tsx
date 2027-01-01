@@ -52,7 +52,7 @@ describe("private group requests and direct-message files", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /Plan.txt/ }));
-    expect(await screen.findByRole("link", { name: "Download file" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: /Open/ })).toHaveAttribute(
       "href",
       "https://storage.test/signed",
     );
@@ -60,6 +60,6 @@ describe("private group requests and direct-message files", () => {
     get.mockRejectedValueOnce({ response: { status: 404 } });
     fireEvent.click(screen.getByRole("button", { name: /Plan.txt/ }));
     await screen.findByRole("alert");
-    expect(screen.queryByRole("link", { name: "Download file" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Open/ })).not.toBeInTheDocument();
   });
 });

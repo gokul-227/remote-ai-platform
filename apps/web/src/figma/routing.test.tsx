@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { readRoute } from "./App";
+import { PLAIN_NAMES, REG, readRoute } from "./App";
 
 describe("resource deep links", () => {
   beforeEach(() => {
@@ -43,5 +43,14 @@ describe("resource deep links", () => {
   it("still decodes well-formed escapes", () => {
     window.history.replaceState(null, "", "/#engineer/a%20b");
     expect(readRoute().id).toBe("a b");
+  });
+  it("opens a screen by the name people see, and shows its real address", () => {
+    window.history.replaceState(null, "", "/#Messages?x=1");
+    expect(readRoute().route).toBe("messenger");
+    expect(window.location.hash).toBe("#messenger?x=1");
+    for (const [typed, route] of Object.entries(PLAIN_NAMES)) {
+      expect(REG[typed], typed).toBeUndefined();
+      expect(REG[route], route).toBeDefined();
+    }
   });
 });

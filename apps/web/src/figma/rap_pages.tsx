@@ -1,3 +1,4 @@
+import { EmptyState } from "./States";
 import { ApplySheet } from "./ApplySheet";
 import { JobMatch } from "./JobMatch";
 import { Art } from "@/components/Art";
@@ -13,13 +14,12 @@ import type { DocPreview } from "./files/model";
 import { SlideView } from "./office/SlideView";
 import { WORKSPACE_APPS } from "./WorkspaceBar";
 import { OrganisationAudit } from "./OrganisationAudit";
-import { TwoStepCard } from "./TwoStep";
 import { useTrackView } from "./Analytics";
 import { JobHeading, JobBody } from "./JobHeading";
 import { AtsCheckCard } from "./AtsCheck";
 import { TailorCvCard } from "./TailorCv";
 import { JobSource } from "@/components/JobSource";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   ABOUT,
   CONTACT,
@@ -37,7 +37,6 @@ import {
 import api, { extractErrorMessage } from "@/lib/api";
 import { ShareButtons } from "./ShareButtons";
 import { useAuth } from "@/lib/auth";
-import { enabledProviders } from "@/lib/workos";
 import {
   useApi,
   type ApiJob,
@@ -46,25 +45,12 @@ import {
   rememberReturnTo,
   safeHref,
   isMember,
-    displayName,
+  displayName,
   statusOf,
 } from "./live";
 import { ErrorState, LoadingState } from "./NetworkStates";
 import { Groups } from "./rap_social";
-import {
-  Ic,
-  Av,
-  Lg,
-  Btn,
-  Card,
-  Tag,
-  Tabs,
-        cx,
-  Field,
-  inputCls,
-  Notice,
-  PageHeader,
-} from "./rap_kit";
+import { Ic, Av, Lg, Btn, Card, Tag, Tabs, cx, Field, inputCls, Notice, PageHeader } from "./rap_kit";
 
 const nav = (h: string) => {
   goRoute(h);
@@ -833,242 +819,6 @@ export function Workspace() {
   );
 }
 
-export function Security() {
-  // Live: trust score, verifications (request + status), sign out everywhere. Controls with no backend are not shown.
-  const { user, logout } = useAuth();
-  const trust = useApi<any>(user ? `/trust/scores/${user.id}` : null);
-  const ver = useApi<any[]>(user ? `/trust/verifications/${user.id}` : null);
-  const [notice, setNotice] = useState("");
-  const [find, setFind] = useState("");
-  const [methods, setMethods] = useState<string[] | null>(null);
-  useEffect(() => {
-    let live = true;
-    void enabledProviders().then((p) => live && setMethods(p));
-    return () => {
-      live = false;
-    };
-  }, []);
-  const TYPES = [
-    ["EMAIL", "Email", "Confirm your email with your sign-in provider, then request a check"],
-    ["GITHUB", "GitHub", "Sign in with GitHub, then request a check"],
-    ["LINKEDIN", "LinkedIn", "Sign in with LinkedIn, then request a check"],
-    ["SKILL_ASSESSMENT", "Skill assessment", "Have your key skills assessed"],
-  ].filter(
-    // A check that needs a sign-in method we don't offer could never finish.
-    ([k]) => !(k === "GITHUB" || k === "LINKEDIN") || !methods || (methods as string[]).includes(k.toLowerCase()),
-  );
-  const proof = (t: string) => (ver.data ?? []).find((v: any) => v.verification_type === t);
-  const request = async (t: string) => {
-    try {
-      const result = await api.post<{ status: string }>("/trust/verifications", { verification_type: t });
-      ver.reload();
-      trust.reload();
-      setNotice(result.data.status === "VERIFIED" ? "Check complete."
-          : t === "GITHUB" || t === "LINKEDIN"
-            ? `Almost done: sign in with ${t === "GITHUB" ? "GitHub" : "LinkedIn"} once, and this check completes by itself.`
-            : "Requested for staff review.");
-    } catch (e) {
-      setNotice(extractErrorMessage(e, "Couldn't request that verification."));
-    }
-  };
-  const signOutAll = async () => {
-    try {
-      await api.post("/auth/logout-all");
-    } catch {}
-    await logout({ everywhere: true });
-    nav("login");
-  };
-  const verified = (ver.data ?? []).filter((v: any) => v.status === "VERIFIED").length;
-  if (!user)
-    return (
-      <Wrap>
-        <Card c="rounded-xl p-10 text-center">
-          <h2>Sign in to manage your security</h2>
-          <Btn c="mt-4" onClick={() => nav("login")}>
-            Sign in
-          </Btn>
-        </Card>
-      </Wrap>
-    );
-  return (
-    <Wrap w="max-w-none">
-      <PageHeader
-        art="trust"
-        title="Security & verification"
-        sub="Protect your account and build trust with verified credentials"
-      />
-      <Card c="mb-4">
-        <h2>Find a security setting</h2>
-        <p className="mb-3 mt-1 text-sm text-slate-500">
-          Manage verification, review account protection and end active sessions.
-        </p>
-        <input
-          type="search"
-          aria-label="Search security settings"
-          placeholder="Search security settings"
-          value={find}
-          onChange={(e) => setFind(e.target.value)}
-          className="h-10 w-full rounded-full bg-slate-100 px-4 text-sm"
-        />
-        <div className="rap-setting-tiles">
-          {(
-            [
-              ["verifications", "shieldcheck", "Verifications", "Identity, GitHub and skills checks"],
-              ["signed in", "lock", "Active sessions", "Where you are signed in"],
-              ["", "settings", "All security settings", "Show every security section"],
-            ] as const
-          ).map(([f, icon, label, desc]) => (
-            <button key={label} type="button" onClick={() => setFind(f)}>
-              <span className="rap-fb-chip" aria-hidden>
-                <Ic n={icon} s={18} />
-              </span>
-              <span>
-                {label}
-                <small className="rap-fb-desc">{desc}</small>
-              </span>
-              <Ic n="right" s={16} />
-            </button>
-          ))}
-        </div>
-      </Card>
-      <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {[
-          ["Trust score", trust.data ? `${Math.round(trust.data.overall_score)} / 100` : "—", "shieldcheck"],
-          ["Verifications", `${verified} of ${TYPES.length}`, "check"],
-          ["Reviews", String(trust.data?.review_count ?? 0), "star"],
-          ["Sign-in", "Email code or account provider", "lock"],
-        ].map((x: any) => (
-          <Card key={x[0]} c="rap-kpi min-w-0 rounded-xl" p="p-4">
-            <div className="flex items-center justify-between gap-2 text-slate-500">
-              <span className="text-sm">{x[0]}</span>
-              <Ic n={x[2]} s={18} c="shrink-0 text-link" />
-            </div>
-            <p className="rap-sec-stat mt-1 font-bold">{x[1]}</p>
-          </Card>
-        ))}
-      </div>
-      {!!find &&
-        ![
-          "verifications email identity github linkedin skills",
-          "where you are signed in sessions device logout",
-          "how trust is calculated score reviews",
-          "how we protect you protection payments audit password",
-        ].some((section) => section.includes(find.toLowerCase())) && (
-          <Card c="mb-4">
-            <h2>No matching settings</h2>
-            <p className="mt-1 text-sm text-slate-500">Try verification, sessions or trust.</p>
-            <Btn c="mt-3" onClick={() => setFind("")}>
-              Clear search
-            </Btn>
-          </Card>
-        )}
-      <div className="grid gap-4 grid-cols-1 xl:grid-cols-2">
-        <div hidden={!!find && !"verifications email identity github linkedin skills".includes(find.toLowerCase())}>
-          <Card p="p-4">
-            <h2 className="mb-2 text-[17px] font-bold">Verifications</h2>
-            {TYPES.map(([k, l, d]) => {
-              const row = proof(k);
-              const st = row?.status;
-              return (
-                <div key={k} className="flex flex-wrap items-center gap-3 border-t border-slate-100 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{l}</p>
-                    <p className="text-sm text-slate-500">{d}</p>
-                  </div>
-                  {st === "VERIFIED" ? (
-                    <Tag v="green">
-                      {l} confirmed {row.verified_at && new Date(row.verified_at).toLocaleDateString()}
-                    </Tag>
-                  ) : st && st !== "REJECTED" && (k === "GITHUB" || k === "LINKEDIN") ? (
-                    <Tag v="blue">Sign in with {l} to finish</Tag>
-                  ) : st && (st === "REJECTED" || k === "SKILL_ASSESSMENT") ? (
-                    <Tag v="gray">{st === "REJECTED" ? "Contact support" : "Awaiting review"}</Tag>
-                  ) : (
-                    <Btn v="outline" sm onClick={() => request(k)}>
-                      Request<span className="sr-only"> {l} verification</span>
-                    </Btn>
-                  )}
-                </div>
-              );
-            })}
-          </Card>
-        </div>
-        <div hidden={!!find && !"two-step sign-in 2fa mfa authenticator code".includes(find.toLowerCase())}>
-          <TwoStepCard />
-        </div>
-        <div hidden={!!find && !"where you are signed in sessions device logout".includes(find.toLowerCase())}>
-          <Card p="p-4">
-            <h2 className="mb-2 text-[17px] font-bold">Where you are signed in</h2>
-            <div className="flex items-center gap-3 border-t border-slate-100 py-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-soft text-link">
-                <Ic n="lock" s={18} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">This browser</p>
-                <p className="truncate text-sm text-slate-500">{user.email}</p>
-              </div>
-              <Tag v="blue">This device</Tag>
-            </div>
-            <p className="border-t border-slate-100 pt-3 text-sm text-slate-500">
-              Signed in somewhere you don’t recognise? End every session at once.
-            </p>
-            <Btn v="outline" c="mt-3" onClick={signOutAll}>
-              Sign out everywhere
-            </Btn>
-          </Card>
-        </div>
-        <div hidden={!!find && !"how trust is calculated score reviews".includes(find.toLowerCase())}>
-          <Card p="p-4">
-            <h2 className="mb-2 text-[17px] font-bold">How trust is calculated</h2>
-            {(trust.data?.score_breakdown?.factors ?? []).map((f: any) => (
-              <div key={f.category} className="flex justify-between border-t border-slate-100 py-3 text-sm">
-                <span className="font-medium">
-                  {f.category}
-                  <span className="block text-xs font-normal text-slate-500">{f.detail}</span>
-                </span>
-                <span className="text-slate-500">
-                  {f.points} / {f.max}
-                </span>
-              </div>
-            ))}
-            {!(trust.data?.score_breakdown?.factors ?? []).length && (
-              <p className="text-sm text-slate-500">
-                Your trust score builds as you complete verifications and deliver reviewed work.
-              </p>
-            )}
-          </Card>
-        </div>
-        <div hidden={!!find && !"how we protect you protection payments audit password".includes(find.toLowerCase())}>
-          <Card p="p-4">
-            <h2 className="mb-2 text-[17px] font-bold">How we protect you</h2>
-            {[
-              [
-                "No payments through the platform yet",
-                "Remote AI doesn’t hold or transfer money. Agree terms in a signed contract before any work or payment.",
-                "wallet",
-              ],
-              ["Audit logging", "Sensitive admin actions are recorded.", "history"],
-              ["Verified profiles", "Request identity and skill verification above.", "shieldcheck"],
-              ["Passwordless sign-in", "Email codes or a trusted account provider — no password to leak.", "lock"],
-            ].map((x: any) => (
-              <div key={x[0]} className="flex items-start gap-3 border-t border-slate-100 py-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-link">
-                  <Ic n={x[2]} s={18} />
-                </span>
-                <div>
-                  <p className="font-semibold">{x[0]}</p>
-                  <p className="text-sm text-slate-500">{x[1]}</p>
-                </div>
-              </div>
-            ))}
-          </Card>
-        </div>
-      </div>
-      <Notice text={notice} onDismiss={() => setNotice("")} />
-    </Wrap>
-  );
-}
-
 const SEARCH_KIND_ICON: Record<string, string> = {
   People: "users",
   Jobs: "briefcase",
@@ -1229,17 +979,25 @@ export function Search() {
   const [edit, setEdit] = useState<{ q: string; v: string }>({ q: q0, v: q0 });
   const draft = edit.q === q0 ? edit.v : q0;
   const setDraft = (v: string) => setEdit({ q: q0, v });
-  const submit = (e: { preventDefault: () => void }) => {
-    e.preventDefault();
-    const next = draft.trim();
+  // Results follow the typing after a short pause; Enter and the button search at once.
+  const typing = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(typing.current), []);
+  const commit = (text: string) => {
+    const next = text.trim();
     try {
       sessionStorage.setItem("rap-search", next);
     } catch {}
+    setEdit({ q: next, v: text });
     setQ0(next);
   };
+  const submit = (e: { preventDefault: () => void }) => {
+    e.preventDefault();
+    window.clearTimeout(typing.current);
+    commit(draft);
+  };
   return (
-    <Wrap w="max-w-[900px]">
-      <div className="rap-search-head">
+    <div className="rap-gig rap-ac rap-sr">
+      <div className="rap-ac-hero" data-tone="blue">
         <h1>{q0 ? `Results for “${q0}”` : "Search"}</h1>
         <form role="search" onSubmit={submit} className="rap-search-page-form">
           <label htmlFor="rap-search-page-q" className="sr-only">
@@ -1249,21 +1007,18 @@ export function Search() {
             id="rap-search-page-q"
             type="search"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setDraft(v);
+              window.clearTimeout(typing.current);
+              typing.current = window.setTimeout(() => commit(v), 400);
+            }}
             placeholder="Search people, jobs, companies…"
             className={inputCls}
           />
           <Btn icon="search">Search</Btn>
         </form>
         <Tabs items={tabs} v={t} set={setT} label="Search categories" />
-        <label className="rap-search-category">
-          Search in
-          <select value={t} onChange={(event) => setT(event.target.value)}>
-            {tabs.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-        </label>
       </div>
       <div className="mt-4 space-y-3" aria-live="polite" aria-busy={r.loading || undefined}>
         {r.loading && (
@@ -1282,8 +1037,7 @@ export function Search() {
           </Card>
         )}
         {q0.trim().length < 2 && (
-          <Card c="rap-search-start rounded-xl">
-            <p className="text-slate-500">Type at least two characters to search people, jobs and companies.</p>
+          <div>
             <ul className="rap-search-kinds">
               {tabs
                 .filter((x) => x !== "All")
@@ -1297,13 +1051,13 @@ export function Search() {
                         document.getElementById("rap-search-page-q")?.focus();
                       }}
                     >
-                      <Ic n={SEARCH_KIND_ICON[x] ?? "search"} s={20} />
+                      <Ic n={SEARCH_KIND_ICON[x] ?? "search"} s={30} />
                       <span>{x}</span>
                     </button>
                   </li>
                 ))}
             </ul>
-          </Card>
+          </div>
         )}
         {q0.trim().length < 2 && <SearchStart tab={t} />}
         {visibleGroups.map(([name, hits]) => {
@@ -1321,7 +1075,7 @@ export function Search() {
                         <Lg name={h.name} s={48} r={8} />
                       ) : (
                         <span className="rap-area-icon">
-                          <Ic n="file" s={20} />
+                          <Ic n={SEARCH_KIND_ICON[name] ?? "file"} s={24} />
                         </span>
                       )}
                       <span className="min-w-0 flex-1">
@@ -1343,14 +1097,17 @@ export function Search() {
           );
         })}
         {r.data && !groups.some(([, hits]) => hits.length) && (
-          <Card c="rounded-xl">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-slate-500">No results for “{q0}”. Try a broader keyword.</p>
-              <Btn v="outline" sm onClick={() => goRoute("jobs")}>
-                Browse all jobs
+          <EmptyState
+            icon="search"
+            title={`No results for “${q0}”`}
+            text="Try fewer or simpler words."
+            action={<Btn onClick={() => goRoute("jobs")}>Browse all jobs</Btn>}
+            secondary={
+              <Btn v="gray" onClick={() => goRoute("engineers")}>
+                Find people
               </Btn>
-            </div>
-          </Card>
+            }
+          />
         )}
         {r.data && groups.some(([, hits]) => hits.length) && !visibleGroups.length && (
           <Card c="rounded-xl">
@@ -1360,7 +1117,7 @@ export function Search() {
           </Card>
         )}
       </div>
-    </Wrap>
+    </div>
   );
 }
 

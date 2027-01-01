@@ -15,7 +15,7 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me", full_name: "Ada Lovelace" } }) }));
 import { Search } from "./rap_pages";
 import { NotificationPreferences } from "./rap_home";
-import { Notifications } from "./rap_social";
+import { Notifications } from "./account/Notifications";
 
 describe("Home and Account polish", () => {
   beforeEach(() => {
@@ -148,7 +148,6 @@ it("saves the follow-up reminder choice with the notification settings", async (
   const select = await screen.findByLabelText("Follow-up reminders");
   expect(select).toHaveValue("7");
   fireEvent.change(select, { target: { value: "0" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save notification settings" }));
-  expect(await screen.findByText("Notification settings saved.")).toBeInTheDocument();
+  expect(await screen.findByText("Saved")).toBeInTheDocument();
   expect(put).toHaveBeenCalledWith("/notifications/preferences", expect.objectContaining({ follow_up_days: 0 }));
 });
