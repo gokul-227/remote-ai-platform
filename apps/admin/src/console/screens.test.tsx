@@ -363,6 +363,26 @@ describe("#overview", () => {
     expect(screen.getByText("Open content reports")).toBeTruthy();
   });
 
+  it("leads with the next decision: the oldest open report, else all clear", async () => {
+    serve({
+      "/admin/stats": {},
+      "/admin/health/details": health,
+      "/admin/support/tickets": [],
+      "/moderation/reports": [
+        { id: "r2", status: "OPEN", target_type: "POST", target_label: "Newer post", reason: "Spam", created_at: "2026-12-02T10:00:00Z" },
+        { id: "r1", status: "OPEN", target_type: "POST", target_label: "Send me your bank login", reason: "Scam", created_at: "2026-12-01T10:00:00Z" },
+      ],
+    });
+    const view = render(<Overview />);
+    const next = await screen.findByRole("link", { name: /Report to decide/ });
+    expect(next.getAttribute("href")).toBe("#reports");
+    expect(next.textContent).toContain("Send me your bank login");
+    view.unmount();
+    serve({ "/admin/stats": {}, "/admin/health/details": health, "/admin/support/tickets": [], "/moderation/reports": [] });
+    render(<Overview />);
+    expect(await screen.findByText("All queues are clear")).toBeTruthy();
+  });
+
   it("keeps the page usable when a source fails", async () => {
     api.mockImplementation(async (path: string) => {
       if (path.startsWith("/admin/health")) throw new ApiError(500, "Health check down");

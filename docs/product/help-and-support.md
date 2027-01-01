@@ -30,7 +30,7 @@ Safety reports are prioritised.
 
 ## How to report unsafe content
 
-Use **Report this post** on a feed post (or the report action on shared external articles). Staff review reports; reporters are never revealed. To appeal
+Use **Report this post** on a feed post (or the report action on shared external articles). Staff review reports; reporters are never revealed. You get a notification with the outcome. To appeal
 a moderation decision, follow the instructions in the email you receive.
 
 ## Policies and unavailable pages
