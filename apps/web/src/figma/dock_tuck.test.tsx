@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { useTuckOnScroll } from "./rap_collab";
+import { useTuckOnScroll } from "./assistant/Assistant";
 
 function scrollTo(el: HTMLElement, top: number) {
   el.scrollTop = top;

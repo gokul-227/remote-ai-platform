@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { AssistantDock } from "./rap_collab";
+import { AssistantDock } from "./assistant/Assistant";
 import { TwoStepPrompt } from "./TwoStep";
 import { NavIc } from "./icons";
 import { Ic, Av, Brand, Logo, cx, useDialogFocus } from "./rap_kit";

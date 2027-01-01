@@ -40,6 +40,8 @@ class MeetingCreate(BaseModel):
     external_url: str | None = None
     passcode: str | None = Field(default=None, min_length=6, max_length=64)
     waiting_room: bool = False
+    # A call without cameras (Calls > Audio only).
+    audio_only: bool = False
 
     @field_validator("starts_at", "ends_at")
     @classmethod

@@ -23,7 +23,7 @@ vi.mock("./live", async (orig) => ({
 }));
 import api from "@/lib/api";
 import { ContractSign, Contracts, nextStep } from "./ContractPages";
-import { rangeLabel } from "./rap_events";
+import { rangeLabel } from "./community/Events";
 
 beforeEach(() => {
   sessionStorage.setItem("rap-contract-id", "c1");

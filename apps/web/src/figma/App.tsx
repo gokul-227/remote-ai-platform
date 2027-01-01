@@ -20,9 +20,9 @@ const MyNetwork = lazy(() => import("./People").then((m) => ({ default: m.MyNetw
 const Discover = lazy(() => import("./People").then((m) => ({ default: m.Discover })));
 const Invitations = lazy(() => import("./People").then((m) => ({ default: m.InvitationsScreen })));
 const MemberPage = lazy(() => import("./ProfilePage").then((m) => ({ default: m.MemberScreen })));
-const Events = lazy(() => import("./rap_events").then((m) => ({ default: m.Events })));
+const Events = lazy(() => import("./community/Events").then((m) => ({ default: m.Events })));
 const Feed = lazy(() => import("./rap_social").then((m) => ({ default: m.Feed })));
-const Groups = lazy(() => import("./rap_social").then((m) => ({ default: m.Groups })));
+const Groups = lazy(() => import("./community/Groups").then((m) => ({ default: m.Groups })));
 const Messenger = lazy(() => import("./inbox/Messages").then((m) => ({ default: m.Messages })));
 const Notifications = lazy(() => import("./account/Notifications").then((m) => ({ default: m.Notifications })));
 const Home = lazy(() => import("./rap_start").then((m) => ({ default: m.Home })));
@@ -43,7 +43,7 @@ const PersonPage = lazy(() => import("./ProfilePage").then((m) => ({ default: m.
 const Profile = lazy(() => import("./ProfilePage").then((m) => ({ default: m.Profile })));
 const JobDetail = lazy(() => import("./rap_pages").then((m) => ({ default: m.JobDetail })));
 const ContractSign = lazy(() => import("./ContractPages").then((m) => ({ default: m.ContractSign })));
-const Workspace = lazy(() => import("./rap_pages").then((m) => ({ default: m.Workspace })));
+const Workspace = lazy(() => import("./workplace/Workplace").then((m) => ({ default: m.Workspace })));
 const CodeReview = lazy(() => import("./github/CodeReview").then((m) => ({ default: m.CodeReview })));
 const GitHub = lazy(() => import("./github/GitHub").then((m) => ({ default: m.GitHub })));
 const Security = lazy(() => import("./account/Security").then((m) => ({ default: m.Security })));
@@ -65,10 +65,10 @@ const Proposals = lazy(() => import("./FreelanceWork").then((m) => ({ default: m
 const Deliveries = lazy(() => import("./FreelanceWork").then((m) => ({ default: m.Deliveries })));
 const Reviews = lazy(() => import("./FreelanceWork").then((m) => ({ default: m.Reviews })));
 const WorkLedger = lazy(() => import("./FreelanceDiary").then((m) => ({ default: m.WorkLedger })));
-const Meetings = lazy(() => import("./rap_collab").then((m) => ({ default: m.Meetings })));
+const Meetings = lazy(() => import("./meetings/MeetingsPage").then((m) => ({ default: m.Meetings })));
 const Support = lazy(() => import("./account/Support").then((m) => ({ default: m.Support })));
 const Channels = lazy(() => import("./rap_collab").then((m) => ({ default: m.Channels })));
-const Assistant = lazy(() => import("./rap_collab").then((m) => ({ default: m.Assistant })));
+const Assistant = lazy(() => import("./assistant/Assistant").then((m) => ({ default: m.Assistant })));
 const Office = lazy(() => import("./rap_office").then((m) => ({ default: m.Office })));
 const Files = lazy(() => import("./rap_files").then((m) => ({ default: m.Files })));
 const SharedFile = lazy(() => import("./rap_files").then((m) => ({ default: m.SharedFile })));

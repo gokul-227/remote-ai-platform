@@ -158,7 +158,6 @@
     .rap-card,
     .rap-panel,
     .rap-search-group,
-    .rap-chat-intro,
     .rap-kpi,
     .rap-netcard,
     .rap-pw-figure,
@@ -347,13 +346,6 @@
 }
 .rap-app .rap-dock-bubble:hover {
   background: var(--rap-surface-hover);
-}
-.rap-app .rap-chat-composer {
-  border: var(--edge);
-  border-radius: 20px;
-}
-.rap-app .rap-chat-chips button {
-  min-height: 40px;
 }
 /* ---- Job detail, people and group covers: flat, no photo download ------------------ */
 .rap-app .rap-job-detail-cover {

@@ -46,6 +46,7 @@ export function DocArt({ kind, preview, name }: { kind: string; preview?: DocPre
     );
   return (
     <span className="rap-fl-page" data-kind="DOC" aria-hidden>
+      {!preview?.lines?.length && <b>{name}</b>}
       {(preview?.lines ?? []).map((l, i) => (l.heading ? <b key={i}>{l.text}</b> : <i key={i}>{l.text}</i>))}
     </span>
   );

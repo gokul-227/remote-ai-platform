@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import { Events } from "./rap_events";
-import { Groups } from "./rap_social";
+import { Events } from "./community/Events";
+import { Groups } from "./community/Groups";
 
 const { useApi } = vi.hoisted(() => ({ useApi: vi.fn() }));
 vi.mock("./live", async (orig) => ({ ...(await orig<typeof import("./live")>()), useApi }));
@@ -32,7 +32,7 @@ it("shows only related events and hides unsafe meeting links", () => {
   }));
   render(<Events id="current" />);
   expect(screen.getByRole("heading", { name: "Workshop" })).toBeInTheDocument();
-  expect(screen.getByText(/3 going · 2 interested/)).toBeInTheDocument();
+  expect(screen.getByText(/3 going · 2 maybe/)).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /Follow-up/ })).toHaveAttribute("href", "#events/next");
   expect(screen.queryByText("Unrelated")).toBeNull();
   expect(screen.queryByText(/Open event link/)).toBeNull();
@@ -52,7 +52,7 @@ it("distinguishes discussion errors from empty groups and links to member profil
   expect(screen.getByText("Couldn’t load the discussion.")).toBeInTheDocument();
   expect(screen.queryByText("Welcome to Community")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Members" }));
-  expect(screen.getByRole("link")).toHaveAttribute("href", "#member/person");
+  expect(screen.getByRole("link", { name: /Community member/ })).toHaveAttribute("href", "#member/person");
   expect(screen.queryByRole("button", { name: "Manage" })).toBeNull();
 });
 
@@ -64,6 +64,7 @@ it.each([true, false])("offers a public group link only with server eligibility 
         : { groups: [], posts: [] },
   }));
   render(<Groups initial="community" />);
+  fireEvent.click(screen.getByRole("button", { name: "About" }));
   const link = screen.queryByRole("link", { name: "View public page and share" });
   if (eligible) expect(link).toHaveAttribute("href", "/groups/community");
   else expect(link).toBeNull();

@@ -2440,68 +2440,6 @@ button.rap-rail-row:hover {
   color: var(--rap-text);
 }
 
-/* Assistant: chat bubbles, suggestion chips, usage note. */
-.rap-chat-intro {
-  display: grid;
-  justify-items: center;
-  gap: var(--rap-space-3);
-  padding: var(--rap-space-4) 0;
-  text-align: center;
-  color: var(--rap-text-2);
-  font-size: 14px;
-}
-.rap-chat-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--rap-space-2);
-}
-.rap-chat-chips button {
-  padding: 6px var(--rap-space-3);
-  border-radius: var(--rap-radius-pill);
-  box-shadow: inset 0 0 0 1px var(--rap-primary-border);
-  color: var(--rap-primary-text);
-  font-size: 13px;
-  font-weight: 600;
-}
-.rap-chat-chips button:hover {
-  background: var(--rap-primary-soft);
-}
-.rap-chat-bubble {
-  max-width: 85%;
-  padding: var(--rap-space-2) var(--rap-space-3);
-  border-radius: 18px;
-  font-size: 14px;
-}
-.rap-chat-bubble.user {
-  justify-self: end;
-  background: var(--rap-primary);
-  color: var(--rap-on-primary);
-  border-bottom-right-radius: 4px;
-}
-.rap-chat-bubble.bot {
-  justify-self: start;
-  background: var(--rap-surface-2);
-  color: var(--rap-text);
-  border-bottom-left-radius: 4px;
-}
-.rap-chat-typing {
-  color: var(--rap-text-2);
-}
-.rap-chat-composer {
-  display: flex;
-  gap: var(--rap-space-2);
-  align-items: center;
-}
-.rap-chat-composer input {
-  border-radius: var(--rap-radius-pill);
-}
-.rap-chat-usage {
-  font-size: 12px;
-  color: var(--rap-text-2);
-  text-align: center;
-}
-
 /* Apps launcher and Create menu: Microsoft 365-style tiles. */
 
 /* refine: jobs+work */
@@ -3266,23 +3204,6 @@ button.rap-rail-row:hover {
   }
 }
 
-/* refine: messages-workspace (pass 2) */
-/* Assistant sheet: composer pinned to the bottom like Copilot/Messenger, suggestions as a left-aligned list. */
-.rap-dock-panel > :last-child {
-  display: flex;
-  flex-direction: column;
-}
-.rap-dock-panel .rap-chat-composer {
-  margin-top: auto;
-}
-.rap-dock-panel .rap-chat-intro {
-  justify-items: start;
-  text-align: left;
-}
-.rap-dock-panel .rap-chat-chips {
-  flex-direction: column;
-  align-items: flex-start;
-}
 /* Office start: the Create new strip hugs its tiles instead of spanning an empty row. */
 
 /* refine: jobs-work */
