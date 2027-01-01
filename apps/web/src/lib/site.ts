@@ -250,7 +250,7 @@ export async function fetchSitemapEntries(max = 50000, page = 5000): Promise<Sit
 
 /** The newest public jobs, for the sitemap. */
 export async function fetchRecentJobs(limit = 100): Promise<PublicJob[]> {
-  const res = await fetch(`${API_URL}/api/v1/jobs?limit=${limit}`, {
+  const res = await fetch(`${API_URL}/api/v1/jobs?limit=${limit}&is_remote=true`, {
     headers: internalPublicReadHeaders(),
     next: { revalidate: 3600 },
   });

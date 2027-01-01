@@ -202,3 +202,74 @@ html .rap-quick-filters > button[aria-pressed="false"] {
     overflow-wrap: anywhere;
   }
 }
+
+/* Filters in the left panel on computers (rap_jobs.tsx -> #rap-panel-slot), Marketplace style. */
+.rap-panel-slot:empty {
+  display: none;
+}
+.rap-jf-inline {
+  margin-top: 8px;
+  padding: 8px 8px 16px;
+  border-top: 1px solid var(--rap-border);
+}
+.rap-jf-inline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+.rap-jf-inline-head h3 {
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.rap-jf-inline-head button {
+  color: var(--rap-primary-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.rap-jf-inline-head button:hover {
+  text-decoration: underline;
+}
+.rap-jf-inline-save {
+  width: 100%;
+  height: 36px;
+  margin-top: 12px;
+  border-radius: 6px;
+  background: var(--rap-primary-soft);
+  color: var(--rap-primary-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.rap-app:has(.rap-jf-inline) [aria-controls="job-filters-panel"] {
+  display: none;
+}
+
+/* Application sent: one clear confirmation with the way to the tracker. */
+.rap-apply-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.rap-apply-done-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--rap-success-soft);
+  color: var(--rap-success-text);
+}
+.rap-apply-done-title {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.rap-apply-done-text {
+  margin-bottom: 8px;
+  color: var(--rap-text-2);
+  font-size: 15px;
+  line-height: 20px;
+}

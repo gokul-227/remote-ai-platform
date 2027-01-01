@@ -1892,9 +1892,9 @@ paths:
           anyOf:
           - type: boolean
           - type: 'null'
-          description: Legacy remote flag; defaults to remote-only unless `workplace` is set
+          description: 'true: remote jobs only. Default: every workplace (remote, hybrid, on-site)'
           title: Is Remote
-        description: Legacy remote flag; defaults to remote-only unless `workplace` is set
+        description: 'true: remote jobs only. Default: every workplace (remote, hybrid, on-site)'
       - name: workplace
         in: query
         required: false
@@ -2412,9 +2412,9 @@ paths:
           anyOf:
           - type: boolean
           - type: 'null'
-          description: Legacy remote flag; defaults to remote-only unless `workplace` is set
+          description: 'true: remote jobs only. Default: every workplace (remote, hybrid, on-site)'
           title: Is Remote
-        description: Legacy remote flag; defaults to remote-only unless `workplace` is set
+        description: 'true: remote jobs only. Default: every workplace (remote, hybrid, on-site)'
       - name: workplace
         in: query
         required: false

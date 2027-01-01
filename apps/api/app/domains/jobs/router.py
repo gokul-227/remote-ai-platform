@@ -74,7 +74,7 @@ def job_search_query(
         description='Keywords in title, company or description. "exact phrase", -exclude, OR',
     ),
     is_remote: bool | None = Query(
-        None, description="Legacy remote flag; defaults to remote-only unless `workplace` is set"
+        None, description="true: remote jobs only. Default: every workplace (remote, hybrid, on-site)"
     ),
     workplace: list[str] | None = Query(None, description="remote | hybrid | onsite"),
     job_type: list[str] | None = Query(None, description=", ".join(EMPLOYMENT_TYPES)),
@@ -179,10 +179,9 @@ def job_search_query(
     return JobSearchQuery(
         training=training,
         query=query.strip() if query and query.strip() else None,
-        # Remote-only stays the default; an explicit workplace choice replaces it.
-        is_remote=is_remote if is_remote is not None else (
-            None if training or places or sort in {"remote_first", "all"} else True
-        ),
+        # Every workplace (remote, hybrid, on-site) by default: all jobs stay visible and each one is
+        # labelled (owner decision). is_remote=true or a workplace choice narrows it.
+        is_remote=is_remote,
         workplace=places,
         job_type=_clean([t.lower() for t in job_type or []], EMPLOYMENT_TYPES),
         experience_level=experience_level,

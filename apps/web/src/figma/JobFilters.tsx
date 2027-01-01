@@ -67,7 +67,7 @@ export function JobFilterChips({
       toggle: () => onChange(withValue(value, "has_salary", value.has_salary ? undefined : "true")),
     },
     {
-      label: "Easy Apply",
+      label: "Easy Apply only",
       on: value.apply === "platform",
       toggle: () => onChange(withValue(value, "apply", value.apply === "platform" ? undefined : "platform")),
     },
@@ -147,7 +147,7 @@ export function JobFilterChips({
             )}
           >
             {q.label}
-            {q.label === "Easy Apply" && (facetCount(facets, "apply", "platform") ?? 0) > 0
+            {q.label === "Easy Apply only" && (facetCount(facets, "apply", "platform") ?? 0) > 0
               ? ` (${facetCount(facets, "apply", "platform")})`
               : ""}
           </button>
@@ -331,6 +331,7 @@ function FacetPicker({
 
 export function JobFilterPanel({
   workOnly = false,
+  inline = false,
   value,
   onChange,
   facets,
@@ -340,6 +341,8 @@ export function JobFilterPanel({
   onSave,
 }: {
   workOnly?: boolean;
+  /** Render in the page (left panel) instead of as a dialog. */
+  inline?: boolean;
   value: Filters;
   onChange: (f: Filters) => void;
   facets?: Facets;
@@ -351,8 +354,251 @@ export function JobFilterPanel({
   const ref = useRef<HTMLDivElement>(null);
   // The panel covers the page at every size, so it is a modal dialog: focus moves in,
   // Tab stays inside, Escape closes, and focus returns to the Filters button.
-  useDialogFocus(ref, open, onClose);
+  useDialogFocus(ref, open && !inline, onClose);
   const tz = localUtcOffset();
+  const sections = (
+    <>
+      <Section title="Sort by">
+        <Radios name="sort" options={SORTS} value={value} onChange={onChange} />
+      </Section>
+      <Section title="Date posted">
+        <Radios name="posted_within" options={POSTED} value={value} onChange={onChange} facets={facets} />
+      </Section>
+      <Section title="Workplace type">
+        <Checks name="workplace" options={WORKPLACE} value={value} onChange={onChange} facets={facets} />
+      </Section>
+      <Section title="Location">
+        <Checks name="region" options={REGIONS} value={value} onChange={onChange} facets={facets} />
+        <div className="mt-2">
+          <FacetPicker
+            name="country"
+            value={value}
+            onChange={onChange}
+            facets={facets}
+            placeholder="Country code, e.g. DE"
+          />
+        </div>
+        <input
+          defaultValue={value.location ?? ""}
+          key={value.location ?? ""}
+          onBlur={(e) => onChange(withValue(value, "location", e.target.value.trim() || undefined))}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") onChange(withValue(value, "location", e.currentTarget.value.trim() || undefined));
+          }}
+          placeholder="City, e.g. Berlin"
+          aria-label="City"
+          className="mt-2 h-8 w-full rounded-md border border-slate-300 px-2 text-sm"
+        />
+      </Section>
+      <Section title="Distance">
+        <DistanceFilter value={value} onChange={onChange} />
+      </Section>
+      <Section title="Experience level">
+        <Checks name="seniority" options={SENIORITY} value={value} onChange={onChange} facets={facets} />
+      </Section>
+      <Section title="Job type">
+        <Checks
+          name="job_type"
+          options={workOnly ? workTypes : JOB_TYPES}
+          value={value}
+          onChange={onChange}
+          facets={facets}
+        />
+      </Section>
+      <Section title="Salary">
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={value.has_salary === "true"}
+            onChange={() => onChange(withValue(value, "has_salary", value.has_salary ? undefined : "true"))}
+            className="h-6 w-6 shrink-0 accent-brand"
+          />
+          <span className="flex-1">Has salary</span>
+          {facetCount(facets, "has_salary", true) != null && (
+            <span className="text-xs text-slate-500">{facetCount(facets, "has_salary", true)?.toLocaleString()}</span>
+          )}
+        </label>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {(["min_salary", "max_salary"] as const).map((k) => (
+            <input
+              key={`${k}:${value[k] ?? ""}`}
+              type="number"
+              min={0}
+              inputMode="numeric"
+              defaultValue={value[k] ?? ""}
+              onBlur={(e) => onChange(withValue(value, k, e.target.value || undefined))}
+              placeholder={k === "min_salary" ? "Min" : "Max"}
+              aria-label={k === "min_salary" ? "Minimum salary" : "Maximum salary"}
+              className="h-8 rounded-md border border-slate-300 px-2 text-sm"
+            />
+          ))}
+          <select
+            value={value.salary_currency ?? "USD"}
+            onChange={(e) => onChange({ ...value, salary_currency: e.target.value })}
+            aria-label="Salary currency"
+            className="h-8 rounded-md border border-slate-300 px-1 text-sm"
+          >
+            {CURRENCIES.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+          <select
+            value={value.salary_period ?? "year"}
+            onChange={(e) => onChange({ ...value, salary_period: e.target.value })}
+            aria-label="Salary period"
+            className="h-8 rounded-md border border-slate-300 px-1 text-sm"
+          >
+            {PERIODS.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <p className="mt-1 text-xs text-slate-500">Only jobs stating a salary in this currency and period.</p>
+        <select
+          value={value.min_salary_yearly ?? ""}
+          onChange={(e) => onChange(withValue(value, "min_salary_yearly", e.target.value || undefined))}
+          aria-label="Minimum yearly salary"
+          className="mt-2 h-8 w-full rounded-md border border-slate-300 px-1 text-sm"
+        >
+          <option value="">Any yearly salary</option>
+          {SALARY_YEARLY.map((n) => (
+            <option key={n} value={String(n)}>
+              {`${(n / 1000).toLocaleString()}k+ per year`}
+            </option>
+          ))}
+        </select>
+      </Section>
+      <Section title="Company">
+        <FacetPicker name="company" value={value} onChange={onChange} facets={facets} placeholder="Add a company" />
+        <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={value.verified === "true"}
+            onChange={() => onChange(withValue(value, "verified", value.verified ? undefined : "true"))}
+            className="h-6 w-6 shrink-0 accent-brand"
+          />
+          Verified companies only
+        </label>
+      </Section>
+      <Section title="Title">
+        <FacetPicker name="title" value={value} onChange={onChange} facets={facets} placeholder="Add a title" />
+      </Section>
+      <Section title="Applicants and network">
+        {(
+          [
+            ["few_applicants", "Under 10 applicants"],
+            ["in_network", "In your network"],
+          ] as const
+        ).map(([k, label]) => (
+          <label key={k} className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={value[k] === "true"}
+              onChange={() => onChange(withValue(value, k, value[k] ? undefined : "true"))}
+              className="h-6 w-6 shrink-0 accent-brand"
+            />
+            <span className="flex-1">{label}</span>
+          </label>
+        ))}
+      </Section>
+      <Section title="Benefits">
+        <Checks name="benefits" options={BENEFITS} value={value} onChange={onChange} facets={facets} />
+      </Section>
+      <Section title="Industry">
+        <Checks name="industry" options={INDUSTRIES} value={value} onChange={onChange} facets={facets} />
+      </Section>
+      <Section title="Job function">
+        <Checks name="job_function" options={FUNCTIONS} value={value} onChange={onChange} facets={facets} />
+      </Section>
+      <Section title="Skills">
+        <FacetPicker name="skills" value={value} onChange={onChange} facets={facets} placeholder="Add a skill" />
+      </Section>
+      <Section title="How to apply">
+        {(
+          [
+            ["platform", "Easy Apply on Remote AI Platform"],
+            ["external", "On the company or job board site"],
+          ] as const
+        ).map(([v, label]) => (
+          <label key={v} className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={value.apply === v}
+              onChange={() => onChange(withValue(value, "apply", value.apply === v ? undefined : v))}
+              className="h-6 w-6 shrink-0 accent-brand"
+            />
+            <span className="flex-1">{label}</span>
+            {facetCount(facets, "apply", v) != null && (
+              <span className="text-xs text-slate-500">{facetCount(facets, "apply", v)?.toLocaleString()}</span>
+            )}
+          </label>
+        ))}
+      </Section>
+      <Section title="Visa sponsorship">
+        {(
+          [
+            ["true", "Offers visa sponsorship"],
+            ["false", "States no sponsorship"],
+          ] as const
+        ).map(([v, label]) => (
+          <label key={v} className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={value.visa_sponsorship === v}
+              onChange={() =>
+                onChange(withValue(value, "visa_sponsorship", value.visa_sponsorship === v ? undefined : v))
+              }
+              className="h-6 w-6 shrink-0 accent-brand"
+            />
+            <span className="flex-1">{label}</span>
+            {facetCount(facets, "visa_sponsorship", v === "true") != null && (
+              <span className="text-xs text-slate-500">
+                {facetCount(facets, "visa_sponsorship", v === "true")?.toLocaleString()}
+              </span>
+            )}
+          </label>
+        ))}
+      </Section>
+      <Section title="Time zone">
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={value.tz != null}
+            onChange={() => onChange(withValue(value, "tz", value.tz != null ? undefined : String(tz)))}
+            className="h-6 w-6 shrink-0 accent-brand"
+          />
+          Overlaps my hours (UTC{tz >= 0 ? "+" : ""}
+          {tz}, ±3h)
+        </label>
+      </Section>
+      <Section title="Language of posting">
+        <Checks name="language" options={LANGUAGES} value={value} onChange={onChange} facets={facets} />
+      </Section>
+      <Section title="Job board">
+        <FacetPicker name="source" value={value} onChange={onChange} facets={facets} placeholder="Add a source" />
+      </Section>
+    </>
+  );
+  // Computers: the same filters sit in the left panel, always visible (Facebook Marketplace style).
+  if (inline)
+    return (
+      <section className="rap-jf-inline" aria-label="Job filters">
+        <div className="rap-jf-inline-head">
+          <h3>Filters</h3>
+          <button type="button" onClick={() => onChange(clearAll(value))}>
+            Clear all
+          </button>
+        </div>
+        {sections}
+        {onSave && (
+          <button type="button" onClick={onSave} className="rap-jf-inline-save">
+            Get alerts for this search
+          </button>
+        )}
+      </section>
+    );
   return (
     <>
       {open && <div className="fixed inset-0 z-[70] bg-[var(--rap-scrim)]" onClick={onClose} aria-hidden />}
@@ -388,232 +634,7 @@ export function JobFilterPanel({
             </button>
           </div>
         </div>
-        <div className="flex-1 overflow-y-auto px-4">
-          <Section title="Sort by">
-            <Radios name="sort" options={SORTS} value={value} onChange={onChange} />
-          </Section>
-          <Section title="Date posted">
-            <Radios name="posted_within" options={POSTED} value={value} onChange={onChange} facets={facets} />
-          </Section>
-          <Section title="Workplace type">
-            <Checks name="workplace" options={WORKPLACE} value={value} onChange={onChange} facets={facets} />
-          </Section>
-          <Section title="Location">
-            <Checks name="region" options={REGIONS} value={value} onChange={onChange} facets={facets} />
-            <div className="mt-2">
-              <FacetPicker
-                name="country"
-                value={value}
-                onChange={onChange}
-                facets={facets}
-                placeholder="Country code, e.g. DE"
-              />
-            </div>
-            <input
-              defaultValue={value.location ?? ""}
-              key={value.location ?? ""}
-              onBlur={(e) => onChange(withValue(value, "location", e.target.value.trim() || undefined))}
-              onKeyDown={(e) => {
-                if (e.key === "Enter")
-                  onChange(withValue(value, "location", e.currentTarget.value.trim() || undefined));
-              }}
-              placeholder="City, e.g. Berlin"
-              aria-label="City"
-              className="mt-2 h-8 w-full rounded-md border border-slate-300 px-2 text-sm"
-            />
-          </Section>
-          <Section title="Distance">
-            <DistanceFilter value={value} onChange={onChange} />
-          </Section>
-          <Section title="Experience level">
-            <Checks name="seniority" options={SENIORITY} value={value} onChange={onChange} facets={facets} />
-          </Section>
-          <Section title="Job type">
-            <Checks
-              name="job_type"
-              options={workOnly ? workTypes : JOB_TYPES}
-              value={value}
-              onChange={onChange}
-              facets={facets}
-            />
-          </Section>
-          <Section title="Salary">
-            <label className="flex items-center gap-2 text-sm text-slate-700">
-              <input
-                type="checkbox"
-                checked={value.has_salary === "true"}
-                onChange={() => onChange(withValue(value, "has_salary", value.has_salary ? undefined : "true"))}
-                className="h-6 w-6 shrink-0 accent-brand"
-              />
-              <span className="flex-1">Has salary</span>
-              {facetCount(facets, "has_salary", true) != null && (
-                <span className="text-xs text-slate-500">
-                  {facetCount(facets, "has_salary", true)?.toLocaleString()}
-                </span>
-              )}
-            </label>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {(["min_salary", "max_salary"] as const).map((k) => (
-                <input
-                  key={`${k}:${value[k] ?? ""}`}
-                  type="number"
-                  min={0}
-                  inputMode="numeric"
-                  defaultValue={value[k] ?? ""}
-                  onBlur={(e) => onChange(withValue(value, k, e.target.value || undefined))}
-                  placeholder={k === "min_salary" ? "Min" : "Max"}
-                  aria-label={k === "min_salary" ? "Minimum salary" : "Maximum salary"}
-                  className="h-8 rounded-md border border-slate-300 px-2 text-sm"
-                />
-              ))}
-              <select
-                value={value.salary_currency ?? "USD"}
-                onChange={(e) => onChange({ ...value, salary_currency: e.target.value })}
-                aria-label="Salary currency"
-                className="h-8 rounded-md border border-slate-300 px-1 text-sm"
-              >
-                {CURRENCIES.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-              <select
-                value={value.salary_period ?? "year"}
-                onChange={(e) => onChange({ ...value, salary_period: e.target.value })}
-                aria-label="Salary period"
-                className="h-8 rounded-md border border-slate-300 px-1 text-sm"
-              >
-                {PERIODS.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <p className="mt-1 text-xs text-slate-500">Only jobs stating a salary in this currency and period.</p>
-            <select
-              value={value.min_salary_yearly ?? ""}
-              onChange={(e) => onChange(withValue(value, "min_salary_yearly", e.target.value || undefined))}
-              aria-label="Minimum yearly salary"
-              className="mt-2 h-8 w-full rounded-md border border-slate-300 px-1 text-sm"
-            >
-              <option value="">Any yearly salary</option>
-              {SALARY_YEARLY.map((n) => (
-                <option key={n} value={String(n)}>
-                  {`${(n / 1000).toLocaleString()}k+ per year`}
-                </option>
-              ))}
-            </select>
-          </Section>
-          <Section title="Company">
-            <FacetPicker name="company" value={value} onChange={onChange} facets={facets} placeholder="Add a company" />
-            <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
-              <input
-                type="checkbox"
-                checked={value.verified === "true"}
-                onChange={() => onChange(withValue(value, "verified", value.verified ? undefined : "true"))}
-                className="h-6 w-6 shrink-0 accent-brand"
-              />
-              Verified companies only
-            </label>
-          </Section>
-          <Section title="Title">
-            <FacetPicker name="title" value={value} onChange={onChange} facets={facets} placeholder="Add a title" />
-          </Section>
-          <Section title="Applicants and network">
-            {(
-              [
-                ["few_applicants", "Under 10 applicants"],
-                ["in_network", "In your network"],
-              ] as const
-            ).map(([k, label]) => (
-              <label key={k} className="flex items-center gap-2 text-sm text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={value[k] === "true"}
-                  onChange={() => onChange(withValue(value, k, value[k] ? undefined : "true"))}
-                  className="h-6 w-6 shrink-0 accent-brand"
-                />
-                <span className="flex-1">{label}</span>
-              </label>
-            ))}
-          </Section>
-          <Section title="Benefits">
-            <Checks name="benefits" options={BENEFITS} value={value} onChange={onChange} facets={facets} />
-          </Section>
-          <Section title="Industry">
-            <Checks name="industry" options={INDUSTRIES} value={value} onChange={onChange} facets={facets} />
-          </Section>
-          <Section title="Job function">
-            <Checks name="job_function" options={FUNCTIONS} value={value} onChange={onChange} facets={facets} />
-          </Section>
-          <Section title="Skills">
-            <FacetPicker name="skills" value={value} onChange={onChange} facets={facets} placeholder="Add a skill" />
-          </Section>
-          <Section title="How to apply">
-            {(
-              [
-                ["platform", "Easy Apply on Remote AI Platform"],
-                ["external", "On the company or job board site"],
-              ] as const
-            ).map(([v, label]) => (
-              <label key={v} className="flex items-center gap-2 text-sm text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={value.apply === v}
-                  onChange={() => onChange(withValue(value, "apply", value.apply === v ? undefined : v))}
-                  className="h-6 w-6 shrink-0 accent-brand"
-                />
-                <span className="flex-1">{label}</span>
-                {facetCount(facets, "apply", v) != null && (
-                  <span className="text-xs text-slate-500">{facetCount(facets, "apply", v)?.toLocaleString()}</span>
-                )}
-              </label>
-            ))}
-          </Section>
-          <Section title="Visa sponsorship">
-            {(
-              [
-                ["true", "Offers visa sponsorship"],
-                ["false", "States no sponsorship"],
-              ] as const
-            ).map(([v, label]) => (
-              <label key={v} className="flex items-center gap-2 text-sm text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={value.visa_sponsorship === v}
-                  onChange={() =>
-                    onChange(withValue(value, "visa_sponsorship", value.visa_sponsorship === v ? undefined : v))
-                  }
-                  className="h-6 w-6 shrink-0 accent-brand"
-                />
-                <span className="flex-1">{label}</span>
-                {facetCount(facets, "visa_sponsorship", v === "true") != null && (
-                  <span className="text-xs text-slate-500">
-                    {facetCount(facets, "visa_sponsorship", v === "true")?.toLocaleString()}
-                  </span>
-                )}
-              </label>
-            ))}
-          </Section>
-          <Section title="Time zone">
-            <label className="flex items-center gap-2 text-sm text-slate-700">
-              <input
-                type="checkbox"
-                checked={value.tz != null}
-                onChange={() => onChange(withValue(value, "tz", value.tz != null ? undefined : String(tz)))}
-                className="h-6 w-6 shrink-0 accent-brand"
-              />
-              Overlaps my hours (UTC{tz >= 0 ? "+" : ""}
-              {tz}, ±3h)
-            </label>
-          </Section>
-          <Section title="Language of posting">
-            <Checks name="language" options={LANGUAGES} value={value} onChange={onChange} facets={facets} />
-          </Section>
-          <Section title="Job board">
-            <FacetPicker name="source" value={value} onChange={onChange} facets={facets} placeholder="Add a source" />
-          </Section>
-        </div>
+        <div className="flex-1 overflow-y-auto px-4">{sections}</div>
         <div className="flex gap-2 border-t border-slate-200 p-3">
           {onSave && (
             <button

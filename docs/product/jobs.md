@@ -8,10 +8,14 @@ to apply.
 
 ## How to search for jobs
 
-1. Open **Jobs › Search jobs**. Pick a collection to filter the results. Members can reopen saved searches and see profile matches. Network jobs appear when available.
+1. Open **Jobs › Search jobs**. It lists every job, remote, hybrid and on-site; each says which, and from
+   where you can work ("Remote · from Europe", "Hybrid · Berlin, Germany"). Pick a collection to filter the results. Members can reopen saved searches and see profile matches. Network jobs appear when available.
 2. Type a title, skill or company. Put words in quotes for an exact phrase.
-3. Use the quick filters (Remote, Past week, Has salary, Easy Apply, Visa sponsorship) or **Filters**.
-4. Open **Recommended jobs** to see roles ranked against your profile.
+3. Use the quick filters (Remote, Past week, Has salary, Easy Apply only, Visa sponsorship) or **Filters**
+   (on wide screens in the left panel, on smaller screens behind **All filters**).
+4. **Apply now** opens the application; when it is sent, **See it in your job tracker** opens **Jobs › Job
+   tracker**, where you follow it.
+5. Open **Jobs for you** to see roles ranked against your profile.
 
 ### Filters
 
@@ -24,8 +28,8 @@ the posting and job board. Active filters appear as chips you can remove.
 ### How to save a search
 
 Turn on **Job alert** to save the current filters. Turn it off to keep the search without alerts. Reopen it from **Recent job searches**. An alert
-covers the same jobs as the search on screen (a search for hybrid or on-site jobs, or one sorted over every
-workplace, alerts on those too). It counts jobs that are new on the site since the last alert (an imported job
+covers the same jobs as the search on screen: every workplace unless the search picks one (searches saved
+before every workplace was listed keep their remote-only alerts). It counts jobs that are new on the site since the last alert (an imported job
 is new from when we first stored it, if its posting is at most a week old), names the newest five, newest first,
 each linked to its public job page, and links to the search; both open signed out. Each job is in one alert
 only, there is no email when nothing is new, and every alert email has a one-click unsubscribe link.

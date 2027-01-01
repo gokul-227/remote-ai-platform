@@ -736,6 +736,7 @@
   background: var(--rap-surface-pressed);
 }
 .rap-rail-action {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -986,6 +987,10 @@
 
 /* ---- Phones and small tablets (under 680) ---------------------------------- */
 @media (max-width: 679px) {
+  /* Cards run edge to edge on phones; page titles keep the reading inset. */
+  .rap-member-heading {
+    padding: 0 16px;
+  }
   .rap-app .rap-dock:not(:has(.rap-dock-panel)) {
     top: 10px;
     right: 148px;

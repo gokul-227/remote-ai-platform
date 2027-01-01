@@ -1,5 +1,8 @@
 import { useOutboundApply } from "./useOutboundApply";
-import { geography, workStyle } from "@/lib/workStyle";
+import { jobPlace } from "@/lib/workStyle";
+import { createPortal } from "react-dom";
+import { usePanelSlot } from "./panel_slot";
+import { ApplySuccess, type Applied } from "./ApplySuccess";
 import { CoverDraftButton } from "./CoverDraft";
 import { ScreeningField, type ScreeningQ } from "./ScreeningField";
 import { JobDiscovery, JobOptions, savedFilters, type Search } from "./JobDiscovery";
@@ -111,6 +114,8 @@ export function Jobs() {
     setWhere(filters.location ?? "");
   }
   const [panelOpen, setPanelOpen] = useState(false);
+  // Computers show the filters in the left panel; smaller screens keep the "All filters" sheet.
+  const panelSlot = usePanelSlot();
   const [mobileDetail, setMobileDetail] = useState(false);
   const [hidden, setHidden] = useState<string[]>([]);
   const easy = filters.apply === "platform";
@@ -145,6 +150,7 @@ export function Jobs() {
     });
   };
   const [applyLimit, setApplyLimit] = useState(false);
+  const [appliedTo, setAppliedTo] = useState<Applied | null>(null);
   const PAGE = 25;
   const [page, setPage] = useState(0);
   useEffect(() => {
@@ -251,8 +257,10 @@ export function Jobs() {
           .map(([question_id, answer]) => ({ question_id, answer: answer.trim() })),
         attachment_ids: attachIds,
       });
-      setNotice("Application sent to " + sel.co);
+      // A clear success screen with the way to the tracker (flows.md broken #9), not only a notice.
+      setAppliedTo({ title: sel.t, company: sel.co });
       appsQ.reload();
+      return;
     } catch (e) {
       // The weekly-limit 402 opens the upgrade sheet (rap_upgrade.tsx) instead of a notice.
       const code = (e as { response?: { data?: { code?: string } } })?.response?.data?.code;
@@ -395,10 +403,24 @@ export function Jobs() {
         onChange={setFilters}
         facets={facets}
         total={total}
-        open={panelOpen}
+        open={panelOpen && !panelSlot}
         onClose={() => setPanelOpen(false)}
         onSave={engineer ? () => saveSearch() : undefined}
       />
+      {panelSlot &&
+        createPortal(
+          <JobFilterPanel
+            inline
+            value={filters}
+            onChange={setFilters}
+            facets={facets}
+            total={total}
+            open
+            onClose={() => undefined}
+            onSave={engineer ? () => saveSearch() : undefined}
+          />,
+          panelSlot,
+        )}
       {!!recent.error && !!Object.keys(apiParams).length && (
         <button className="rap-link-btn" onClick={recent.reload}>
           Couldn’t load job alerts. Retry
@@ -427,7 +449,7 @@ export function Jobs() {
                 ? "Loading…"
                 : jobsQ.error
                   ? "Results unavailable. Try again to keep your current search and filters."
-                  : `${totalLabel} ${total === 1 ? "result" : "results"} · ${filters.location || (filters.workplace?.length ? filters.workplace.map((v) => title(v) + " roles").join(", ") : "Remote roles")}`}
+                  : `${totalLabel} ${total === 1 ? "result" : "results"} · ${filters.location || (filters.workplace?.length ? filters.workplace.map((v) => (v === "onsite" ? "On-site" : title(v))).join(", ") : "Remote, hybrid and on-site")}`}
             </p>
           </div>
           {!!jobsQ.error && (
@@ -592,7 +614,7 @@ export function Jobs() {
             <h2 className="rap-job-detail-title">{sel.t}</h2>
             <p className="rap-job-detail-meta">
               {[
-                geography(sel.raw),
+                jobPlace(sel.raw),
                 sel.easy && applicants != null && applicants + " " + (applicants === 1 ? "applicant" : "applicants"),
                 sel.post && `Posted ${sel.post}`,
                 activelyRecruiting(sel.raw) && "Posted recently",
@@ -602,7 +624,6 @@ export function Jobs() {
             </p>
             <ul className="rap-job-chips" aria-label="Job highlights">
               {[
-                workStyle(sel.raw),
                 sel.type,
                 sel.lvl,
                 sel.pay,
@@ -625,7 +646,7 @@ export function Jobs() {
                 (!user || engineer || !sel.easy) && (
                   <button onClick={startApply} className="rap-pill-btn primary">
                     {sel.easy && <Ic n="bolt" s={16} />}
-                    {!user ? "Sign up to apply" : !sel.easy ? "Apply on original site" : "Easy Apply"}
+                    {!user ? "Sign up to apply" : !sel.easy ? "Apply on company site" : "Apply now"}
                   </button>
                 )
               )}
@@ -753,7 +774,14 @@ export function Jobs() {
         />
       )}
       {prompt}
-      <Modal open={apply && !!sel} onClose={() => setApply(false)} title={"Apply to " + (sel?.co ?? "")}>
+      <ApplySuccess
+        applied={appliedTo}
+        onClose={() => {
+          setAppliedTo(null);
+          setApply(false);
+        }}
+      />
+      <Modal open={apply && !!sel && !appliedTo} onClose={() => setApply(false)} title={"Apply to " + (sel?.co ?? "")}>
         <div className="mb-4">
           <Bar v={((step + 1) / steps.length) * 100} c="bg-brand" />
           <p className="mt-1 text-xs font-semibold text-slate-500">

@@ -101,14 +101,17 @@ test("a professional signs up, builds a profile, saves the job and applies", asy
 
   await page
     .getByRole("region", { name: "Job details" })
-    .getByRole("button", { name: "Easy Apply", exact: true })
+    .getByRole("button", { name: "Apply now", exact: true })
     .click();
   const dialog = page.getByRole("dialog", { name: /apply to/i });
   for (let i = 0; i < 2; i++) await dialog.getByRole("button", { name: "Next" }).click();
   await dialog.getByLabel("Cover note (optional)").fill("I'd love to draw for you.");
   await dialog.getByRole("button", { name: "Next" }).click();
   await dialog.getByRole("button", { name: "Submit application" }).click();
-  await expect(page.getByText(/application sent to/i)).toBeVisible();
+  // A success screen with the way to the tracker (flows.md broken #9).
+  const done = page.getByRole("dialog", { name: "Application sent" });
+  await expect(done.getByRole("button", { name: "See it in your job tracker" })).toBeVisible();
+  await done.getByRole("button", { name: "Keep looking" }).click();
 
   // Survives a reload and a fresh sign-in.
   await page.reload();

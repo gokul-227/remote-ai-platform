@@ -9,11 +9,23 @@ export function workStyle(job: JobStyle) {
   }
 }
 
+/** The place in a job's location text, without the work-style words ("Remote, Europe" -> "Europe"). */
 export function geography(job: JobStyle) {
-  const location = job.location?.trim();
-  return location && !/^(remote|hybrid|on-?site|not specified)$/i.test(location) ? location : "";
+  const location = (job.location ?? "")
+    .replace(/\((?:remote|hybrid|on-?site)\)/gi, "")
+    .replace(/^\s*(?:remote|hybrid|on-?site)\s*[,:;/–-]\s*/i, "")
+    .replace(/\s*[,;/–-]\s*(?:remote|hybrid|on-?site)\s*$/i, "")
+    .trim();
+  return location && !/^(remote|hybrid|on-?site|not specified|anywhere|worldwide)$/i.test(location) ? location : "";
 }
 
+/**
+ * How and from where a job can be done, work style first: "Remote · from anywhere", "Remote · from Europe",
+ * "Hybrid · Berlin, Germany", "On-site · Hamburg, Germany". Every job shows this (all jobs stay visible).
+ */
 export function jobPlace(job: JobStyle) {
-  return [geography(job), workStyle(job)].filter(Boolean).join(" · ");
+  const style = workStyle(job);
+  const place = geography(job);
+  if (style === "Remote") return `Remote · from ${place || "anywhere"}`;
+  return [style, place].filter(Boolean).join(" · ");
 }

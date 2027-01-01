@@ -806,6 +806,8 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
                 ),
               )}
             </nav>
+            {/* Pages put their own panel content here (Jobs: the filters), see usePanelSlot. */}
+            {!drawer && <div id="rap-panel-slot" className="rap-panel-slot" />}
           </>
         )}
         {!user && (

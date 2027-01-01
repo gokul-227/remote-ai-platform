@@ -179,8 +179,8 @@ it("keeps the Remote heading and suppresses sampled Easy Apply counts", () => {
   window.location.hash = "jobs?workplace=remote";
   render(<Jobs />);
   expect(request.params.diverse).toBe(true);
-  expect(screen.getByText(/results · Remote roles/)).toBeInTheDocument();
-  expect(screen.queryByText(/Easy Apply \(1\)/)).toBeNull();
+  expect(screen.getByText(/results · Remote$/)).toBeInTheDocument();
+  expect(screen.queryByText(/Easy Apply only \(1\)/)).toBeNull();
   window.location.hash = "";
 });
 

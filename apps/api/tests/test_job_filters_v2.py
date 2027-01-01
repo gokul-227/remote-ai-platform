@@ -168,8 +168,8 @@ async def test_facet_counts_match_result_counts(client: AsyncClient):
                 "/api/v1/jobs", params=[p for p in base if p[0] != "workplace"] + [("workplace", value["value"])]
             )
             assert int(picked.headers["x-total-count"]) == value["count"], (base, value)
-    # The default (remote-only) search counts the row flagged only is_remote as remote.
-    body = (await client.get("/api/v1/jobs/facets")).json()
+    # A remote-only search counts the row flagged only is_remote as remote.
+    body = (await client.get("/api/v1/jobs/facets", params={"is_remote": "true"})).json()
     remote = next(f["count"] for f in body["facets"]["workplace"] if f["value"] == "remote")
     assert remote == body["total"] == 2
 

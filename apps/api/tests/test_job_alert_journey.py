@@ -72,7 +72,7 @@ async def test_alert_from_search_to_email_and_back(client: AsyncClient, mail):
             json={"name": "Go roles", "params": {"skills": ["Go"], "sort": "recent", "limit": 20}},
         )
     ).json()
-    assert saved["params"] == {"skills": ["Go"], "is_remote": True}
+    assert saved["params"] == {"skills": ["Go"], "is_remote": None}
     t0 = datetime.now(UTC) - timedelta(days=3)
     async with TestingSessionLocal() as db:
         row = await db.get(SavedJobSearch, uuid.UUID(saved["id"]))
@@ -162,3 +162,28 @@ async def test_a_search_for_hybrid_or_every_workplace_alerts_on_those_jobs(clien
     links = [u for _, page in sent for u in _links(page) if "#jobs" in u]
     assert f"{SITE}/#jobs?skills=Go&workplace=hybrid" in links
     assert f"{SITE}/#jobs?skills=Go&sort=all" in links
+
+
+@pytest.mark.asyncio
+async def test_a_new_search_without_a_remote_filter_alerts_on_every_workplace(client: AsyncClient, mail):
+    reg = await client.post(
+        "/api/v1/auth/register",
+        json={"email": "every@example.com", "password": "x", "full_name": "E", "role": "ENGINEER"},
+    )
+    me = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    made = []
+    for name, params in (("Go anywhere", {"skills": ["Go"]}), ("Remote Go", {"skills": ["Go"], "is_remote": True})):
+        made.append((await client.post("/api/v1/jobs/saved-searches", headers=me,
+                                        json={"name": name, "params": params})).json())  # fmt: skip
+    assert made[0]["params"] == {"skills": ["Go"], "is_remote": None}
+    assert made[1]["params"] == {"skills": ["Go"], "is_remote": True}
+    t0 = datetime.now(UTC) - timedelta(days=2)
+    async with TestingSessionLocal() as db:
+        for s in made:
+            (await db.get(SavedJobSearch, uuid.UUID(s["id"]))).last_notified_at = t0
+        db.add(_job("Go On-site", posted=t0 + timedelta(hours=1), added=t0 + timedelta(hours=1),
+                    workplace_type="onsite", is_remote=False))  # fmt: skip
+        await db.commit()
+        assert (await send_job_alerts(db, now=t0 + timedelta(days=1, minutes=1)))["sent"] == 1
+    sent = await _deliver(mail)
+    assert [s for s, _ in sent] == ["1 new job for “Go anywhere”"]
