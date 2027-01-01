@@ -68,25 +68,25 @@ async def test_upgrade_rounds_to_the_cent_and_downgrade_restores_floats():
                 ), {"id": user, "e": f"n{user.hex[:8]}@example.com", "s": str(user)})
             await conn.execute(text(
                 "INSERT INTO contracts (id, client_id, worker_id, title, scope_description, rate_type, "
-                "rate_amount, currency, status, created_at, updated_at) VALUES (:id, :c, :w, 'T', 'S', "
-                "'FIXED', :amount, 'USD', 'DRAFT', now(), now())"
+                "rate_amount, currency, status, is_deleted, created_at, updated_at) VALUES (:id, :c, :w, "
+                "'T', 'S', 'FIXED', :amount, 'USD', 'DRAFT', false, now(), now())"
             ), {"id": contract, "c": client, "w": worker, "amount": 0.1 + 0.2})
             await conn.execute(text(
                 "INSERT INTO contract_milestones (id, contract_id, title, amount, status, position, "
-                "created_at, updated_at) VALUES (:id, :c, 'M', 12.345, 'PENDING', 0, now(), now())"
+                "created_at) VALUES (:id, :c, 'M', 12.345, 'PENDING', 0, now())"
             ), {"id": uuid.uuid4(), "c": contract})
             company = (await conn.execute(text(
-                "INSERT INTO company_profiles (id, user_id, name, tech_stack, created_at, updated_at) "
-                "VALUES (:id, :u, 'Co', '[]', now(), now()) RETURNING id"
+                "INSERT INTO company_profiles (id, user_id, name, tech_stack, is_verified, created_at, "
+                "updated_at) VALUES (:id, :u, 'Co', '[]', false, now(), now()) RETURNING id"
             ), {"id": uuid.uuid4(), "u": client})).scalar_one()
             await conn.execute(text(
-                "INSERT INTO projects (id, company_id, title, description, status, budget, created_at, "
-                "updated_at) VALUES (:id, :c, 'P', 'D', 'ACTIVE', 2.675, now(), now())"
+                "INSERT INTO projects (id, company_id, title, description, status, budget, technologies, "
+                "is_deleted, created_at) VALUES (:id, :c, 'P', 'D', 'ACTIVE', 2.675, '[]', false, now())"
             ), {"id": project, "c": company})
             await conn.execute(text(
                 "INSERT INTO payment_transactions (id, project_id, payer_id, payee_id, amount, currency, "
-                "status, provider, created_at, updated_at) VALUES (:id, :p, :c, :w, 19.99, 'USD', "
-                "'ESCROWED', 'SANDBOX', now(), now())"
+                "status, provider, provider_reference, created_at) VALUES (:id, :p, :c, :w, 19.99, 'USD', "
+                "'ESCROWED', 'SANDBOX', 'test', now())"
             ), {"id": payment, "p": project, "c": client, "w": worker})
 
         _alembic("upgrade", "128_money_numeric")

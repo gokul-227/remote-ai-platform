@@ -15,6 +15,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from app.core.money import money
 from app.domains.contracts.models import to_cents
 from app.domains.contracts.money import backfill_money_cents
 
@@ -86,9 +87,10 @@ async def test_backfill_rounding_and_downgrade():
         _alembic("downgrade", "109_launch_plans")
         assert "rate_amount_cents" not in await _columns(engine, "contracts")
         assert "amount_cents" not in await _columns(engine, "contract_milestones")
-        async with engine.connect() as conn:  # the original amounts are untouched
+        async with engine.connect() as conn:
             kept = sorted(r[0] for r in await conn.execute(text("SELECT rate_amount FROM contracts")))
-        assert kept == sorted(AMOUNTS)
+        # The amounts survive, rounded to the cent by 128_money_numeric on the way up.
+        assert kept == sorted(float(money(a)) for a in AMOUNTS)
     finally:
         _alembic("upgrade", "head")
         await engine.dispose()
