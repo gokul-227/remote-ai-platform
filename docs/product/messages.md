@@ -59,8 +59,8 @@ Channel owners can choose **Delete channel** and confirm to archive the channel.
 ## Events
 
 1. Open **Messages › Events**. Browse **Upcoming**, **Past** or **My events**.
-2. **Create event** needs a title, a start time and either a place or an online link. Optionally add an
-   end time, capacity and community. Times use your device timezone.
+2. **Create event** needs a title, a start time and a place, or Online. An online event without your own
+   link gets a video room, as meetings do. Optionally add an end time, capacity and community. Times use your device timezone.
 3. RSVP **Going** or **Interested**; select it again to remove it. A full event still accepts interest.
 4. The host can edit or cancel the event. Cancelling keeps RSVPs; restore it from My events.
 
