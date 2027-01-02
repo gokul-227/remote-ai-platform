@@ -80,7 +80,7 @@ export function AttachFiles({
               <input
                 type="checkbox"
                 checked={on}
-                disabled={!on && full}
+                disabled={disabled || uploading || (!on && full)}
                 onChange={() => setPicked((ids) => (on ? ids.filter((x) => x !== f.id) : [...ids, f.id]))}
               />
               <Ic n={on ? "check" : "file"} s={18} />

@@ -151,3 +151,12 @@ it("fills the page from the chosen resume and leaves what was typed alone", asyn
   expect(screen.getByText("Reporter")).toBeInTheDocument();
   expect(screen.getByText("College")).toBeInTheDocument();
 });
+
+it("keeps the original job in reach when deferring CV setup", () => {
+  sessionStorage.setItem("rap-return-to", "jobdetail/j1");
+  render(<Onboarding />);
+  find();
+  fireEvent.click(screen.getByRole("button", { name: "Back to job" }));
+  expect(mocks.goRoute).toHaveBeenCalledWith("jobdetail/j1");
+  expect(mocks.api.post).not.toHaveBeenCalled();
+});

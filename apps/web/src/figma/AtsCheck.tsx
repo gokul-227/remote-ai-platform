@@ -64,7 +64,7 @@ function ResumeMatchSection({ jobId }: { jobId: string }) {
   useEffect(() => {
     let live = true;
     api
-      .get<ResumeMatch>(url)
+      .get<ResumeMatch | null>(url, { params: { optional: true } })
       .then((res) => live && Array.isArray(res.data?.matches) && setMatch(res.data))
       .catch(() => undefined) // none saved yet
       .finally(() => live && setLoading(false));

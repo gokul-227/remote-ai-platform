@@ -71,6 +71,7 @@ export function JobDetail() {
   const appsQ = useApi<any[]>(eng ? "/applications/me" : null, { limit: 100 });
   const co = useApi<any>(jq.data?.company_id ? `/companies/${jq.data.company_id}` : null);
   const mine = useApi<any>(eng && jq.data?.company_id ? "/companies/me" : null);
+  const [savingJob, setSavingJob] = useState(false);
   const [apply, setApply] = useState(false);
   const [tab, setTab] = useState("Overview");
   const [notice, setNotice] = useState("");
@@ -122,11 +123,15 @@ export function JobDetail() {
   const applied = (appsQ.data ?? []).some((a: any) => a.job.id === j.id && a.application.status !== "WITHDRAWN");
   const m = mq.data;
   const toggleSave = async () => {
+    setSavingJob(true);
+    setNotice("");
     try {
       await (saved ? api.delete(`/saved-jobs/${j.id}`) : api.post(`/saved-jobs/${j.id}`));
       savedQ.reload();
     } catch (e) {
       setNotice(extractErrorMessage(e, "We couldn’t update your saved jobs. Please try again."));
+    } finally {
+      setSavingJob(false);
     }
   };
   const startApply = () => {
@@ -179,24 +184,46 @@ export function JobDetail() {
                   <Btn
                     v={saved ? "gray" : "outline"}
                     icon="bookmark"
-                    disabled={savedQ.loading || !!savedQ.error}
+                    disabled={savingJob || savedQ.loading || !!savedQ.error}
                     onClick={toggleSave}
                   >
-                    {saved ? "Saved" : "Save"}
+                    {savingJob ? (saved ? "Removing…" : "Saving…") : saved ? "Saved" : "Save"}
                   </Btn>
                 )}
               </div>
               {eng && !!savedQ.error && <ErrorState text="We couldn’t check your saved jobs." retry={savedQ.reload} />}
               {eng && !!appsQ.error && <ErrorState text="We couldn’t check your applications." retry={appsQ.reload} />}
+              {eng && !owner && (
+                <div className="rap-listing-fit">
+                  {mq.error && statusOf(mq.error) !== 404 ? (
+                    <ErrorState text="We couldn’t load your match." retry={mq.reload} />
+                  ) : m ? (
+                    <details>
+                      <summary>
+                        <strong>{Math.round(m.overall_score)}% match</strong>
+                        {m.matching_skills?.slice(0, 3).join(" · ")}
+                      </summary>
+                      <JobMatch m={m} onAddSkills={() => nav("profile")} />
+                    </details>
+                  ) : mq.loading ? (
+                    <p role="status">Calculating your match…</p>
+                  ) : (
+                    <button className="rap-link-btn" onClick={() => nav("profile")}>
+                      Complete your professional profile to see your match
+                    </button>
+                  )}
+                </div>
+              )}
               {j.id && (
-                <div className="mt-3">
+                <details className="mt-3">
+                  <summary className="cursor-pointer font-semibold">Share job</summary>
                   <ShareButtons
                     url={`${window.location.origin}/jobs/${j.id}`}
                     title={j.title || "Remote job"}
                     label="Send this job to a friend"
                     feature="share_job"
                   />
-                </div>
+                </details>
               )}
             </div>
             <div className="flex gap-1 border-t border-slate-200 px-4">
@@ -265,22 +292,6 @@ export function JobDetail() {
           {!user && <p className="text-sm text-slate-600">Members with a resume can see how it matches this job.</p>}
           {eng && !owner && !j.expired_at && <AtsCheckCard jobId={String(j.id || id)} />}
           {eng && !owner && !j.expired_at && <TailorCvCard jobId={String(j.id || id)} />}
-          {eng && !owner && (
-            <Card c="rounded-xl" p="p-5">
-              <h3 className="mb-3 font-bold">How you match</h3>
-              {mq.error && statusOf(mq.error) !== 404 ? (
-                <ErrorState text="We couldn’t load your match." retry={mq.reload} />
-              ) : m ? (
-                <JobMatch m={m} onAddSkills={() => nav("profile")} />
-              ) : (
-                <p className="text-sm text-slate-600">
-                  {mq.loading
-                    ? "Calculating your match…"
-                    : "Complete your professional profile to see how you match this role."}
-                </p>
-              )}
-            </Card>
-          )}
           <Card c="rounded-xl" p="p-5">
             <h3>Similar jobs</h3>
             {related.loading ? (

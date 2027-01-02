@@ -99,6 +99,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/auth/v1/.well-known/jwks.json":
             return self._send(200, {"keys": [PUBLIC_JWK]})
+        if path == "/auth/v1/settings":
+            return self._send(200, {"external": {"email": True}})
         if path == "/auth/v1/health":
             return self._send(200, {"name": "mock-gotrue"})
         if path == "/auth/v1/user":

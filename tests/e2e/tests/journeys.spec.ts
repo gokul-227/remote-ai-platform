@@ -109,6 +109,7 @@ test("a professional signs up, builds a profile, saves the job and applies", asy
   await dialog.getByRole("button", { name: "Submit application" }).click();
   // A success screen with the way to the tracker (flows.md broken #9).
   const done = page.getByRole("dialog", { name: "Application sent" });
+  await expect(done.getByText("No files attached")).toBeVisible();
   await expect(done.getByRole("button", { name: "See it in your job tracker" })).toBeVisible();
   await done.getByRole("button", { name: "Keep looking" }).click();
 

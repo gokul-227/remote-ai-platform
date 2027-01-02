@@ -47,7 +47,7 @@ export function ApplySheet({
           .map((q) => ({ question_id: q.id, answer: answers[q.id].trim() })),
         ...(picked.length ? { attachment_ids: picked } : {}),
       });
-      onSent({ title: fj.t, company: fj.co });
+      onSent({ title: fj.t, company: fj.co, files: files.filter((f) => picked.includes(f.id)).map((f) => f.name) });
     } catch (e) {
       const code = (e as { response?: { data?: { code?: string } } })?.response?.data?.code;
       // The weekly-limit 402 opens the upgrade sheet (rap_upgrade.tsx) instead of a notice.
@@ -71,22 +71,23 @@ export function ApplySheet({
       </div>
 
       <section className="rap-apply-part">
-        <h4>You</h4>
         <div className="rap-apply-me">
           <Av name={user?.full_name || "You"} s={44} src={user?.avatar_url} />
           <div>
             <strong>{displayName(user)}</strong>
-            <span>{user?.email}</span>
+            <span>Sharing your profile</span>
           </div>
           <button type="button" className="rap-link-btn" onClick={() => { onClose(); goRoute("profile"); }}>
             Edit profile
           </button>
         </div>
-        <p className="rap-apply-hint">{fj.co} sees your profile and email.</p>
       </section>
 
       <section className="rap-apply-part">
         <h4>CV and files <small>optional, up to {MAX_FILES}</small></h4>
+        <p className="rap-apply-hint" role="status">
+          {picked.length ? `${picked.length} of ${MAX_FILES} attached` : "No files attached. Add a CV here to share it with this employer."}
+        </p>
         <AttachFiles of={attach} button="Upload CV" label="Upload a CV or portfolio" disabled={sending} />
       </section>
 
@@ -113,7 +114,7 @@ export function ApplySheet({
       <section className="rap-apply-part">
         <h4 id="apply-note">Cover note <small>optional</small></h4>
         <textarea
-          rows={4}
+          rows={3}
           maxLength={2000}
           aria-label="Cover note (optional)"
           value={note}

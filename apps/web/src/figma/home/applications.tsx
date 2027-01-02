@@ -76,6 +76,8 @@ function nextStep(status: string, company: string): string {
     case "SUBMITTED":
     case "APPLIED":
       return `Sent. We'll tell you when ${company} replies.`;
+    case "WITHDRAWN":
+      return "You withdrew this application. Check the listing to apply again if it’s still open.";
     case "REVIEWING":
       return `${company} is reading your application.`;
     case "SHORTLISTED":
@@ -135,9 +137,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
   };
   return (
     <Page
-      art="jobs"
       title={tab === "Saved" ? "Saved jobs" : "Job tracker"}
-      sub="Where each application stands, and what to do next"
     >
       <div role="tablist" aria-label="Job tracker" className="rap-myjobs-tabs">
         {["Saved", ...Object.keys(TRACKER)].map((t) => (
@@ -189,6 +189,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
             <Path status={x.status} />
             <p className="rap-track-next">{nextStep(x.status, x.company)}</p>
             <div className="rap-track-actions">
+              {x.status === "WITHDRAWN" && <Btn onClick={() => visit("jobdetail/" + encodeURIComponent(x.jobId))}>View job</Btn>}
               {["OPENED", "EXTERNAL_APPLIED", "DECLINED"].includes(x.status) ?
                 <Btn v="gray" onClick={() => openJob(x.jobId)}>View job</Btn> :
               <Btn v="gray" onClick={() => setSelected(x)}>
@@ -328,7 +329,10 @@ export function Applications({ initial }: { initial?: string } = {}) {
             onClick={() => {
               const w = withdraw;
               setWithdraw(null);
-              act(() => api.patch(`/applications/${w.id}/withdraw`));
+              act(async () => {
+                await api.patch(`/applications/${w.id}/withdraw`);
+                setTab("Archived");
+              });
             }}
           >
             Withdraw application
