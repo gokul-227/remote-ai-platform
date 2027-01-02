@@ -1,44 +1,128 @@
-/* Empty and error states, one look everywhere: a drawing of the place in its colour, a 30px title, one
-   plain sentence, one button. Loaded last so it wins over the older per-screen empty styles. */
-:root:root :has(> .rap-empty-drawing) { --es-fg: var(--rap-cat-blue-fg, #0757e0); --es-soft: var(--rap-cat-blue-soft, #e6efff); }
-:root:root :has(> .rap-empty-drawing[data-cat="violet"]) { --es-fg: var(--rap-cat-violet-fg, #6d28d9); --es-soft: var(--rap-cat-violet-soft, #efe7ff); }
-:root:root :has(> .rap-empty-drawing[data-cat="emerald"]) { --es-fg: var(--rap-cat-emerald-fg, #047857); --es-soft: var(--rap-cat-emerald-soft, #dcf5ea); }
-:root:root :has(> .rap-empty-drawing[data-cat="amber"]) { --es-fg: var(--rap-cat-amber-fg, #b45309); --es-soft: var(--rap-cat-amber-soft, #fff1dc); }
-:root:root :has(> .rap-empty-drawing[data-cat="rose"]) { --es-fg: var(--rap-cat-rose-fg, #be123c); --es-soft: var(--rap-cat-rose-soft, #ffe4ec); }
-:root:root :has(> .rap-empty-drawing[data-cat="cyan"]) { --es-fg: var(--rap-cat-cyan-fg, #0e7490); --es-soft: var(--rap-cat-cyan-soft, #dcf6fb); }
+/* Empty, loading and error states, one look everywhere. The card itself is the picture: a strong gradient
+   in the place's colour (the same family as the page head), white words, a large drawing whose parts float
+   gently, and two softly blurred ghost cards behind it that hint at what the page becomes. One plain
+   sentence and one white 52px button. Every gradient stop keeps white text at AA (4.5:1 or more) in light
+   and dark. Loaded last so it wins over the older per-screen empty styles. */
 
-:root:root :has(> .rap-empty-drawing) {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  width: 100%; max-width: none; min-height: 0; margin: 0; padding: clamp(28px, 4vw, 48px) clamp(18px, 3vw, 40px);
-  border: 0; border-radius: 32px; text-align: center; color: var(--rap-text, #0a1c4a);
-  background: radial-gradient(70% 60% at 50% 0%, color-mix(in srgb, var(--es-soft) 90%, transparent), transparent), var(--rap-surface, #fff);
+/* The gradient for each place colour. Stops are chosen dark enough for white 17px text. */
+:root:root :has(> .rap-empty-drawing) { --es-g1: #1e3a8a; --es-g2: #1d4ed8; --es-g3: #4338ca; --es-ink: #1d4ed8; }
+:root:root :has(> .rap-empty-drawing[data-cat="violet"]) { --es-g1: #3b0764; --es-g2: #6d28d9; --es-g3: #a21caf; --es-ink: #6d28d9; }
+:root:root :has(> .rap-empty-drawing[data-cat="emerald"]) { --es-g1: #064e3b; --es-g2: #047857; --es-g3: #0f766e; --es-ink: #047857; }
+:root:root :has(> .rap-empty-drawing[data-cat="amber"]) { --es-g1: #7c2d12; --es-g2: #c2410c; --es-g3: #b91c1c; --es-ink: #c2410c; }
+:root:root :has(> .rap-empty-drawing[data-cat="rose"]) { --es-g1: #881337; --es-g2: #be123c; --es-g3: #9d174d; --es-ink: #be123c; }
+:root:root :has(> .rap-empty-drawing[data-cat="cyan"]) { --es-g1: #164e63; --es-g2: #0e7490; --es-g3: #1e40af; --es-ink: #0e7490; }
+
+/* Shared shell of every state card. */
+:root:root :is(:has(> .rap-empty-drawing), .rap-st-loading, .rap-st-error) {
+  position: relative; isolation: isolate; overflow: hidden;
+  border: 0; border-radius: 32px; color: #fff;
+  background:
+    radial-gradient(60% 80% at 100% 0%, rgb(255 255 255 / .1), transparent 60%),
+    radial-gradient(50% 70% at 0% 100%, rgb(0 0 0 / .22), transparent 70%),
+    linear-gradient(135deg, var(--es-g1), var(--es-g2) 55%, var(--es-g3));
+  box-shadow: 0 24px 60px -34px var(--es-g2);
   animation: rap-es-in .4s var(--rap-ease-glide, ease-out) both;
 }
-:root:root :has(> .rap-empty-drawing)::after { content: none; }
-:root:root .rap-card:has(> :is(.v2-empty, .rap-st-empty) > .rap-empty-drawing) { padding: 0; border: 0; background: none; box-shadow: none; }
-.rap-empty-drawing { display: grid; place-items: center; width: min(320px, 86%); margin: 0 auto 6px; padding: 14px; border-radius: 30px; background: linear-gradient(150deg, var(--es-soft), color-mix(in srgb, var(--es-soft) 40%, var(--rap-surface, #fff))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--es-fg) 12%, transparent); }
-.rap-empty-drawing > svg { display: block; width: 100%; height: auto; animation: rap-es-float 6s ease-in-out infinite; }
-:root:root :has(> .rap-empty-drawing) > :is(h1, h2, h3, .rap-st-title) { margin: 6px 0 0; max-width: 24ch; font-size: clamp(24px, 2.6vw, 30px); font-weight: 800; line-height: 1.12; letter-spacing: -.035em; text-wrap: balance; color: var(--rap-text, #0a1c4a); }
-:root:root :has(> .rap-empty-drawing) > :is(p, .rap-st-text) { margin: 0; max-width: 46ch; font-size: 17px; line-height: 1.5; color: var(--rap-text-2, #50607f); }
-:root:root :has(> .rap-empty-drawing) :is(> button, > .rap-st-actions > button, > div > button, > a) { min-height: 52px; padding-inline: 24px; border-radius: 16px; font-size: 17px; font-weight: 750; }
-:root:root :has(> .rap-empty-drawing) > :is(button, .mt-4, .rap-st-actions, div) { margin-top: 10px; }
-@keyframes rap-es-in { from { opacity: 0; transform: translateY(8px); } }
-@keyframes rap-es-float { 50% { transform: translateY(-5px); } }
+:root[data-theme="dark"] :is(:has(> .rap-empty-drawing), .rap-st-loading, .rap-st-error) {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), 0 24px 60px -34px #000;
+}
 
-/* Errors: a clear card with what happened and one way on. */
-:root:root .rap-st-error { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 16px; padding: 18px 20px; border: 0; border-radius: 24px; background: color-mix(in srgb, #e11d48 9%, var(--rap-surface, #fff)); animation: rap-es-in .3s var(--rap-ease-glide, ease-out) both; }
-:root:root .rap-st-error .rap-st-icon-error { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 17px; color: #fff; background: linear-gradient(135deg, #e11d48, #f97316); }
-:root:root .rap-st-error .rap-st-title { font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: var(--rap-text, #0a1c4a); }
-:root:root .rap-st-error .rap-st-text { font-size: 16px; color: var(--rap-text-2, #50607f); }
-:root:root .rap-st-error > button { min-height: 46px; padding-inline: 18px; border-radius: 14px; font-size: 16px; }
+/* Two ghost cards of the filled page, softly blurred, behind everything. */
+:root:root :is(:has(> .rap-empty-drawing), .rap-st-loading, .rap-st-error)::before,
+:root:root :is(:has(> .rap-empty-drawing), .rap-st-loading, .rap-st-error)::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  width: min(300px, 62%); height: 96px; border-radius: 20px;
+  background:
+    radial-gradient(circle at 34px 34px, rgb(255 255 255 / .55) 16px, transparent 17px),
+    linear-gradient(rgb(255 255 255 / .5), rgb(255 255 255 / .5)) 64px 24px / 44% 10px no-repeat,
+    linear-gradient(rgb(255 255 255 / .34), rgb(255 255 255 / .34)) 64px 44px / 30% 8px no-repeat,
+    linear-gradient(rgb(255 255 255 / .28), rgb(255 255 255 / .28)) 18px 70px / 68% 8px no-repeat,
+    rgb(255 255 255 / .12);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16);
+  filter: blur(2.5px); opacity: .8;
+}
+:root:root :is(:has(> .rap-empty-drawing), .rap-st-loading, .rap-st-error)::before { left: -28px; bottom: 18px; transform: rotate(-4deg); }
+:root:root :is(:has(> .rap-empty-drawing), .rap-st-loading, .rap-st-error)::after { right: -36px; top: 16px; transform: rotate(3deg); opacity: .55; }
+:root:root :is(.rap-card, .rap-pp-box):has(> :is(.v2-empty, .rap-st-empty):only-child > .rap-empty-drawing) { padding: 0; border: 0; background: none; box-shadow: none; }
+
+/* Empty card: drawing on top on phones and narrow places; the right half on wider ones. */
+:root:root :has(> .rap-empty-drawing) {
+  container-type: inline-size;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; max-width: none; min-height: 0; margin: 0;
+  padding: clamp(24px, 4vw, 44px) clamp(18px, 3.4vw, 44px); text-align: center;
+}
+:root:root :has(> .rap-empty-drawing) > * { position: relative; z-index: 1; }
+.rap-empty-drawing { display: block; width: min(340px, 92%); margin: 0 auto 4px; }
+.rap-empty-drawing > svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 18px 24px rgb(0 0 0 / .22)); }
+@container (min-width: 620px) {
+  .rap-empty-drawing { position: absolute !important; top: 24px; bottom: 24px; right: 24px; width: 46cqi; margin: 0; display: grid; place-items: center; }
+  .rap-empty-drawing > svg { max-height: 100%; }
+  .rap-empty-drawing ~ * { align-self: flex-start; margin-inline-end: calc(48cqi + 8px) !important; text-align: left; }
+  .rap-empty-drawing ~ :is(.rap-st-actions, .rap-friendly-empty-action, .flex, div) { justify-content: flex-start !important; }
+}
+:root:root :has(> .rap-empty-drawing):has(> .rap-empty-drawing) { min-height: 340px; }
+@media (max-width: 640px) { :root:root :has(> .rap-empty-drawing) { min-height: 0; border-radius: 26px; } }
+
+/* The drawing's parts float gently, each at its own pace. */
+.rap-empty-drawing .rap-art-l1 { animation: rap-es-float 7s ease-in-out infinite; }
+.rap-empty-drawing .rap-art-l2 { animation: rap-es-float 8.5s ease-in-out -2s infinite; }
+.rap-empty-drawing .rap-art-l3 { animation: rap-es-float 6.5s ease-in-out -4s infinite; }
+.rap-empty-drawing .rap-art-l4 { animation: rap-es-float 9s ease-in-out -1s infinite; }
+.rap-empty-drawing .rap-art-l0 { opacity: .75; }
+
+/* White words. */
+:root:root :has(> .rap-empty-drawing) > :is(h1, h2, h3, .rap-st-title) { margin: 4px 0 0; max-width: 22ch; font-size: clamp(26px, 2.8vw, 34px); font-weight: 800; line-height: 1.1; letter-spacing: -.035em; text-wrap: balance; color: #fff; }
+:root:root :has(> .rap-empty-drawing) > :is(p, .rap-st-text) { margin: 0; max-width: 44ch; font-size: 17px; line-height: 1.5; color: rgb(255 255 255 / .94); }
+:root:root :has(> .rap-empty-drawing) :is(.rap-st-actions, .rap-friendly-empty-action, .flex) { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+:root:root :has(> .rap-empty-drawing) > :is(button, .mt-4, .rap-st-actions, div) { margin-top: 12px; }
+
+/* The one main button: white, 52px, 17px, in the place's colour. Any second choice is a quiet outline. */
+:root:root :is(:has(> .rap-empty-drawing), .rap-st-error) :is(button, a[href]) {
+  min-height: 52px; padding-inline: 26px; border-radius: 16px; font-size: 17px; font-weight: 750;
+  color: #fff; background: rgb(255 255 255 / .12); border: 1.5px solid rgb(255 255 255 / .6); box-shadow: none;
+}
+:root:root :is(:has(> .rap-empty-drawing), .rap-st-error) :is(button, a[href]):first-of-type {
+  color: var(--es-ink); background: #fff; border-color: #fff; box-shadow: 0 10px 24px -12px rgb(0 0 0 / .5);
+}
+:root:root :is(:has(> .rap-empty-drawing), .rap-st-error) :is(button, a[href]):hover { filter: brightness(1.04); }
+:root:root :is(:has(> .rap-empty-drawing), .rap-st-error) :is(button, a[href]):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+:root:root :is(:has(> .rap-empty-drawing), .rap-st-error) :is(button, a[href]) svg { color: currentColor; }
+
+/* Loading: the same card, with white rows shimmering where the content will land. */
+:root:root .rap-st-loading { --es-g1: #1e3a8a; --es-g2: #1d4ed8; --es-g3: #4338ca; display: grid; gap: 14px; padding: 26px clamp(18px, 3vw, 32px); }
+:root:root .rap-st-loading > * { position: relative; z-index: 1; }
+:root:root .rap-st-loading .rap-st-skel-row { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px; background: rgb(255 255 255 / .1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); }
+:root:root .rap-st-loading .rap-st-skel { background: linear-gradient(90deg, rgb(255 255 255 / .22), rgb(255 255 255 / .5), rgb(255 255 255 / .22)) 0 0 / 200% 100%; animation: rap-es-shimmer 1.4s linear infinite; }
+:root:root .rap-st-loading .rap-st-loading-text { margin: 2px 0 0; font-size: 16px; font-weight: 650; color: #fff; }
+
+/* Errors: what happened and one way on, in white on a warm gradient. */
+:root:root .rap-st-error {
+  --es-g1: #881337; --es-g2: #be123c; --es-g3: #9a3412; --es-ink: #be123c;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; padding: 24px clamp(18px, 3vw, 30px);
+}
+:root:root .rap-st-error > * { position: relative; z-index: 1; }
+:root:root .rap-st-error .rap-st-icon-error { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; color: #fff; background: rgb(255 255 255 / .18); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .3); }
+:root:root .rap-st-error .rap-st-title { font-size: 20px; font-weight: 800; letter-spacing: -.02em; color: #fff; }
+:root:root .rap-st-error .rap-st-text { font-size: 16px; color: rgb(255 255 255 / .94); }
+
+@keyframes rap-es-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes rap-es-float { 50% { transform: translateY(-6px); } }
+@keyframes rap-es-shimmer { to { background-position: -200% 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  :root:root :has(> .rap-empty-drawing), .rap-empty-drawing > svg, :root:root .rap-st-error { animation: none !important; }
+  :root:root :is(:has(> .rap-empty-drawing), .rap-st-loading, .rap-st-error),
+  .rap-empty-drawing .rap-art-l,
+  :root:root .rap-st-loading .rap-st-skel { animation: none !important; }
 }
-:root:root :has(> .rap-empty-drawing) button { min-height: 52px; padding-inline: 24px; border-radius: 16px; font-size: 17px; font-weight: 750; }
-:root:root :has(> .rap-empty-drawing) :is(.rap-st-actions, .rap-friendly-empty-action, .flex) { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-:root[data-theme="dark"] .rap-empty-drawing { background: linear-gradient(150deg, color-mix(in srgb, var(--es-fg) 34%, #0b1733), #10204a); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--es-fg) 40%, transparent), 0 18px 40px -24px color-mix(in srgb, var(--es-fg) 70%, transparent); }
-@media (max-width: 640px) {
-  .rap-empty-drawing { width: min(210px, 62%); padding: 10px; border-radius: 24px; }
-  :root:root :has(> .rap-empty-drawing) { padding: 24px 16px; gap: 8px; }
-}
+
+/* The drawing sits straight on the gradient: no older tile behind it, and the soft colour fields turn into
+   faint white light. */
+:root:root .rap-app .rap-main .rap-empty-drawing > svg,
+:root:root .rap-empty-drawing > svg { width: 100%; height: auto; padding: 0; border-radius: 0; background: none !important; box-shadow: none; }
+.rap-empty-drawing .rap-art-l0 circle { fill: #fff !important; opacity: .1 !important; }
+.rap-empty-drawing .rap-art-l0 circle:nth-child(3) { opacity: .16 !important; }
+:root:root .rap-st-error > .min-w-0 { flex: 1 1 240px; }
+:root:root .rap-st-error > button { flex: 0 0 auto; }
+@media (max-width: 640px) { :root:root .rap-st-error > button { flex: 1 1 100%; } }
+:root:root .rap-st-loading::before, :root:root .rap-st-loading::after { content: none; }

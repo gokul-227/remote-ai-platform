@@ -99,5 +99,9 @@ Patterns settled during the AFTER review:
 
 ## Rules
 No gradients, glass, decorative illustrations, rainbow accent borders, floating animations or stat
-widgets with invented numbers. Empty states say there is nothing yet and offer the next action: the place's own drawing in its colour (never a
-stock photo), a 30px title, one sentence and one button (`styles/states-journey.css`).
+widgets with invented numbers. Empty states say there is nothing yet and offer the next action: the card is a strong
+gradient in the place's colour with white words (AA in light and dark), the place's own drawing large (the right half on
+wide cards, on top on phones; never a stock photo) whose parts float gently unless reduced motion is on, two blurred ghost
+cards of the filled page behind it, one sentence and one white 52px button. Every screen has its own scene (payments,
+deliveries, reviews, work diary, offers, talent pools and invitations each differ). Loading and error cards use the same
+gradient card (`styles/states-journey.css`, scenes in `components/Art.tsx`).

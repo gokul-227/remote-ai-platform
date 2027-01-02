@@ -127,7 +127,7 @@ function MemberDiary({ memberId }: { memberId?: string }) {
       )}
       {rows && !partial && !rows.length && (
         <EmptyState
-          icon="star"
+          icon="diary"
           title="No time logged yet"
           text={tasks.length ? "Log the first hours on your task." : "Accept an offer first. Then log your hours here."}
           action={

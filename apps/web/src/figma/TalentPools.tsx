@@ -183,7 +183,7 @@ function PoolMembers({ pool, onChange }: { pool: Pool; onChange: () => void }) {
       )}
       {rows.length === 0 ? (
         <EmptyState
-          icon="users"
+          icon="pools"
           title="Nobody here yet"
           text="Open someone’s profile or an applicant and keep them in this pool."
           action={<Btn onClick={() => goRoute("talent")}>Find freelancers</Btn>}
@@ -304,7 +304,7 @@ export function TalentPools() {
           {!pools && !error && <LoadingState text="Loading your pools…" />}
           {pools && pools.length === 0 && (
             <EmptyState
-              icon="users"
+              icon="pools"
               title="Keep good people close"
               text="Save people you’d like to hire later. Only your team sees it."
               action={<Btn onClick={() => goRoute("talent")}>Find freelancers</Btn>}

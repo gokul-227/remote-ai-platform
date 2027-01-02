@@ -215,7 +215,7 @@ export function Proposals() {
               </ul>
             ) : (
               <EmptyState
-                icon="star"
+                icon="offers"
                 title="No offers waiting"
                 text="Send a proposal first. Clients can also invite you from your profile."
                 action={<Btn onClick={() => goRoute("work")}>Find projects</Btn>}
@@ -255,7 +255,7 @@ export function Proposals() {
               </ul>
             ) : (
               <EmptyState
-                icon="star"
+                icon="offers"
                 title="No open proposals"
                 text="Pick a project, name your price, and follow it here."
                 action={<Btn onClick={() => goRoute("work")}>Find projects</Btn>}
@@ -302,7 +302,7 @@ export function Proposals() {
               </ul>
             ) : (
               <EmptyState
-                icon="users"
+                icon="offers"
                 title="You haven’t sent an offer"
                 text="Open a task on your board and choose who should do it."
                 action={<Btn onClick={() => goRoute("projects")}>Open your board</Btn>}
@@ -529,7 +529,7 @@ export function Deliveries() {
       )}
       {!loading && !failed && !open.length && !check.length && (
         <EmptyState
-          icon="check"
+          icon="deliveries"
           title={done.length || checked.length ? "All done" : "No deliveries yet"}
           text={
             done.length || checked.length
@@ -764,7 +764,7 @@ export function Reviews() {
             </ul>
           ) : (
             <EmptyState
-              icon="star"
+              icon="reviews"
               title="No reviews yet"
               text="Finish a project and your client can rate you. Good reviews show on your profile."
               action={<Btn onClick={() => goRoute("work")}>Find projects</Btn>}

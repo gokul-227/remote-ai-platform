@@ -150,7 +150,7 @@ function Payments({ start }: { start: Side }) {
           )}
           {!failed.length && !steps.length && !open.length && !tx.length && (
             <EmptyState
-              icon="star"
+              icon="payments"
               title="No payments yet"
               text={
                 incoming
