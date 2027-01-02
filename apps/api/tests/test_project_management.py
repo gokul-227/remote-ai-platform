@@ -105,6 +105,9 @@ async def test_task_dependencies_gate_completion_and_appear_in_workspace(client:
     first = await client.post("/api/v1/projects/tasks", headers=headers, json={"project_id": project_id, "title": "Prepare data"})
     second = await client.post("/api/v1/projects/tasks", headers=headers, json={"project_id": project_id, "title": "Train model"})
     first_id, second_id = first.json()["id"], second.json()["id"]
+    activity = await client.get(f"/api/v1/projects/{project_id}/activity", headers=headers)
+    created = [row["payload"] for row in activity.json() if row["action"] == "TASK_CREATED"]
+    assert {row["title"]: row["task_id"] for row in created} == {"Prepare data": first_id, "Train model": second_id}
 
     dependency = await client.post(f"/api/v1/projects/tasks/{second_id}/dependencies", headers=headers, json={"depends_on_task_id": first_id})
     assert dependency.status_code == 201

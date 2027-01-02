@@ -1,6 +1,9 @@
 /** Line icons shared by the app and the server-rendered public pages (no hooks, safe in Server Components). */
 export const P: Record<string, string> = {
   home: "M3 11l9-8 9 8|M5 10v10h5v-6h4v6h5V10",
+  // An x with a small 2 below or above it, for the text tools.
+  subscript: "M4 5l9 11|M13 5l-9 11|M16 15a2 2 0 1 1 3.5 1.3L16 21h4",
+  superscript: "M4 8l9 11|M13 8l-9 11|M16 5a2 2 0 1 1 3.5 1.3L16 11h4",
   users:
     "M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2|M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8|M21 21v-2a4 4 0 0 0-3-3.9|M16 3.1a4 4 0 0 1 0 7.8",
   user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2|M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",

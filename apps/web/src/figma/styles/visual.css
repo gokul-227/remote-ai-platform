@@ -984,6 +984,16 @@ details[open] > summary:not([data-plain])::after {
     width: 150px;
     margin: -8px 0 4px auto;
   }
+  /* A public page's photo is a short strip on phones, so the title and the listings start on the first screen. */
+  .rap-public .rap-pub-tint > .rap-head-photo {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 88px;
+    margin: -4px 0 8px;
+    border-radius: 16px;
+    object-fit: cover;
+  }
 }
 /* Public detail covers (job, company, person): the category gradient, softened, instead of a flat wash. */
 .rap-public :is(.rap-pub-job-cover, .rap-company-cover) {

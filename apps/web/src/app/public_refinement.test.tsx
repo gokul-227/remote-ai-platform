@@ -124,12 +124,12 @@ describe("public filter form", () => {
 });
 
 describe("public content and discovery", () => {
-  it("links every help topic to its unchanged answer without JavaScript", () => {
+  it("opens every help answer in place without JavaScript, each with its own link target", () => {
     render(<Help />);
-    const nav = screen.getByRole("navigation", { name: "Help topics" });
     for (const [heading, answer] of HELP_FAQ) {
-      expect(within(nav).getByRole("link", { name: heading })).toHaveAttribute("href", `#${anchor(heading)}`);
-      expect(document.getElementById(anchor(heading))).toHaveTextContent(answer);
+      const target = document.getElementById(anchor(heading));
+      expect(target).toHaveTextContent(answer);
+      expect(target!.closest("details")!.querySelector("summary")).toHaveTextContent(heading);
     }
   });
 

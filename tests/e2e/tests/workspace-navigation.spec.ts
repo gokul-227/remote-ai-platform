@@ -77,4 +77,10 @@ test("a task search link opens the exact work item and survives reload", async (
   const agenda = page.getByRole("list", { name: "Tasks due this month" });
   await agenda.getByRole("button", { name: new RegExp(title) }).click();
   await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("navigation", { name: "Project views" }).getByRole("button", { name: "Activity" }).click();
+  const activity = page.getByRole("region", { name: "Activity" });
+  await expect(activity.getByRole("heading", { name: "Today" })).toBeVisible();
+  await activity.getByRole("button", { name: title }).first().click();
+  await expect(dialog).toBeVisible();
 });

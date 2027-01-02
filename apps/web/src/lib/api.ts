@@ -2,6 +2,7 @@ import { firstTouchHeaders } from "./firstTouch";
 import { inviteMoment } from "./referral";
 import { attributionHeaders, clearAttribution } from "./attribution";
 import axios from "axios";
+import { AUTH_ROUTES, rememberReturnTo } from "./returnTo";
 // The Supabase client (~80 kB gzipped) is loaded only when a session must be refreshed or
 // ended: public pages import this module for sign-up prompts and never need it (F063).
 const loadSupabase = () => import("@/lib/supabase").then((m) => m.supabase);
@@ -73,6 +74,13 @@ function refreshAccessToken(): Promise<string> {
     refreshing = null;
   });
   return refreshing;
+}
+
+/** No answer, a busy service or a server error says nothing about the session: keep it and let the member try again. */
+function refreshUnavailable(err: unknown): boolean {
+  const { status, name } = (err ?? {}) as { status?: number; name?: string };
+  if (typeof status === "number" && status > 0) return status === 408 || status === 429 || status >= 500;
+  return name === "TypeError" || name === "AuthRetryableFetchError";
 }
 
 /** Seconds since the epoch at which a JWT expires, or null when it cannot be read. */
@@ -167,8 +175,9 @@ api.interceptors.response.use(
         const access_token = await refreshAccessToken();
         if (config.headers) config.headers.Authorization = `Bearer ${access_token}`;
         return api(config);
-      } catch {
-        // Refresh failed — session fully revoked, clear all credentials and redirect to login
+      } catch (refreshError) {
+        if (refreshUnavailable(refreshError)) return Promise.reject(error);
+        // Refresh refused: the session is over. Clear it and ask for a new sign-in.
         // Another request may have refreshed meanwhile: only sign out if no
         // newer token than the one this request carried exists.
         const current = readToken();
@@ -183,7 +192,13 @@ api.interceptors.response.use(
           localStorage.removeItem("remote_ai_platform_user");
         } catch {}
         if (typeof window !== "undefined") {
-          window.location.hash = "login";
+          const here = window.location.hash.slice(1);
+          // Several requests end together: only the first still knows the page.
+          if (!AUTH_ROUTES.includes(here.split("/")[0])) {
+            rememberReturnTo(here);
+            window.location.hash = "login/ended";
+          }
+          window.dispatchEvent(new Event("rap:session-ended"));
         }
         return Promise.reject(error);
       }

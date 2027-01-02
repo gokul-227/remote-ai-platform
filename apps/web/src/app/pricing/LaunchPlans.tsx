@@ -3,6 +3,7 @@
 import Link from "@/components/QuietLink";
 import { plans, features, labels } from "@/lib/billing";
 import { useAuth } from "@/lib/auth";
+import { Ic } from "@/figma/icons";
 import { TrackedLink } from "@/components/TrackedLink";
 
 const faq = "Paid plans are free while we launch. We will tell you before any charge.";
@@ -35,16 +36,10 @@ export function LaunchPlans({
   const shown = account ? [plans.find((p) => p.name === current) ?? plans[0]] : plans;
   return (
     <article className="launch-plans">
-      <Heading>{account ? "Plans" : compare ? "Compare plans" : "Pricing"}</Heading>
+      <Heading className={underHero ? "sr-only" : undefined}>{account ? "Plans" : compare ? "Compare plans" : "Pricing"}</Heading>
       {offline && <p role="alert">Live billing details are unavailable. You can still compare launch plans.</p>}
       <p role="status">{account ? faq : `${faq} Nothing can be bought or charged now.`}</p>
-      {!account && (
-        <p>
-          These are planned limits. During launch, only existing usage limits apply and no feature needs a paid plan.
-          Prices will be shown here before paid plans go on sale.
-        </p>
-      )}
-      <ul className="launch-grid" aria-label="Plans" aria-live="polite">
+      <ul className={account ? "launch-grid" : "launch-grid launch-grid--rich"} aria-label="Plans" aria-live="polite">
         {shown.map((plan) => (
           <li key={plan.name} aria-current={current === plan.name ? "true" : undefined}>
             {current === plan.name && <span>Current plan</span>}
@@ -54,9 +49,10 @@ export function LaunchPlans({
             </div>
             {/* Every plan, custom ones too, is free while nothing can be bought: no sales contact step. */}
             <strong>{plan.monthly_cents === 0 ? "No charge" : "Free now"}</strong>
-            <p>{plan.limits.applications_daily} applications a day</p>
-            <p>{plan.limits.resume_rewrites_monthly} AI resume rewrites a month</p>
+            <p>{!account && <Ic n="briefcase" s={20} />}{plan.limits.applications_daily} applications a day</p>
+            <p>{!account && <Ic n="spark" s={20} />}{plan.limits.resume_rewrites_monthly} AI resume rewrites a month</p>
             <p>
+              {!account && <Ic n="layers" s={20} />}
               {plan.limits.storage_gb} GB of storage ·{" "}
               {plan.limits.team_seats === 1 ? "1 seat" : plan.limits.team_seats + " seats"}
             </p>
@@ -72,6 +68,10 @@ export function LaunchPlans({
           <div className="launch-panel">
             <h2>Plan limits</h2>
             <p>Search and view jobs, build a profile and message your connections on every plan.</p>
+            <p>
+              These are planned limits; no feature needs a paid plan today. Prices will be shown here before
+              paid plans go on sale.
+            </p>
             <div className="launch-scroll" role="region" aria-label="Plan limits" tabIndex={0}>
               <table aria-label="Planned limits">
                 <thead>

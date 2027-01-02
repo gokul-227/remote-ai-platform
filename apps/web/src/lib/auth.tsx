@@ -90,9 +90,12 @@ function getServerSnapshot(): StoredSession {
 function subscribe(callback: () => void) {
   listeners.add(callback);
   window.addEventListener("storage", callback);
+  // lib/api.ts ended the session in this tab, where no storage event fires.
+  window.addEventListener("rap:session-ended", callback);
   return () => {
     listeners.delete(callback);
     window.removeEventListener("storage", callback);
+    window.removeEventListener("rap:session-ended", callback);
   };
 }
 

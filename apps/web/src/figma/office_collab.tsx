@@ -224,7 +224,8 @@ export const RemoteCursors = Extension.create({
                     caret.setAttribute("aria-label", `${r.name}’s cursor`);
                     const tag = document.createElement("span");
                     tag.className = "rap-remote-caret-name";
-                    tag.style.background = r.color;
+                    // The stylesheet darkens or lightens it so the name stays readable in both themes.
+                    tag.style.setProperty("--who", r.color);
                     tag.textContent = r.name;
                     caret.appendChild(tag);
                     return caret;

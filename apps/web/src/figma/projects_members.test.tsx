@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { MembersPanel } from "./ProjectPanels";
+import { toIssues } from "./boards/kit";
+import { ActivityPanel, MembersPanel } from "./ProjectPanels";
 import { Projects } from "./rap_projects";
 
 const mocks = vi.hoisted(() => ({
@@ -70,4 +71,30 @@ it("creates a work item from its summary with Enter; the rest is optional", asyn
   await waitFor(() =>
     expect(mocks.post).toHaveBeenCalledWith("/projects/tasks", expect.objectContaining({ project_id: "p", title: "Sketch" })),
   );
+});
+
+it("opens the recorded task among namesakes and leaves ambiguous history as text", () => {
+  const title = "Check inventory";
+  const items = toIssues({ tasks: [{ id: "first", title, created_at: "" }, { id: "second", title, created_at: "" }] });
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const event = { action: "TASK_CREATED", actor_id: "me", created_at: yesterday.toISOString() };
+  mocks.resources["/projects/p/activity"] = [
+    { ...event, id: "new", payload: { title, task_id: "second" } },
+    { ...event, id: "old", payload: { title } },
+  ];
+  const open = vi.fn();
+  render(<ActivityPanel projectId="p" people={people} items={items} onOpen={open} />);
+  expect(screen.getByRole("heading", { name: "Yesterday" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: /Check inventory/ }));
+  expect(open).toHaveBeenCalledWith("second");
+});
+
+it("names the person a member change is about", () => {
+  mocks.resources["/projects/p/activity"] = [
+    { id: "m", action: "MEMBER_ADDED", actor_id: "me", created_at: new Date().toISOString(), payload: { user_id: "ada" } },
+  ];
+  render(<ActivityPanel projectId="p" people={people} items={[]} onOpen={vi.fn()} bare />);
+  expect(screen.queryByRole("heading", { name: "Activity" })).toBeNull();
+  expect(screen.getByText(/added Ada Lovelace to the project/)).toBeVisible();
 });

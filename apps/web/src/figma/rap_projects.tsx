@@ -6,7 +6,7 @@ import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { OrgSetup } from "./OrgSetup";
 import { ProjectReports } from "./ProjectReports";
-import { addProjectMember } from "./ProjectPanels";
+import { ActivityPanel, addProjectMember } from "./ProjectPanels";
 import { PeoplePicker } from "./inbox/PeoplePicker";
 import { useApi, dateTime, goRoute, isMember, statusOf } from "./live";
 import { Ic, Av, Btn, Card, Modal, cx, Field, inputCls, Notice, TableScroll, TitleBand } from "./rap_kit";
@@ -30,6 +30,7 @@ import {
 const VIEWS: [key: string, label: string, icon: string][] = [
   ["summary", "Summary", "globe"],
   ["board", "Board", "columns"],
+  ["activity", "Activity", "clock"],
   ["backlog", "Backlog", "list"],
   ["timeline", "Timeline", "timeline"],
   ["calendar", "Calendar", "calendar"],
@@ -39,7 +40,7 @@ const VIEWS: [key: string, label: string, icon: string][] = [
   ["workspace", "Team and resources", "users"],
 ];
 // The project menu, grouped the way planning tools group it.
-const PLANNING = ["summary", "timeline", "backlog", "board", "calendar", "issues", "reports", "releases"];
+const PLANNING = ["summary", "timeline", "backlog", "board", "activity", "calendar", "issues", "reports", "releases"];
 const NO_FILTERS = { people: [] as string[], type: "", priority: "", label: "", epic: "", sprint: "" };
 const EMPTY = {
   title: "",
@@ -699,6 +700,9 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
           <div className="rap-bd-body">
             {dq.loading && !d && <LoadingState label="Loading board…" />}
             {!!dq.error && !d && <ErrorState title="We couldn't load this project." onRetry={dq.reload} />}
+            {page === "activity" && pid && d && (
+              <ActivityPanel key={pid} projectId={pid} people={people} items={all} onOpen={setOpenId} bare />
+            )}
             {page === "workspace" && pid && (
               <ProjectWorkspace
                 key={`${pid}-${wsTab ?? ""}-${memberIds.length}`}

@@ -118,6 +118,17 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
     list.map(({ item: p, total, capped }) => ({ href: `/remote-jobs/in/${p.slug}`, label: p.name, name: `Remote jobs in ${p.name}`, total, capped }));
   const pay = salaryCoverage(viewStats);
   const facts = landingIntro(hub.subject, viewStats);
+  const latestJobs = (
+      <section className="mt-8">
+        <h2 className="mb-3 text-xl font-bold">Latest {hub.subject}</h2>
+        <JobList retryHref={latest.unavailable ? hub.path : undefined} jobs={latest.jobs.slice(0, kind === "work-from-home" ? 30 : 15)} />
+        <p className="mt-3 text-sm">
+          <Link href="/remote-jobs" className="font-semibold text-brand underline">
+            Browse all remote jobs
+          </Link>
+        </p>
+      </section>
+  );
   return (
     <PublicFrame wide>
       <PublicDiscoveryHero
@@ -143,6 +154,8 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
         </>
       ) : (
         <>
+          {/* The jobs come first: a visitor from a search sees listings on the first screen. */}
+          {latestJobs}
           <HubTiles
             title={kind === "work-from-home" ? "Work from home jobs by role" : "Remote work by role"}
             icon="briefcase"
@@ -152,15 +165,7 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
           <HubTiles title="By country and region" icon="pin" more="More places" items={placeTiles(places.slice(0, 20))} all={{ href: "/remote-jobs/in", label: "All countries" }} />
         </>
       )}
-      <section className="mt-8">
-        <h2 className="mb-3 text-xl font-bold">Latest {hub.subject}</h2>
-        <JobList retryHref={latest.unavailable ? hub.path : undefined} jobs={latest.jobs.slice(0, kind === "work-from-home" ? 30 : 15)} />
-        <p className="mt-3 text-sm">
-          <Link href="/remote-jobs" className="font-semibold text-brand underline">
-            Browse all remote jobs
-          </Link>
-        </p>
-      </section>
+      {kind === "countries" && latestJobs}
       <JoinCta />
       {facts.length > 0 && (
         <section className="mt-8">
