@@ -75,7 +75,7 @@ export function ApplySheet({
           <Av name={user?.full_name || "You"} s={44} src={user?.avatar_url} />
           <div>
             <strong>{displayName(user)}</strong>
-            <span>Sharing your profile</span>
+            <span>{fj.co} sees your profile and email</span>
           </div>
           <button type="button" className="rap-link-btn" onClick={() => { onClose(); goRoute("profile"); }}>
             Edit profile
