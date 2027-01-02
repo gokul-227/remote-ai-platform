@@ -4,7 +4,7 @@
 // the facts it rests on. A starting point; the team decides.
 import { useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
-import { Btn } from "./rap_kit";
+import { Btn, Ic } from "./rap_kit";
 import { displayName } from "./live";
 
 type Point = { text: string; facts: string[] };
@@ -43,8 +43,8 @@ export function ShortlistSummary({ jobId }: { jobId: string }) {
   useEffect(() => {
     let live = true;
     api
-      .get<Summary>(url)
-      .then((r) => live && setData(r.data))
+      .get<Summary>(url, { params: { allow_missing: true } })
+      .then((r) => live && r.status === 200 && r.data && setData(r.data))
       .catch(() => undefined); // none yet
     return () => {
       live = false;
@@ -63,17 +63,24 @@ export function ShortlistSummary({ jobId }: { jobId: string }) {
   };
 
   return (
-    <div className="mb-3 rounded-lg border border-slate-200 bg-white p-3 text-sm" data-testid="shortlist-summary">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-semibold">Shortlist summary</p>
-        <Btn type="button" sm v="outline" disabled={busy} onClick={run}>
-          {busy ? "Summarising…" : data ? "Summarise again" : "Summarise the shortlist"}
+    <div className="rap-emp-ai" data-testid="shortlist-summary">
+      <div className="rap-emp-ai-row">
+        <Ic n="spark" s={22} />
+        <p>
+          <b>Shortlist summary</b>
+          <span>A starting point; your team decides.</span>
+        </p>
+        <Btn type="button" v="soft" disabled={busy} onClick={run}>
+          {busy ? "Summarising…" : data ? "Summarise again" : "Summarise"}
         </Btn>
       </div>
-      <p className="text-xs text-slate-600">
-        A starting point; your team decides. Uses one AI call. Only the facts shown are sent: no names, locations or
-        anything applicants wrote, and points about personal characteristics are removed.
-      </p>
+      <details className="rap-emp-ai-why">
+        <summary>What is sent</summary>
+        <p>
+          One AI call. Only the facts shown are sent: no names, locations or anything applicants wrote, and points
+          about personal characteristics are removed.
+        </p>
+      </details>
       {error && (
         <p role="alert" className="mt-1 text-red-700">
           {error}

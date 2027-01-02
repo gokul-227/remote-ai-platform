@@ -312,3 +312,24 @@ async def test_invites_answer_alike_and_are_capped_per_organisation(client: Asyn
     history = (await client.get(f"/api/v1/organisations/{org_id}/audit", headers=owner)).json()
     assert {e["action"] for e in history["events"]} == {"team.invited"}
     assert "nowhere" not in str(history)
+
+
+@pytest.mark.asyncio
+async def test_an_admin_can_edit_the_page_and_a_recruiter_cannot(client: AsyncClient):
+    owner = await _signup(client, "owner@page.example.com", "COMPANY")
+    admin = await _signup(client, "admin@page.example.com")
+    recruiter = await _signup(client, "rec@page.example.com")
+    org_id = (await client.post("/api/v1/companies/me", json=ORG, headers=owner)).json()["id"]
+    for email, who, role in (("admin@page.example.com", admin, "admin"), ("rec@page.example.com", recruiter, "recruiter")):
+        await client.post(f"/api/v1/organisations/{org_id}/members", json={"email": email, "role": role}, headers=owner)
+        member_id = await invitation_id(client, who, org_id)
+        assert (await client.post(f"/api/v1/organisations/invitations/{member_id}/accept", headers=who)).status_code == 200
+
+    # Both see the organisation as theirs.
+    assert (await client.get("/api/v1/companies/me", headers=recruiter)).json()["id"] == org_id
+    saved = await client.put("/api/v1/companies/me", json={"description": "We build remote tools."}, headers=admin)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["id"] == org_id
+    assert saved.json()["description"] == "We build remote tools."
+    assert (await client.put("/api/v1/companies/me", json={"description": "x"}, headers=recruiter)).status_code == 404
+    assert (await client.get("/api/v1/companies/me", headers=owner)).json()["description"] == "We build remote tools."

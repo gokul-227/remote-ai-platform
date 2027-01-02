@@ -214,7 +214,8 @@ async def test_company_applications_include_candidate_match_and_job_filter(clien
     applied = await client.post(f"/api/v1/applications/jobs/{job_id}", headers=engineer_headers, json={})
     assert applied.status_code == 201
     [row] = (await client.get("/api/v1/applications/company", headers=company_headers)).json()
-    assert row["match"] is None
+    # The match is worked out when someone applies, so the organisation never sees "not calculated".
+    assert row["match"] is not None
     assert row["candidate"]["engineer_profile_id"] == profile_id
     assert set(row) == {"application", "job", "candidate", "match", "stage"}
     # A-15: the job is the public JobPostResponse, not the raw row with internal columns.

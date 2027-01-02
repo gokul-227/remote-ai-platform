@@ -5,7 +5,7 @@ import { HiringEmails } from "../HiringEmails";
 import { ApplicationForms } from "../ApplicationForms";
 import { displayName, useApi } from "../live";
 import { Av, Btn, Ic } from "../rap_kit";
-import { visit, Empty, LoadError, Loading, Page } from "./shared";
+import { visit, LoadError, Loading, Page } from "./shared";
 
 type Row = {
   application: { id: string; status: string };
@@ -41,15 +41,7 @@ export function CoDash() {
       <OrgSwitcher />
       {hiring.loading && !h && <Loading text="Loading your hiring…" />}
       {!!hiring.error && !h && <LoadError what="your hiring" error={hiring.error} onRetry={hiring.reload} />}
-      {h && !h.open_jobs && !rows.length && !apps.loading && (
-        <Empty
-          icon="briefcase"
-          text="Find your next colleague"
-          body="Write the job once; people who fit are suggested right away."
-          action="Post a job"
-          to="postjob"
-        />
-      )}
+      {h && !apps.loading && <HiringPath rows={rows} openJobs={h.open_jobs} />}
       {h && (!!h.open_jobs || !!rows.length) && (
         <div className="rap-hh">
           <section className="rap-hh-wait" aria-labelledby="hh-wait">
@@ -123,5 +115,60 @@ export function CoDash() {
       {h?.organisation && <HiringEmails />}
       {h?.organisation && <ApplicationForms />}
     </Page>
+  );
+}
+
+/** The four steps of hiring as one path: what is done, and the one thing to do next. */
+const PATH_STEPS = [
+  { key: "post", label: "Post a job", icon: "briefcase" },
+  { key: "review", label: "Review applicants", icon: "users" },
+  { key: "interview", label: "Interview", icon: "calendar" },
+  { key: "hire", label: "Hire", icon: "check" },
+] as const;
+
+export function HiringPath({ rows, openJobs }: { rows: Row[]; openJobs: number }) {
+  const has = (...st: string[]) => rows.some((a) => st.includes(a.application.status));
+  const done = {
+    post: openJobs > 0 || rows.length > 0,
+    review: has("REVIEWING", "SHORTLISTED", "ACCEPTED"),
+    interview: has("SHORTLISTED", "ACCEPTED"),
+    hire: has("ACCEPTED"),
+  };
+  const next = PATH_STEPS.find((s) => !done[s.key]);
+  const waiting = rows.filter((a) => ["SUBMITTED", "APPLIED"].includes(a.application.status)).length;
+  const lead: Record<string, [title: string, line: string, button: string, to: string]> = {
+    post: ["Post your first job", "It takes two minutes. Your company page is made for you.", "Post a job", "postjob"],
+    review: rows.length
+      ? [`${waiting || rows.length} ${rows.length === 1 ? "person has" : "people have"} applied`, "Open each one and move them on.", "Review applicants", "candidates"]
+      : ["Waiting for applicants", "Invite people who fit to hear back sooner.", "See who matches", "ride"],
+    interview: ["Invite someone to an interview", "Pick a time in their panel; they get the invitation.", "Open applicants", "candidates"],
+    hire: ["Make your decision", "Hire from the panel, then send the offer.", "Open applicants", "candidates"],
+  };
+  if (!next && rows.length) return null;
+  const [title, line, button, to] = lead[next?.key ?? "post"];
+  return (
+    <section className="rap-hpath" aria-labelledby="hpath-title">
+      <div className="rap-hpath-lead">
+        <h2 id="hpath-title">{title}</h2>
+        <p>{line}</p>
+        <Btn c="rap-hpath-go" icon={next?.key === "post" ? "plus" : "right"} onClick={() => visit(to)}>
+          {button}
+        </Btn>
+      </div>
+      <ol className="rap-hpath-steps" aria-label="Your hiring path">
+        {PATH_STEPS.map((s, i) => (
+          <li key={s.key} data-state={done[s.key] ? "done" : s.key === next?.key ? "now" : "later"}>
+            <span className="rap-hpath-dot" aria-hidden="true">
+              {done[s.key] ? <Ic n="check" s={20} /> : <Ic n={s.icon} s={20} />}
+            </span>
+            <span>
+              <small>Step {i + 1}</small>
+              {s.label}
+              <span className="sr-only">{done[s.key] ? ", done" : s.key === next?.key ? ", next" : ""}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

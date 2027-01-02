@@ -1,0 +1,90 @@
+/* Employer and team side: the hiring path, the applicant panel's next step, the company page and its team. */
+
+/* Hiring overview: one gradient path card, the next step first. */
+.rap-hpath { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 24px; align-items: center; margin: 0 0 20px; padding: clamp(22px, 3vw, 36px); border-radius: 32px; color: #fff; background: radial-gradient(60% 90% at 95% 0%, #22d3ee55, #22d3ee00), linear-gradient(135deg, #064e3b, #0757e0 70%, #5b21b6); box-shadow: 0 24px 48px -28px #0757e0aa; animation: rap-emp-in .42s var(--rap-ease-glide, ease-out) both; }
+.rap-hpath-lead h2 { margin: 0; font-size: clamp(26px, 2.6vw, 34px); font-weight: 800; line-height: 1.08; letter-spacing: -.04em; color: #fff; }
+.rap-hpath-lead p { margin: 10px 0 20px; font-size: 17px; line-height: 1.45; color: #e6efff; }
+:root:root .rap-hpath-go { min-height: 54px; padding-inline: 24px; border-radius: 18px; font-size: 17px; font-weight: 750; color: #0a1c4a; background: #fff; box-shadow: 0 12px 24px -14px #000a; }
+:root:root .rap-hpath-go:hover { transform: translateY(-2px); }
+.rap-hpath-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.rap-hpath-steps li { position: relative; display: grid; gap: 10px; padding: 16px 14px; border-radius: 22px; font-size: 16px; font-weight: 750; line-height: 1.2; color: #fff; background: #ffffff1f; transition: transform .25s var(--rap-ease-glide, ease-out), background .25s; }
+.rap-hpath-steps li small { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 650; color: #d6e4ff; }
+.rap-hpath-steps li[data-state="now"] { color: #0a1c4a; background: #fff; transform: translateY(-4px); box-shadow: 0 18px 30px -18px #000c; }
+.rap-hpath-steps li[data-state="now"] small { color: #3a4a6b; }
+.rap-hpath-steps li[data-state="later"] { color: #e6efff; background: #ffffff14; }
+.rap-hpath-dot { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; color: #fff; background: #ffffff2e; }
+.rap-hpath-steps li[data-state="done"] .rap-hpath-dot { color: #064e3b; background: #7ce7bd; }
+.rap-hpath-steps li[data-state="now"] .rap-hpath-dot { background: linear-gradient(135deg, #0757e0, #7c3aed); }
+@media (max-width: 900px) {
+  .rap-hpath { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .rap-hpath { padding: 22px 18px; border-radius: 28px; }
+  .rap-hpath-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root:root .rap-hpath-go { width: 100%; justify-content: center; }
+}
+
+@keyframes rap-emp-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  .rap-hpath, .rap-emp-card, .rap-team-row { animation: none !important; }
+  .rap-hpath-steps li, .rap-hpath-go { transition: none !important; transform: none !important; }
+}
+
+/* Applicants: the AI summary is one short row, its small print folded. */
+.rap-emp-ai { margin: 0 0 14px; padding: 14px 18px; border-radius: 22px; background: var(--rap-surface, #fff); }
+.rap-emp-ai-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.rap-emp-ai-row > svg { flex: none; color: #7c3aed; }
+.rap-emp-ai-row > p { display: grid; flex: 1 1 220px; margin: 0; font-size: 15px; color: var(--jj-mute); }
+.rap-emp-ai-row > p b { font-size: 17px; color: var(--jj-ink); }
+.rap-emp-ai-why { margin-top: 6px; font-size: 14px; color: var(--jj-mute); }
+.rap-emp-ai-why summary { cursor: pointer; font-weight: 650; color: var(--jj-accent); }
+.rap-emp-ai-why p { margin: 6px 0 0; }
+
+/* Applicants: picking people to compare is a bar that says what comes next. */
+.rap-emp-compare { position: sticky; bottom: 16px; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0; padding: 12px 14px 12px 18px; border-radius: 22px; font-size: 16px; font-weight: 650; color: #fff; background: linear-gradient(135deg, #0757e0, #7c3aed); box-shadow: 0 18px 34px -20px #0757e0; animation: rap-emp-in .3s var(--rap-ease-glide, ease-out) both; }
+.rap-emp-compare > span { flex: 1 1 180px; }
+.rap-emp-compare > button { min-height: 44px; padding: 0 18px; border-radius: 14px; font-weight: 750; color: #fff; background: #ffffff26; }
+.rap-emp-compare > button:first-of-type { color: #0a1c4a; background: #fff; }
+.rap-emp-compare > button:disabled { opacity: .6; }
+:root:root .rap-hire-act > .rap-hire-nextstep { flex: 1 1 100%; min-height: 54px; font-size: 17px; }
+:root:root .rap-hire-act > .rap-hire-move { flex: 1 1 160px; min-height: 48px; border: 2px solid var(--jj-line); border-radius: 15px; padding: 0 14px; font-weight: 650; color: var(--jj-ink); background: var(--rap-surface, #fff); }
+@media (max-width: 720px) { .rap-emp-compare { bottom: 84px; } }
+.rap-emp-card { margin-top: 16px; padding: clamp(18px, 2.4vw, 28px); border-radius: 30px; background: var(--rap-surface, #fff); animation: rap-emp-in .34s var(--rap-ease-glide, ease-out) both; }
+.rap-emp-comparebox h2 { font-size: 24px !important; letter-spacing: -.03em; color: var(--jj-ink); }
+.rap-emp-comparebox table { font-size: 16px !important; color: var(--jj-ink); }
+.rap-emp-comparebox tbody tr:nth-child(odd) { background: var(--jj-soft); }
+.rap-emp-comparebox :is(th, td) { padding: 12px !important; }
+.rap-emp-comparebox thead th { font-size: 18px; }
+
+/* Company page: an invitation comes first; people who don't manage the page see it with their role. */
+.rap-emp-invite { margin: 0 0 16px; padding: clamp(20px, 2.6vw, 30px) !important; border-radius: 30px !important; color: #fff; background: linear-gradient(135deg, #5b21b6, #0757e0) !important; animation: rap-emp-in .36s var(--rap-ease-glide, ease-out) both; }
+.rap-emp-invite h2 { margin: 0 0 8px; font-size: clamp(24px, 2.4vw, 30px); font-weight: 800; letter-spacing: -.035em; color: #fff; }
+.rap-emp-invite ul { margin: 0; padding: 0; list-style: none; }
+.rap-emp-invite li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 17px; }
+.rap-emp-invite li b { color: #fff; }
+:root:root .rap-emp-invite button { min-height: 50px; padding-inline: 22px; border-radius: 16px; font-size: 16px; }
+:root:root .rap-emp-invite button:first-child { color: #0a1c4a; background: #fff; border-color: #fff; }
+:root:root .rap-emp-invite button:not(:first-child) { color: #fff; background: #ffffff26; border-color: transparent; }
+.rap-emp-readonly h2 { margin: 0; font-size: clamp(26px, 2.6vw, 32px); font-weight: 800; letter-spacing: -.04em; color: var(--jj-ink); }
+.rap-emp-readonly p { font-size: 16px; color: var(--jj-mute); }
+.rap-emp-about { margin: 12px 0; line-height: 1.55; color: var(--jj-ink) !important; }
+.rap-emp-role { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; padding: 14px 16px; border-radius: 18px; font-weight: 600; color: var(--jj-ink) !important; background: var(--jj-soft); }
+.rap-emp-role svg { flex: none; margin-top: 2px; color: var(--jj-accent); }
+
+/* Team: one row per person, role and action on the right, never squeezed. */
+.rap-emp-team { margin-top: 16px; padding: clamp(20px, 2.6vw, 30px) !important; border-radius: 30px !important; }
+.rap-emp-team > h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.035em; color: var(--jj-ink); }
+.rap-emp-team > p { margin: 4px 0 0; font-size: 16px; color: var(--jj-mute); }
+.rap-team-list { display: grid; gap: 8px; margin: 16px 0; padding: 0; list-style: none; }
+.rap-team-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; border-radius: 20px; background: var(--jj-soft); animation: rap-emp-in .3s var(--rap-ease-glide, ease-out) both; }
+.rap-team-who { display: flex; flex: 1 1 240px; align-items: center; gap: 12px; min-width: 0; }
+.rap-team-who > span { display: grid; min-width: 0; }
+.rap-team-who b { font-size: 17px; color: var(--jj-ink); }
+.rap-team-who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--jj-mute); }
+.rap-team-act { display: flex; flex: none; align-items: center; gap: 8px; }
+.rap-team-act > * { white-space: nowrap; }
+.rap-team-act select { min-height: 44px; }
+:root:root .rap-hire-act > .rap-hire-nextstep { order: -2; }
+:root:root .rap-hire-act > .rap-hire-offer { order: -3; flex: 1 1 100%; min-height: 54px; font-size: 17px; }
+:root:root .rap-hire-act > .rap-hire-offer ~ .rap-hire-nextstep { flex: 1 1 auto; min-height: 48px; font-size: 16px; }
+:root:root .rap-team-act :is(button, span) { flex: none; min-width: max-content; white-space: nowrap; }

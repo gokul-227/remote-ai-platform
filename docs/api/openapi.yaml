@@ -1098,7 +1098,7 @@ paths:
       tags:
       - Company Profiles
       summary: Update My Company
-      description: Update fields for current company profile.
+      description: 'Update the organisation page: its owner, or an admin of the organisation.'
       operationId: update_my_company_api_v1_companies_me_put
       security:
       - HTTPBearer: []
@@ -4573,6 +4573,13 @@ paths:
           type: string
           format: uuid
           title: Job Id
+      - name: allow_missing
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Allow Missing
       responses:
         '200':
           description: Successful Response
@@ -4580,6 +4587,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ShortlistSummary'
+        '204':
+          description: No summary yet (with allow_missing)
         '422':
           description: Validation Error
           content:

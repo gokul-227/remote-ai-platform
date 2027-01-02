@@ -666,6 +666,15 @@ export function CoProfile() {
   const [attempt, setAttempt] = useState(0);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const set = (k: string, v: string) => setF((c) => ({ ...c, [k]: v }));
+  // Only the owner and admins edit the page; a recruiter or member sees it as it is, with their role.
+  const memberships = useApi<Membership[]>("/organisations/memberships/me");
+  const myRole = (memberships.data ?? []).find((m) => m.organisation.id === orgId && m.status === "active")?.role;
+  const canEdit = !exists || myRole === "owner" || myRole === "admin" || (!myRole && memberships.loading);
+  const joined = () => {
+    setLoading(true);
+    setAttempt((n) => n + 1);
+    memberships.reload();
+  };
   useEffect(() => {
     api
       .get("/companies/me", { params: { allow_missing: true } })
@@ -735,6 +744,7 @@ export function CoProfile() {
           )
         }
       />
+      <OrgInvitations onJoined={joined} />
       {loading ? (
         <Card c="rounded-xl">
           <LoadingState text="Loading your company page…" />
@@ -748,6 +758,25 @@ export function CoProfile() {
             setAttempt((n) => n + 1);
           }}
         />
+      ) : !canEdit ? (
+        <Card c="company-editor rap-emp-readonly">
+          <div className="mb-2 flex flex-wrap items-center gap-4">
+            {safeHref(f.logo_url) ? (
+              <img src={safeHref(f.logo_url)} alt="" className="h-[72px] w-[72px] rounded-[14px] object-contain" />
+            ) : (
+              <Lg name={f.name || "Company"} s={72} r={14} />
+            )}
+            <div className="min-w-0 flex-1">
+              <h2>{f.name}</h2>
+              <p>{[f.industry, f.location].filter(Boolean).join(" · ")}</p>
+            </div>
+          </div>
+          {f.description && <p className="rap-emp-about">{f.description}</p>}
+          <p className="rap-emp-role">
+            <Ic n="users" s={20} /> You are {/^[aeiou]/i.test(myRole ?? "") ? "an" : "a"} {ROLE_NAME[myRole ?? "member"]}{" "}
+            here. {ROLE_HELP[myRole ?? "member"]}
+          </p>
+        </Card>
       ) : (
         <Card c="company-editor">
           <div className="company-preview">
@@ -826,8 +855,7 @@ export function CoProfile() {
           </Btn>
         </Card>
       )}
-      {exists && <DomainVerificationCard />}
-      <OrgInvitations />
+      {exists && (myRole === "owner" || myRole === "admin") && <DomainVerificationCard />}
       {orgId && <OrgTeam orgId={orgId} />}
     </Wrap>
   );
@@ -840,7 +868,7 @@ type Membership = {
   organisation: { id: string; name: string };
 };
 /** Invitations to join other organisations (accept or decline). */
-export function OrgInvitations() {
+export function OrgInvitations({ onJoined }: { onJoined?: () => void } = {}) {
   const q = useApi<Membership[]>("/organisations/memberships/me");
   const [busy, setBusy] = useState<string | null>(null);
   const pending = (q.data ?? []).filter((m) => m.status === "invited" && m.membership_id);
@@ -850,18 +878,19 @@ export function OrgInvitations() {
     try {
       await api.post(`/organisations/invitations/${id}/${verb}`);
       q.reload();
+      if (verb === "accept") onJoined?.();
     } finally {
       setBusy(null);
     }
   };
   return (
-    <Card c="rounded-xl mt-4">
-      <h3>Organisation invitations</h3>
+    <Card c="rap-emp-invite">
+      <h2>{pending.length === 1 ? "You are invited to a team" : "You are invited to teams"}</h2>
       <ul className="mt-2 divide-y divide-slate-100">
         {pending.map((m) => (
           <li key={m.membership_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <span>
-              <b>{m.organisation.name}</b> invited you as <Tag>{m.role}</Tag>
+              <b>{m.organisation.name}</b> invited you as {/^[aeiou]/i.test(m.role) ? "an" : "a"} {ROLE_NAME[m.role] ?? m.role}
             </span>
             <span className="flex gap-2">
               <Btn v="primary" onClick={() => act(m.membership_id!, "accept")} disabled={busy === m.membership_id}>
@@ -879,6 +908,7 @@ export function OrgInvitations() {
 }
 
 type Member = { id: string; user_id: string; role: string; status: string; full_name: string; email: string };
+const ROLE_NAME: Record<string, string> = { owner: "Owner", admin: "Admin", recruiter: "Recruiter", member: "Member" };
 const ROLE_HELP: Record<string, string> = {
   owner: "Owns the organisation page and every permission.",
   admin: "Manages members and the page; can hire.",
@@ -932,29 +962,27 @@ export function OrgTeam({ orgId }: { orgId: string }) {
     }
   };
   return (
-    <Card c="rounded-xl mt-4">
-      <h3>Team</h3>
-      <p className="text-sm text-slate-500">
-        Roles decide who can publish jobs and review applicants. Changes apply immediately.
-      </p>
+    <Card c="rap-emp-team">
+      <h2>Team</h2>
+      <p>Roles decide who can post jobs and review applicants.</p>
       {!!q.error && (
         <p role="alert" className="mt-2 text-sm text-red-600">
           Couldn’t load the team.
         </p>
       )}
-      <ul className="mt-3 divide-y divide-slate-100">
+      <ul className="rap-team-list">
         {(q.data ?? []).map((m) => (
-          <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <span className="flex items-center gap-3">
-              <Av name={m.full_name || m.email} s={32} />
+          <li key={m.id} className="rap-team-row">
+            <span className="rap-team-who">
+              <Av name={m.full_name || m.email} s={44} />
               <span>
-                <b>{m.full_name || m.email}</b> <span className="text-xs text-slate-500">{m.email}</span>
-                {m.status === "invited" && <Tag>invited</Tag>}
+                <b>{m.full_name || m.email}</b>
+                <small>{m.status === "invited" ? "Invitation sent" : m.email}</small>
               </span>
             </span>
-            <span className="flex items-center gap-2">
+            <span className="rap-team-act">
               {m.role === "owner" || !canManage ? (
-                <Tag>{m.role}</Tag>
+                <Tag>{ROLE_NAME[m.role] ?? m.role}</Tag>
               ) : (
                 <select
                   aria-label={`Role for ${m.full_name || m.email}`}
@@ -964,14 +992,14 @@ export function OrgTeam({ orgId }: { orgId: string }) {
                 >
                   {["admin", "recruiter", "member"].map((r) => (
                     <option key={r} value={r}>
-                      {r}
+                      {ROLE_NAME[r]}
                     </option>
                   ))}
                 </select>
               )}
               {m.role !== "owner" && (canManage || m.user_id === user?.id) && (
-                <Btn v="outline" onClick={() => remove(m)}>
-                  {m.user_id === user?.id ? "Leave" : "Remove"}
+                <Btn v="gray" onClick={() => remove(m)}>
+                  {m.user_id === user?.id ? "Leave" : m.status === "invited" ? "Withdraw" : "Remove"}
                 </Btn>
               )}
             </span>
@@ -992,7 +1020,7 @@ export function OrgTeam({ orgId }: { orgId: string }) {
             <select value={role} onChange={(e) => setRole(e.target.value)} className={inputCls}>
               {["admin", "recruiter", "member"].map((r) => (
                 <option key={r} value={r}>
-                  {r}
+                  {ROLE_NAME[r]}
                 </option>
               ))}
             </select>

@@ -32,11 +32,11 @@ beforeEach(() => {
 
 describe("Shortlist summary", () => {
   it("runs on request and shows each point with the facts it rests on", async () => {
-    mocks.get.mockRejectedValue({ response: { status: 404 } });
+    mocks.get.mockResolvedValue({ status: 204, data: "" });
     mocks.post.mockResolvedValue({ data: summary });
     render(<ShortlistSummary jobId="j1" />);
     expect(screen.getByText(/your team decides/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Summarise the shortlist" }));
+    fireEvent.click(screen.getByRole("button", { name: "Summarise" }));
     expect(await screen.findByText("Has Python and Go.")).toBeInTheDocument();
     expect(mocks.post).toHaveBeenCalledWith("/applications/jobs/j1/shortlist-summary");
     expect(screen.getByText("(from: Skills: Python, Go)")).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe("Shortlist summary", () => {
   });
 
   it("shows the saved summary and the reason a new one is refused", async () => {
-    mocks.get.mockResolvedValue({ data: summary });
+    mocks.get.mockResolvedValue({ status: 200, data: summary });
     mocks.post.mockRejectedValue({ response: { data: { detail: "A summary needs at least two active applicants." } } });
     render(<ShortlistSummary jobId="j1" />);
     expect(await screen.findByText("C1 lists both skills.")).toBeInTheDocument();
