@@ -1,7 +1,7 @@
 import { Btn, Ic, Modal } from "./rap_kit";
 import { goRoute } from "./live";
 
-export type Applied = { title: string; company: string };
+export type Applied = { title: string; company: string; files?: string[] };
 
 /** "Application sent": one clear confirmation with the way to the job tracker (flows.md broken #9). */
 export function ApplySuccess({ applied, onClose }: { applied: Applied | null; onClose: () => void }) {
@@ -11,10 +11,14 @@ export function ApplySuccess({ applied, onClose }: { applied: Applied | null; on
         <span className="rap-apply-done-icon rap-celebrate" aria-hidden="true">
           <Ic n="check" s={32} />
         </span>
-        <p className="rap-apply-done-title">You applied to {applied?.company}</p>
+        <p className="rap-apply-done-title">{applied?.title}</p>
         <p className="rap-apply-done-text">
-          {applied?.title}. Follow it in your job tracker: you will see when the employer replies.
+          Sent to {applied?.company}
         </p>
+        <div className="rap-apply-receipt">
+          <strong>{applied?.files?.length ? "Files sent" : "No files attached"}</strong>
+          {applied?.files?.map((name, i) => <div key={i}>{name}</div>)}
+        </div>
         <Btn
           full
           onClick={() => {

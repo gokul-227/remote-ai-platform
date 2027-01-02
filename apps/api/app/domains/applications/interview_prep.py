@@ -14,7 +14,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -151,12 +151,13 @@ async def prepare(
     return _out(report)
 
 
-@router.get("/{application_id}/interview-prep", response_model=InterviewPrep)
+@router.get("/{application_id}/interview-prep", response_model=InterviewPrep, responses={204: {"description": "No preparation yet"}})
 async def latest(
     application_id: uuid.UUID,
+    allow_missing: bool = False,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> InterviewPrep:
+) -> InterviewPrep | Response:
     application = await _application(db, application_id, user)
     report = await db.scalar(
         select(AIReport)
@@ -169,5 +170,7 @@ async def latest(
         .limit(1)
     )
     if report is None:
+        if allow_missing:
+            return Response(status_code=204)
         raise HTTPException(404, "No interview preparation for this application yet.")
     return _out(report)

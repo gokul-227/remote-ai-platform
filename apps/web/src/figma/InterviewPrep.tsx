@@ -38,7 +38,7 @@ export function InterviewPrepPanel({ applicationId }: { applicationId: string })
   useEffect(() => {
     let live = true;
     api
-      .get<InterviewPrep>(url)
+      .get<InterviewPrep>(url + "?allow_missing=true")
       .then((res) => live && Array.isArray(res.data?.questions) && setPrep(res.data))
       .catch(() => undefined); // none yet
     return () => {
