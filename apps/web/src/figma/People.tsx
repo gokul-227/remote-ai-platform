@@ -709,7 +709,7 @@ export function InvitationsScreen() {
               </>
             ) : (
               <EmptyState
-                icon="users"
+                icon="invites"
                 title="Nobody is waiting"
                 text="When someone asks to connect, you answer here."
                 action={<Btn onClick={() => goRoute("suggestions")}>Discover people</Btn>}

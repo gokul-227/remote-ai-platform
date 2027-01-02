@@ -39,7 +39,10 @@ scale 12/13/15/17/20/24/28, weights 400/600/700, tabular numbers in tables, badg
 Spacing 4px grid. Radii: 6 controls (`--radius-control`, Tailwind `rounded-md`), 8 cards/menus
 (`rounded-lg`, `rounded-xl`), 12 dialogs (`rounded-2xl`+). Elevation: `--shadow-card`
 `0 1px 2px rgba(0,0,0,.2)`, `--shadow-menu` `0 12px 28px rgba(0,0,0,.2), 0 2px 4px rgba(0,0,0,.1)`.
-Motion: 150ms ease-out on hover/menus only; `prefers-reduced-motion` turns animation off.
+Motion (`styles/motion-journey.css`, loaded last): one entrance for cards and rows on every screen (10px rise and
+fade, 340ms, 40ms apart, at most 160ms late), one for sheets (16px rise; side panels 24px from the side), and one
+press (scale 98%) for buttons, tabs, pills and tappable cards. Transform and opacity only, so nothing shifts the
+layout; `prefers-reduced-motion` ends every animation at once and turns the press off.
 Focus: 2px brand outline, 2px offset, never removed. Icons: lucide-style set in `src/figma/icons.tsx`
 (20px nav, 16px inline).
 
@@ -96,4 +99,9 @@ Patterns settled during the AFTER review:
 
 ## Rules
 No gradients, glass, decorative illustrations, rainbow accent borders, floating animations or stat
-widgets with invented numbers. Empty states say there is nothing yet and offer the next action.
+widgets with invented numbers. Empty states say there is nothing yet and offer the next action: the card is a strong
+gradient in the place's colour with white words (AA in light and dark), the place's own drawing large (the right half on
+wide cards, on top on phones; never a stock photo) whose parts float gently unless reduced motion is on, two blurred ghost
+cards of the filled page behind it, one sentence and one white 52px button. Every screen has its own scene (payments,
+deliveries, reviews, work diary, offers, talent pools and invitations each differ). Loading and error cards use the same
+gradient card (`styles/states-journey.css`, scenes in `components/Art.tsx`).
