@@ -80,3 +80,29 @@ async def test_a_failed_renewal_keeps_the_old_result_and_is_tried_again():
         assert await heavy.get("k", fail, fail) == "old"
         await asyncio.sleep(0.01)
         assert tries == expected
+
+
+@pytest.mark.asyncio
+async def test_renewals_run_one_after_another_and_a_page_may_stay_fresh_longer():
+    cache = MemoryCache()
+    for n in range(4):
+        cache.data[f"k{n}"] = {"at": time.time() - 10_000, "v": "old"}
+    heavy = HeavyReads(cache, parallel=2, fresh=60)
+    running = peak = renewals = 0
+
+    async def renew() -> str:
+        nonlocal running, peak, renewals
+        renewals += 1
+        running += 1
+        peak = max(peak, running)
+        await asyncio.sleep(0.01)
+        running -= 1
+        return "new"
+
+    assert await heavy.get("k0", renew, renew, fresh=6 * 3600) == "old"
+    await asyncio.sleep(0.02)
+    assert renewals == 0
+    for n in range(4):
+        assert await heavy.get(f"k{n}", renew, renew) == "old"
+    await asyncio.sleep(0.15)
+    assert (renewals, peak) == (4, 1)

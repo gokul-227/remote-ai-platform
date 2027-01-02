@@ -58,7 +58,7 @@ class HeavyReads:
 
     After a restart or an expiry, hundreds of pages ask for their numbers at once.
     Without a limit every request takes a database connection and the whole API waits
-    for them. Here at most `parallel` run per process, a result past `fresh` seconds is
+    for them. Here at most `parallel` run per process, renewals one after another, a result past `fresh` seconds is
     still served while ONE background run renews it, and only a result older than
     `keep` seconds (or none) makes the caller wait."""
 
@@ -70,6 +70,7 @@ class HeavyReads:
         self.fresh = fresh
         self.keep = keep
         self._slots: asyncio.Semaphore | None = None
+        self._renewal = asyncio.Lock()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._renewing: dict[str, asyncio.Task[None]] = {}
 
@@ -79,17 +80,22 @@ class HeavyReads:
         loop = asyncio.get_running_loop()
         if self._slots is None or self._loop is not loop:
             self._slots, self._loop, self._renewing = asyncio.Semaphore(self.parallel), loop, {}
+            self._renewal = asyncio.Lock()
         return self._slots
 
     async def get(
-        self, key: str, compute: Callable[[], Awaitable[Any]], renew: Callable[[], Awaitable[Any]]
+        self,
+        key: str,
+        compute: Callable[[], Awaitable[Any]],
+        renew: Callable[[], Awaitable[Any]],
+        fresh: int | None = None,
     ) -> Any:
         """`compute` may use the request's own session; `renew` runs after the response
-        and must open its own."""
+        and must open its own. `fresh` overrides the default age before a renewal."""
         slots = self.slot()
         stored = await self._stored(key)
         if stored is not None:
-            if time.time() - stored["at"] >= self.fresh and key not in self._renewing:
+            if time.time() - stored["at"] >= (self.fresh if fresh is None else fresh) and key not in self._renewing:
                 self._renewing[key] = asyncio.create_task(self._renew(key, renew))
             return stored["v"]
         async with slots:
@@ -110,7 +116,8 @@ class HeavyReads:
 
     async def _renew(self, key: str, renew: Callable[[], Awaitable[Any]]) -> None:
         try:
-            async with self.slot():
+            # Nobody waits for a renewal, so they queue up and leave a place for visitors.
+            async with self._renewal, self.slot():
                 await self._compute(key, renew)
         except Exception:
             logger.warning("Could not renew cached numbers", key=key, exc_info=True)

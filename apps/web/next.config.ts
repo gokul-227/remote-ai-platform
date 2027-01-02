@@ -90,6 +90,26 @@ const nextConfig: NextConfig = {
     }
     return config;
   },
+  // Addresses people guess or remember from other sites.
+  async redirects() {
+    const to = (words: string, destination: string) => ({ source: `/:word(${words})`, destination, permanent: true });
+    return [
+      to("signin|sign-in|log-in", "/login"),
+      to("sign-up|join-free", "/register"),
+      to("forgot-password", "/auth/forgot-password"),
+      to("reset-password", "/auth/reset-password"),
+      to("plans|premium", "/pricing"),
+      to("about-us|features", "/about"),
+      to("contact-us|support", "/contact"),
+      to("faq|docs", "/help"),
+      to("blog|resources", "/guides"),
+      to("privacy-policy", "/privacy"),
+      to("terms-of-service|terms-and-conditions", "/terms"),
+      to("imprint|legal-notice", "/impressum"),
+      to("careers", "/jobs"),
+      to("home|index.html", "/"),
+    ];
+  },
   async headers() {
     return [
       {
