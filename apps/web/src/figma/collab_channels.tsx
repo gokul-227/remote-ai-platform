@@ -525,6 +525,8 @@ function ChannelFeed({
   };
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  // Loads the Pinned list again when a pin is saved after that list was opened.
+  const [pinsChanged, setPinsChanged] = useState(0);
   const msgAction = async (fn: () => Promise<unknown>) => {
     setMenu(null);
     try {
@@ -665,6 +667,7 @@ function ChannelFeed({
       ) : section === "Pinned" && !thread ? (
         <div className="rap-chat-scroll rap-chat-padded">
           <ChannelPins
+            key={pinsChanged}
             channelId={channel.id}
             onUnpin={async (id) => {
               await api.delete(`/channels/${channel.id}/messages/${id}/pin`);
@@ -863,11 +866,11 @@ function ChannelFeed({
                             <time dateTime={m.created_at}>{dateTime(m.created_at)}</time>
                             <button
                               onClick={() =>
-                                msgAction(() =>
-                                  m.pinned
-                                    ? api.delete(`/channels/${channel.id}/messages/${m.id}/pin`)
-                                    : api.put(`/channels/${channel.id}/messages/${m.id}/pin`),
-                                )
+                                msgAction(async () => {
+                                  const url = `/channels/${channel.id}/messages/${m.id}/pin`;
+                                  await (m.pinned ? api.delete(url) : api.put(url));
+                                  setPinsChanged((n) => n + 1);
+                                })
                               }
                             >
                               <Ic n="pin" s={16} /> {m.pinned ? "Unpin from channel" : "Pin to channel"}

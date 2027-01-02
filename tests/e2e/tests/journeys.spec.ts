@@ -94,7 +94,7 @@ test("a professional signs up, builds a profile, saves the job and applies", asy
   await page.goto("/#jobs");
   await page.getByLabel("Search jobs").fill(jobTitle);
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page.getByRole("heading", { name: jobTitle })).toBeVisible();
+  await expect(page.getByRole("heading", { name: jobTitle, exact: true })).toBeVisible();
   // The match panel works now that the profile exists.
   await expect(page.getByText(/complete your professional profile/i)).toHaveCount(0);
 
