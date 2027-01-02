@@ -26,7 +26,7 @@ export default function GuidesIndex() {
   const site = SITE_URL || "https://remoteaiplatform.com";
   return (
     <PublicFrame wide>
-      <PublicDiscoveryHero art="guides" eyebrow="Practical advice for remote work" title="Remote work guides" breadcrumbs={trail} description="Browse clear guides about finding roles, understanding pay and checking location requirements." stats={[{ label: "Published guides", value: GUIDES.length, icon: "file" }, { label: "Topics", value: "Jobs · pay · locations", icon: "layers", tone: "purple" }]} links={[{ label: "Browse remote jobs", href: "/remote-jobs" }, { label: "See companies hiring", href: "/remote-jobs/at" }]} />
+      <PublicDiscoveryHero art="guides" eyebrow="Practical advice for remote work" title="Remote work guides" breadcrumbs={trail} description="Browse clear guides about finding roles, understanding pay and checking location requirements." stats={[]} links={[{ label: "Browse remote jobs", href: "/remote-jobs" }, { label: "See companies hiring", href: "/remote-jobs/at" }]} />
       <PublicWithRail here="/guides">
       <GuideCards />
       </PublicWithRail>

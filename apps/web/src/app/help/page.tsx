@@ -1,3 +1,4 @@
+import Link from "@/components/QuietLink";
 import { publicMetadata } from "@/lib/share";
 import type { Metadata } from "next";
 import { anchor } from "../PublicLegalPage";
@@ -18,33 +19,23 @@ export default function Page() {
   return (
     <PublicFrame wide>
       <JsonLd data={faqJsonLd(HELP_FAQ.map(([q, a]) => ({ q, a })))} />
-      <PublicDiscoveryHero art="help" eyebrow="Answers and support" title="Help center" description="Find clear answers about accounts, jobs, contracts and privacy. If you need more help, contact our team." stats={[{ label: "Help topics", value: HELP_FAQ.length, icon: "question" }, { label: "Last updated", value: LAST_UPDATED, icon: "clock", tone: "purple" }]} links={[{ label: "Browse remote jobs", href: "/remote-jobs" }, { label: "Privacy and terms", href: "/legal" }]} />
+      <PublicDiscoveryHero art="help" eyebrow="Answers and support" title="Help center" description="Short answers about your account, jobs, contracts and privacy." stats={[]} links={[{ label: "Browse remote jobs", href: "/remote-jobs" }, { label: "Privacy and terms", href: "/legal" }]} />
       <PublicWithRail here="/help">
-      <article className="policy-body">
-        <nav aria-label="Help topics" className="rap-help-topics">
-          <h2 className="font-semibold">Find an answer</h2>
-          <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
-            {HELP_FAQ.map(([heading]) => (
-              <li key={heading}>
-                <a
-                  className="rap-help-topic inline-flex min-h-11 items-center py-2 text-sm text-brand underline"
-                  href={`#${anchor(heading)}`}
-                >
-                  <span className="rap-help-topic-icon" aria-hidden>
-                    <Ic n="right" s={16} />
-                  </span>
-                  {heading}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        {HELP_FAQ.map(([heading, answer]) => (
-          <section key={heading} id={anchor(heading)} className="mt-8 scroll-mt-6 break-words">
-            <h2 className="text-xl font-semibold">{heading}</h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-700">{answer}</p>
-          </section>
+      <article className="rap-help">
+        <h2>Find an answer</h2>
+        {/* Native details: works without scripts, and a link to #an-answer opens it. */}
+        {HELP_FAQ.map(([heading, answer], i) => (
+          <details key={heading} name="help" data-tone={i % 5} suppressHydrationWarning>
+            <summary>
+              <span className="rap-help-mark" aria-hidden><Ic n="question" s={22} /></span>
+              <h3>{heading}</h3>
+            </summary>
+            <p id={anchor(heading)}>{answer}</p>
+          </details>
         ))}
+        <p className="rap-help-more">
+          Still stuck? <Link href="/contact">Write to us</Link> · Last updated {LAST_UPDATED}
+        </p>
       </article>
       </PublicWithRail>
     </PublicFrame>

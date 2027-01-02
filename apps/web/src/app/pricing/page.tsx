@@ -1,7 +1,7 @@
 import { publicMetadata } from "@/lib/share";
 import type { Metadata } from "next";
 import { PublicFrame } from "../PublicChrome";
-import { fetchCatalog, listNames, planNames, plans } from "@/lib/billing";
+import { fetchCatalog, listNames, planNames } from "@/lib/billing";
 import { PricingView } from "./PricingView";
 import { PublicDiscoveryHero } from "../PublicDiscoveryHero";
 
@@ -44,15 +44,12 @@ export default async function Page() {
       {!catalog.enabled && (
         <PublicDiscoveryHero art="pricing"
           eyebrow="Clear plans for every stage"
-          title="Choose the tools your work needs."
-          description="Explore available plans for your career, projects and team. Paid plans are free during launch."
-          stats={[
-            { label: "Plans listed", value: plans.length, icon: "layers" },
-            { label: "Launch offer", value: "Free", icon: "spark", tone: "green" },
-          ]}
+          title="Everything is free while we launch."
+          description="Find work, run projects and hire. No card needed."
+          stats={[]}
           links={[
+            { label: "Create free account", href: "/#register" },
             { label: "Browse remote jobs", href: "/remote-jobs" },
-            { label: "Read the guides", href: "/guides" },
           ]}
         />
       )}
