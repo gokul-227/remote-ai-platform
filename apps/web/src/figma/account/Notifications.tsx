@@ -12,6 +12,8 @@ export type Notice = {
   kind?: string | null;
   title: string;
   body?: string | null;
+  /** The app address of the exact thing it is about, when the server knows it. */
+  link?: string | null;
   is_read?: boolean;
   created_at?: string | null;
 };
@@ -31,11 +33,97 @@ export function foldRepeats<T extends Notice & { read: boolean }>(rows: T[]): T[
   const out: T[][] = [];
   for (const n of rows) {
     const last = out.at(-1);
-    if (last && last[0].kind === n.kind && last[0].title === n.title && last[0].read === n.read && n.title)
+    // Only repeats about the same place fold: each task or file keeps its own line to open.
+    const same = last && last[0].kind === n.kind && last[0].title === n.title && last[0].read === n.read;
+    if (same && (last[0].link ?? "") === (n.link ?? "") && n.title)
       last.push(n);
     else out.push([n]);
   }
   return out;
+}
+
+const MEETING = /^meetings\/([0-9a-f-]{36})$/i;
+const CHAT = /^messenger\/([0-9a-f-]{36})$/i;
+
+/** Answer where it makes sense without leaving the list: reply to a message, accept or decline a meeting. */
+export function Answer({ notice, onDone }: { notice: Notice; onDone: () => void }) {
+  const chat = notice.kind === "message" ? CHAT.exec(notice.link ?? "")?.[1] : undefined;
+  const meeting = notice.title === "Meeting invitation" ? MEETING.exec(notice.link ?? "")?.[1] : undefined;
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [state, setState] = useState<"" | "busy" | "done" | "error">("");
+  const [said, setSaid] = useState("");
+  if (!chat && !meeting) return null;
+  const finish = async (call: () => Promise<unknown>, done: string) => {
+    setState("busy");
+    try {
+      await call();
+      await api.patch(`/notifications/${notice.id}/read`).catch(() => undefined);
+      setSaid(done);
+      setState("done");
+      setText("");
+      onDone();
+    } catch {
+      setState("error");
+    }
+  };
+  if (state === "done")
+    return (
+      <p className="rap-nt-said" role="status">
+        <Ic n="check" s={16} /> {said}
+      </p>
+    );
+  if (meeting)
+    return (
+      <div className="rap-nt-answer" role="group" aria-label={`Answer: ${notice.body ?? notice.title}`}>
+        <Btn
+          disabled={state === "busy"}
+          onClick={() => void finish(() => api.post(`/meetings/${meeting}/respond`, { response: "ACCEPTED" }), "You accepted")}
+        >
+          Accept
+        </Btn>
+        <Btn
+          v="gray"
+          disabled={state === "busy"}
+          onClick={() => void finish(() => api.post(`/meetings/${meeting}/respond`, { response: "DECLINED" }), "You declined")}
+        >
+          Decline
+        </Btn>
+        {state === "error" && <span role="alert">Couldn’t answer. Open the meeting and try again.</span>}
+      </div>
+    );
+  if (!open)
+    return (
+      <div className="rap-nt-answer">
+        <Btn v="gray" icon="chat" onClick={() => setOpen(true)}>
+          Reply
+        </Btn>
+      </div>
+    );
+  return (
+    <form
+      className="rap-nt-reply"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const body = text.trim();
+        if (body) void finish(() => api.post(`/conversations/${chat}/messages`, { content: body }), "Reply sent");
+      }}
+    >
+      <input
+        aria-label="Your reply"
+        placeholder="Write a reply"
+        value={text}
+        autoFocus
+        maxLength={10000}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <Btn type="submit" disabled={state === "busy" || !text.trim()}>
+        Send
+      </Btn>
+      {/* The typed text stays in the box when sending fails. */}
+      {state === "error" && <span role="alert">Couldn’t send. Try again.</span>}
+    </form>
+  );
 }
 
 export function Notifications() {
@@ -47,6 +135,8 @@ export function Notifications() {
   const [read, setRead] = useState<Record<string, boolean>>({});
   const [readAllError, setReadAllError] = useState(false);
   const [unfolded, setUnfolded] = useState<Record<string, boolean>>({});
+  // Answered here: keep showing the result after it turns read.
+  const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const rows = (Array.isArray(q.data) ? q.data : []).map((n) => ({ ...n, read: !!(n.is_read || read[n.id]) }));
   const visible = rows.filter((n) => filter === "All" || !n.read);
   const unread = rows.filter((n) => !n.read).length;
@@ -58,7 +148,7 @@ export function Notifications() {
     else days.push([day, [n]]);
   }
   const open = async (pack: typeof rows) => {
-    const route = notificationTarget(pack[0].kind).route;
+    const route = notificationTarget(pack[0]).route;
     const fresh = pack.filter((n) => !n.read);
     if (fresh.length) {
       setBusy(true);
@@ -152,7 +242,7 @@ export function Notifications() {
               const show = unfolded[n.id] ? pack.map((x) => [x]) : [pack];
               return show.map((p) => {
                 const x = p[0];
-                const t = notificationTarget(x.kind);
+                const t = notificationTarget(x);
                 return (
                   <li key={x.id} className={cx(!x.read && "is-new")}>
                     <span className="rap-notif-icon rap-ac-ic" data-tone={TONES[t.icon] ?? 0} aria-hidden="true">
@@ -165,6 +255,16 @@ export function Notifications() {
                         {x.body && <span>{x.body}</span>}
                       </button>
                       <small>{timeAgo(x.created_at)}</small>
+                      {/* Answering is for what is still new: a read one only opens. */}
+                      {p.length === 1 && (!x.read || answered[x.id]) && (
+                        <Answer
+                          notice={x}
+                          onDone={() => {
+                            setAnswered((a) => ({ ...a, [x.id]: true }));
+                            setRead((r) => ({ ...r, [x.id]: true }));
+                          }}
+                        />
+                      )}
                     </div>
                     {p.length > 1 ? (
                       <button

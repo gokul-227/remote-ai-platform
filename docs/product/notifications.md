@@ -5,7 +5,15 @@
 ## How to read notifications
 
 Select the bell in the header. Notifications are grouped by date. A blue dot marks unread items.
-Select **All** or **Unread** to filter the list. Open an item to mark it as read and visit its page.
+Select **All** or **Unread** to filter the list. Open an item to mark it as read and go to the exact
+thing it is about: the conversation, the channel, the meeting, the task on its board, the document, the
+file (its folder opens with the file chosen), the event or the group. Older notifications open the page
+for their area. Repeats about the same thing fold into one line; repeats about different things (two
+tasks, two files) keep a line each.
+
+Some notifications can be answered without leaving the list: **Reply** to a message, or **Accept** or
+**Decline** a meeting invitation. A new message from someone whose earlier message you have not read yet
+updates that one notification with the newest words instead of adding another.
 **Mark all as read** clears the unread indicators. Use the settings button next to the heading
 to change how you receive updates.
 

@@ -455,6 +455,7 @@ async def add_member(
         "Added to a project",
         f"{current_user.full_name or 'A member'} added you to “{project.title}”.",
         "project",
+        link=f"projects/{project.id}",
     )
     return MemberOut(user_id=member.id, role="MEMBER")
 
@@ -1925,7 +1926,9 @@ async def _tell_assignee(db: AsyncSession, task: ProjectTask, project: Project, 
     if task.assigned_user_id is None or task.assigned_user_id == actor.id:
         return
     who = actor.full_name or "A teammate"
-    await notify_user(db, task.assigned_user_id, "You have a new task", f"{who} gave you “{task.title}” on {project.title}.", "project")
+    await notify_user(db, task.assigned_user_id, "You have a new task", f"{who} gave you “{task.title}” on {project.title}.", "project",
+        link=f"projects/{project.id}?item={task.id}",
+    )
     await _watch(db, task.id, task.assigned_user_id)
 
 
@@ -1933,7 +1936,7 @@ async def _notify_watchers(db: AsyncSession, task: ProjectTask, actor: User, tit
     ids = (await db.execute(select(TaskWatcher.user_id).where(TaskWatcher.task_id == task.id))).scalars().all()
     for watcher_id in ids:
         if watcher_id != actor.id:
-            await notify_user(db, watcher_id, title, body, "project")
+            await notify_user(db, watcher_id, title, body, "project", link=f"projects/{task.project_id}?item={task.id}")
 
 
 async def _depends_on(db: AsyncSession, start: uuid.UUID, target: uuid.UUID) -> bool:

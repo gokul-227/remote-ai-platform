@@ -16,6 +16,7 @@ import { startConversation } from "./inbox/Messages";
 import { PeoplePicker } from "./inbox/PeoplePicker";
 import { useFitHeight } from "./inbox/useFitHeight";
 import { sure } from "./sure";
+import { useHashId } from "./hash_id";
 import { MakeTask } from "./MakeTask";
 
 /* ---------------- Channels (Slack-style workspace with Facebook visuals) ---------------- */
@@ -148,6 +149,15 @@ export function Channels() {
   const [folded, setFolded] = useState<{ channels?: boolean; dms?: boolean }>({});
   // Desktop opens the most recently active channel once (like Slack); phones keep the list first.
   const [autoOpened, setAutoOpened] = useState(false);
+  // "#channels/<channel id>" (a notification or a mention) opens that channel.
+  const linked = useHashId(["channels"]);
+  const [seenLink, setSeenLink] = useState<string | null>(null);
+  if (linked && linked !== seenLink && list.data?.some((c) => c.id === linked)) {
+    setSeenLink(linked);
+    setAutoOpened(true);
+    setSel(linked);
+    setDm(null);
+  }
   if (!autoOpened && !dm && !sel && list.data?.length) {
     setAutoOpened(true);
     if (typeof window !== "undefined" && window.matchMedia?.("(min-width: 1024px)").matches)

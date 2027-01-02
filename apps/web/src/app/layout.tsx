@@ -38,6 +38,7 @@ import "@/figma/styles/contract-journey.css";
 import "@/figma/styles/freelance-journey.css";
 import "@/figma/styles/jobmore-journey.css";
 import "@/figma/styles/account-journey.css";
+import "@/figma/styles/notify-journey.css";
 import "@/figma/styles/office-collab-journey.css";
 import "@/figma/styles/inbox-journey.css";
 import "@/figma/styles/community-journey.css";

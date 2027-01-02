@@ -528,7 +528,7 @@ async def share_document(
     share = await db.scalar(select(DocumentShare).where(DocumentShare.document_id == doc.id, DocumentShare.user_id == payload.user_id))
     if share is None:
         db.add(DocumentShare(document_id=doc.id, user_id=payload.user_id, role=payload.role))
-        await notify_user(db, payload.user_id, "Document shared with you", f"{current_user.full_name or 'Someone'} shared “{doc.title}”.", "document")
+        await notify_user(db, payload.user_id, "Document shared with you", f"{current_user.full_name or 'Someone'} shared “{doc.title}”.", "document", link=f"docs/{doc.id}")
     else:
         share.role = payload.role
     await db.flush()
@@ -618,7 +618,7 @@ async def add_comment(
     db.add(c)
     await db.flush()
     if doc.owner_id != current_user.id:
-        await notify_user(db, doc.owner_id, "New comment", f"{current_user.full_name or 'Someone'} commented on “{doc.title}”.", "document")
+        await notify_user(db, doc.owner_id, "New comment", f"{current_user.full_name or 'Someone'} commented on “{doc.title}”.", "document", link=f"docs/{doc.id}")
     return {"id": str(c.id)}
 
 

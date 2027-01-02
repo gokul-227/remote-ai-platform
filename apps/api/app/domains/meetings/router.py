@@ -245,10 +245,12 @@ async def schedule_meeting(
             if m.starts_at <= datetime.now(UTC) + timedelta(minutes=2):
                 # A call started now: say so, instead of an invitation for a date.
                 await notify_user(db, uid, "Incoming call",
-                                  f"{current_user.full_name or 'A connection'} started “{m.title}”. Join it from Calls.", "meeting")
+                                  f"{current_user.full_name or 'A connection'} started “{m.title}”. Join it from Calls.", "meeting",
+                                  link=f"calls/{m.id}")
             else:
                 await notify_user(db, uid, "Meeting invitation",
-                                  f"You were invited to “{m.title}” on {m.starts_at:%Y-%m-%d %H:%M} UTC.", "meeting")
+                                  f"You were invited to “{m.title}” on {m.starts_at:%Y-%m-%d %H:%M} UTC.", "meeting",
+                                  link=f"meetings/{m.id}")
     await db.flush()
     if first is None:
         raise HTTPException(422, "At least one occurrence is required")
@@ -416,6 +418,7 @@ async def respond_to_meeting(
             "Meeting response",
             f"{current_user.full_name or 'An invitee'} {payload.response.lower()} “{m.title}”.",
             "meeting",
+            link=f"meetings/{m.id}",
         )
     return await _build(db, m)
 
@@ -532,7 +535,8 @@ async def reschedule_meeting(
         for p in rows:
             p.response, p.admission, p.passcode_attempts = "INVITED", "NONE", 0
             await notify_user(db, p.user_id, "Meeting rescheduled",
-                              f"“{occurrence.title}” moved to {occurrence.starts_at:%Y-%m-%d %H:%M} UTC.", "meeting")
+                              f"“{occurrence.title}” moved to {occurrence.starts_at:%Y-%m-%d %H:%M} UTC.", "meeting",
+                              link=f"meetings/{occurrence.id}")
         await db.execute(delete(CallSignal).where(CallSignal.meeting_id == occurrence.id))
     await db.flush()
     return await _build(db, m)
@@ -578,6 +582,7 @@ async def add_participant(
             "Meeting invitation",
             f"You were invited to “{m.title}”.",
             "meeting",
+            link=f"meetings/{m.id}",
         )
         await db.flush()
     return await _build(db, m)

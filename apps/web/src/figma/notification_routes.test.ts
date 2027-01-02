@@ -17,7 +17,7 @@ describe("notificationTarget", () => {
     expect(notificationTarget("application_update").route).toBe("applications");
     expect(notificationTarget("contract_offer").route).toBe("contracts");
     expect(notificationTarget("payment_released").route).toBe("earnings");
-    expect(notificationTarget("message").action).toBe("Reply");
+    expect(notificationTarget("message").action).toBe("Open chat");
   });
 
   it("falls back to the feed for unknown or missing kinds", () => {
