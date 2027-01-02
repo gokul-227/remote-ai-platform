@@ -38,7 +38,7 @@ export function TailorCvCard({ jobId }: { jobId: string }) {
   useEffect(() => {
     let live = true;
     api
-      .get<TailorReport>(base)
+      .get<TailorReport | null>(base, { params: { optional: true } })
       .then((res) => live && Array.isArray(res.data?.suggestions) && setReport(res.data))
       .catch(() => undefined); // none yet
     return () => {

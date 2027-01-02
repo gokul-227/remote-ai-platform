@@ -84,7 +84,7 @@ describe("How does my resume match this job?", () => {
     mocks.get.mockResolvedValue({ data: MATCH });
     render(<AtsCheckCard jobId="j1" />);
     expect(await screen.findByTestId("resume-match")).toHaveTextContent("You build Python services.");
-    expect(mocks.get).toHaveBeenCalledWith("/jobs/j1/resume-match");
+    expect(mocks.get).toHaveBeenCalledWith("/jobs/j1/resume-match", { params: { optional: true } });
     expect(mocks.post).not.toHaveBeenCalled();
   });
 

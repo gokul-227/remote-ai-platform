@@ -11,7 +11,6 @@ import { RichText } from "@/figma/richtext";
 import { SITE_URL, fetchPublicJob, jobHighlights, jobPostingJsonLd, summary } from "@/lib/site";
 import { DESCRIPTION_MAX, TITLE_MAX, buildTitle } from "@/lib/seoContent";
 import { indexableJob } from "@/lib/site";
-import { jobSourceName } from "@/lib/jobSources";
 import { PLACES, placeMatches, topicsForJob } from "@/lib/seo";
 import { fetchLandingJobs, topicFilter, topicHeading } from "@/lib/landing";
 import { JobList } from "../../remote-jobs/JobList";
@@ -125,18 +124,7 @@ export default async function JobPage({ params }: Props) {
               </p>
             )}
             <p className="mt-4 text-sm text-slate-600"><JobSource source={job.source} url={job.external_url} /></p>
-            <p className="mt-6">
-              <JobApplyLink id={job.id} />
-            </p>
-            <JobSignupBenefits id={job.id} />
-            <div className="mt-4">
-              <ShareButtons
-                url={`${site}/jobs/${job.id}`}
-                title={`${job.title} at ${job.company_name}`}
-                label="Send this job to a friend"
-                feature="share_job"
-              />
-            </div>
+            {!job.expired_at && <JobApplyLink id={job.id} />}
             {highlights.length > 0 && (
               <section className="mt-8 rounded-lg bg-slate-50 p-4" aria-labelledby="job-glance">
                 <h2 id="job-glance" className="mb-2 text-lg font-bold">
@@ -210,30 +198,17 @@ export default async function JobPage({ params }: Props) {
             </section>
           )}
         </div>
-        <aside className="rap-pub-apply" aria-label="Apply">
-          <p className="font-bold text-navy">{job.title}</p>
-          <p className="mt-1 text-sm text-slate-600">{job.company_name}</p>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/#register" className="rap-pub-cta mt-4">
-            Join to apply
-          </a>
-          <p className="mt-3 text-center text-sm text-slate-600">
-            Already a member? {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a href="/#login" className="font-semibold text-brand underline">
-              Sign in
-            </a>
-          </p>
-          <p className="mt-3 text-sm text-slate-600">Members with a resume can see how it matches this job.</p>
+        <aside className="rap-pub-apply" aria-label="Share and follow">
+          <div className="mt-4">
+            <ShareButtons
+              url={`${site}/jobs/${job.id}`}
+              title={`${job.title} at ${job.company_name}`}
+              label="Send this job to a friend"
+              feature="share_job"
+            />
+          </div>
+          {!job.expired_at && <JobSignupBenefits id={job.id} />}
         </aside>
-      </div>
-      <div className="rap-pub-match mt-8 rounded-xl bg-navy p-6 text-white">
-        <p className="text-lg font-bold">Get matched to jobs like this</p>
-        <p className="mt-1 text-sm text-[#DCE8FF]">
-          Free profile, Easy Apply on jobs posted here, and alerts for new roles.
-        </p>
-        <Link href="/#register" className="mt-4 inline-flex rounded-full bg-white px-5 py-2 font-semibold text-navy">
-          Join free
-        </Link>
       </div>
     </PublicFrame>
   );

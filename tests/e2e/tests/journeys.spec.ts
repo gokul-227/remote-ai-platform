@@ -76,6 +76,7 @@ test("a visitor finds the job by search and opens a shared link in a fresh brows
 test("a professional signs up, builds a profile, saves the job and applies", async ({ page, request }) => {
   await signUp(page, { as: "professional", ...pro });
   await page.getByRole("button", { name: /find work/i }).click();
+  await page.getByText("Headline, bio and experience").click();
   await page.getByLabel("Professional headline").fill("Freelance illustrator");
   await page.getByLabel("Primary role").fill("Illustrator");
   await page.getByLabel("Add a skill").fill("Illustration, Procreate");
@@ -93,7 +94,7 @@ test("a professional signs up, builds a profile, saves the job and applies", asy
   await page.goto("/#jobs");
   await page.getByLabel("Search jobs").fill(jobTitle);
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page.getByRole("heading", { name: jobTitle })).toBeVisible();
+  await expect(page.getByRole("heading", { name: jobTitle, exact: true })).toBeVisible();
   // The match panel works now that the profile exists.
   await expect(page.getByText(/complete your professional profile/i)).toHaveCount(0);
 
@@ -109,6 +110,7 @@ test("a professional signs up, builds a profile, saves the job and applies", asy
   await dialog.getByRole("button", { name: "Submit application" }).click();
   // A success screen with the way to the tracker (flows.md broken #9).
   const done = page.getByRole("dialog", { name: "Application sent" });
+  await expect(done.getByText("No files attached")).toBeVisible();
   await expect(done.getByRole("button", { name: "See it in your job tracker" })).toBeVisible();
   await done.getByRole("button", { name: "Keep looking" }).click();
 

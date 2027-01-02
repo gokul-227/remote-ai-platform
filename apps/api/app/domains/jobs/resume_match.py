@@ -215,19 +215,24 @@ async def _saved(
     )
 
 
-@router.get("/{job_id}/resume-match", response_model=ResumeMatch)
+@router.get("/{job_id}/resume-match", response_model=ResumeMatch | None)
 async def saved_resume_match(
-    job_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-) -> ResumeMatch:
+    job_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+    optional: bool = False,
+) -> ResumeMatch | None:
     """The saved explanation for my current resume and this job. No AI call."""
     from app.domains.engineers.models import EngineerProfile
     from app.domains.engineers.service import _resume_object_key
 
     profile = await db.scalar(select(EngineerProfile).where(EngineerProfile.user_id == user.id))
     if profile is None or not profile.resume_url:
+        if optional:
+            return None
         raise HTTPException(404, "No explanation for this job yet.")
     report = await _saved(db, user, job_id, _fingerprint(_resume_object_key(profile.resume_url)))
     if report is None:
+        if optional:
+            return None
         raise HTTPException(404, "No explanation for this job yet.")
     return _out(report)
 

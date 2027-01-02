@@ -99,6 +99,7 @@ async def test_prepares_saves_and_reopens(
     url = f"/api/v1/applications/{app_id}/interview-prep"
     assert (await client.get(url, headers=auth_headers)).status_code == 404
     calls = _model_says(monkeypatch, ANSWER)
+    assert (await client.get(url + "?allow_missing=true", headers=auth_headers)).status_code == 204
     res = await client.post(url, headers=auth_headers)
     assert res.status_code == 200, res.text
     body = res.json()

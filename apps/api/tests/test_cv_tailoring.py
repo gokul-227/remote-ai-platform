@@ -195,6 +195,9 @@ async def test_other_members_cannot_see_or_apply_my_suggestions(
         await client.post(f"/api/v1/engineers/me/tailor/reports/{report['id']}/apply/0", headers=other)
     ).status_code == 404
     assert (await client.get(f"/api/v1/engineers/me/tailor/{job_id}", headers=other)).status_code == 404
+    empty = await client.get(f"/api/v1/engineers/me/tailor/{job_id}", headers=other, params={"optional": "true"})
+    assert empty.status_code == 200
+    assert empty.json() is None
 
 
 @pytest.mark.asyncio

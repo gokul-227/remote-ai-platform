@@ -56,7 +56,7 @@ describe("Interview prep", () => {
     mocks.get.mockResolvedValue({ data: prep });
     render(<InterviewPrepPanel applicationId="a1" />);
     expect(await screen.findByText("Tell us about Kubernetes.")).toBeInTheDocument();
-    expect(mocks.get).toHaveBeenCalledWith("/applications/a1/interview-prep");
+    expect(mocks.get).toHaveBeenCalledWith("/applications/a1/interview-prep?allow_missing=true");
     expect(mocks.post).not.toHaveBeenCalled();
   });
 });

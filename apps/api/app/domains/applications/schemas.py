@@ -69,6 +69,7 @@ class MyApplicationOut(BaseModel):
 
     application: ApplicationOut
     job: JobPostResponse
+    next_interview_at: datetime | None = None
 
 
 class ApplicationAllowanceOut(BaseModel):

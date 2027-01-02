@@ -47,6 +47,7 @@ it("shows shared skills and only related roles, and sends required screening ans
   render(<JobDetail />);
   expect(await screen.findByText("Data analyst")).toBeVisible();
   expect(screen.queryByText("Designer")).toBeNull();
+  fireEvent.click(screen.getByText("75% match"));
   expect(screen.getByText("Matching skills")).toBeVisible();
   expect(screen.getByText(/Scala/)).toBeVisible();
   fireEvent.click(screen.getByText("Apply now"));

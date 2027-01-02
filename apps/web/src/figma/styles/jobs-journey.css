@@ -150,7 +150,7 @@
   .rap-job-detail > * { animation: rap-rise .45s var(--rap-ease-glide) both; }
   .rap-job-detail > .rap-job-actions { animation: none; }
   .rap-fit-parts dd i { animation: jj-grow .7s .15s var(--rap-ease-glide) both; }
-  .rap-track-path li[data-state="now"] i { animation: jj-pulse 2.4s ease-out 3; }
+  .rap-track-path li[data-state="now"] i { animation: jj-pulse 1.2s ease-out 1; }
 }
 @keyframes jj-grow { from { transform: scaleX(0); } }
 @keyframes jj-pulse { from { box-shadow: 0 0 0 0 rgb(7 87 224 / .45); } to { box-shadow: 0 0 0 12px rgb(7 87 224 / 0); } }
@@ -178,3 +178,36 @@
   .rap-jobs-art { right: -26px; width: 140px; opacity: .4; }
 }
 :root:root .rap-app .rap-jobs-search .rap-quick-filters > :is(button[aria-pressed="false"], select, label, div) { color: var(--jj-ink); background-color: var(--rap-surface) !important; }
+
+.rap-listing-fit {
+  margin-top: 16px;
+  padding: 0 16px;
+  border-radius: 18px;
+  background: linear-gradient(110deg, var(--jj-good-soft), var(--jj-soft));
+  color: var(--jj-ink);
+  overflow-wrap: anywhere;
+}
+.rap-listing-fit summary, .rap-listing-fit > :is(p, button) {
+  padding-block: 14px;
+}
+.rap-listing-fit summary { cursor: pointer; }
+.rap-listing-fit strong { margin-right: 12px; font-size: 18px; }
+.rap-listing-fit .rap-fit { padding-block: 8px 20px; }
+
+.rap-apply .rap-apply-files {
+  max-height: 165px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.rap-apply-receipt {
+  width: 100%;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--jj-soft);
+  color: var(--jj-ink);
+  overflow-wrap: anywhere;
+}
+/* An offer is the tracker's high point: its own green card, answer buttons first. */
+:root:root .rap-myjobs-row.rap-track-offer { background: linear-gradient(135deg, rgb(0 122 88 / .14), rgb(7 87 224 / .10)), var(--rap-surface, #fff); box-shadow: inset 0 0 0 2px rgb(0 122 88 / .35); }
+.rap-track-offer .rap-track-path li[data-state="now"] i { background: #007a58; box-shadow: 0 0 0 6px rgb(0 122 88 / .2); }
+:root:root .rap-track-offer .rap-track-next { font-weight: 650; }

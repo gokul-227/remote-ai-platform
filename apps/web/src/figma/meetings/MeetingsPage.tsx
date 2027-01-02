@@ -348,6 +348,21 @@ function MeetingCard({
         <Ic n="play" s={16} /> Add recording
       </button>
     );
+  const inlineReply = !mine && !!mineRow && m.phase === "UPCOMING";
+  const changeReply = (
+    <>
+      {mineRow && mineRow.response === "ACCEPTED" && (
+        <button className={inlineReply ? "rap-mt-second" : undefined} onClick={() => respond("DECLINED")}>
+          <Ic n="x" s={16} /> I can’t make it
+        </button>
+      )}
+      {mineRow && mineRow.response === "DECLINED" && (
+        <button className={inlineReply ? "rap-mt-second" : undefined} onClick={() => respond("ACCEPTED")}>
+          <Ic n="check" s={16} /> I can make it after all
+        </button>
+      )}
+    </>
+  );
   const more = open && (mine || mineRow) && (
     <details className="rap-mt-more">
       <summary aria-label={`More for ${m.title}`}>
@@ -382,16 +397,7 @@ function MeetingCard({
             <Ic n="clock" s={16} /> Reschedule
           </button>
         )}
-        {mineRow && mineRow.response === "ACCEPTED" && (
-          <button onClick={() => respond("DECLINED")}>
-            <Ic n="x" s={16} /> I can’t make it
-          </button>
-        )}
-        {mineRow && mineRow.response === "DECLINED" && (
-          <button onClick={() => respond("ACCEPTED")}>
-            <Ic n="check" s={16} /> I can make it after all
-          </button>
-        )}
+        {changeReply}
         {mine && m.series_id && (
           <button
             className="rap-mt-danger"
@@ -435,6 +441,12 @@ function MeetingCard({
           {m.provider === "EXTERNAL" && " · own link"}
           {m.audio_only && " · audio huddle"}
         </p>
+        {inlineReply && (
+          <div className="rap-mt-acts rap-mt-reply">
+            {primary}
+            {changeReply}
+          </div>
+        )}
         {m.phase !== "CANCELLED" ? (
           <ol className="rap-mt-path" aria-label={`Status: ${STEPS[step]}`}>
             {STEPS.map((s, i) => (
@@ -480,10 +492,12 @@ function MeetingCard({
           </p>
         )}
       </div>
-      <div className="rap-mt-acts">
-        {primary}
-        {more}
-      </div>
+      {!inlineReply && (
+        <div className="rap-mt-acts">
+          {primary}
+          {more}
+        </div>
+      )}
     </article>
   );
 }
