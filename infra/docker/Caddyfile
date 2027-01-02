@@ -69,6 +69,15 @@
 			header Content-Type text/html*
 		}
 	}
+	# "Not changed" (304) has no Content-Type, and Next says one year for pages it built in advance. Passed on,
+	# the edge would keep the old page for that year: give it the same five minutes.
+	header @edge_cacheable {
+		Cache-Control "public, max-age=0, s-maxage=300, stale-while-revalidate=60"
+		match {
+			status 304
+			header Cache-Control *s-maxage=31536000*
+		}
+	}
 }
 
 (common) {

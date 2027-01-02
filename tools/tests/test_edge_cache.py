@@ -25,8 +25,10 @@ def test_only_requests_without_cookie_or_authorization_can_be_public():
     assert "method GET HEAD" in matcher
     assert "not header Cookie *" in matcher
     assert "not header Authorization *" in matcher
-    # The public header is set only through this matcher, and only on a 200 HTML answer.
-    assert rule.count("s-maxage") == 1
+    # The public header is set only through this matcher: on a 200 HTML answer, and on the 304 of a page that
+    # Next already marked public for a year (else the edge keeps an old page that long).
+    assert rule.count('Cache-Control "public') == rule.count("header @edge_cacheable {") == 2
+    assert re.search(r"match \{\s*status 304\s*header Cache-Control \*s-maxage=31536000\*\s*\}", rule)
     assert "header @edge_cacheable {" in rule
     assert re.search(r"match \{\s*status 200\s*header Content-Type text/html\*\s*\}", rule)
     assert '+Vary "Cookie, Authorization"' in rule
