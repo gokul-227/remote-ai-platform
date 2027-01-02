@@ -31046,6 +31046,12 @@ components:
           $ref: '#/components/schemas/ApplicationOut'
         job:
           $ref: '#/components/schemas/JobPostResponse'
+        next_interview_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Next Interview At
       type: object
       required:
       - application
