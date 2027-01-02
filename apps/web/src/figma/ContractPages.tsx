@@ -2,7 +2,7 @@ import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Deliverables } from "./rap_collab";
-import { displayName, goRoute, isMember, statusOf, useApi } from "./live";
+import { displayName, firstName, goRoute, nameOr, isMember, statusOf, useApi } from "./live";
 import { ProfileSection } from "./ProfileSection";
 import { Av, Btn, Field, Ic, Modal, Notice, cx, inputCls, TitleBand } from "./rap_kit";
 import { FeedbackModal, useFeedbackTargets, type FeedbackTarget } from "./rap_work";
@@ -10,11 +10,30 @@ import { EmptyState, ErrorState, LoadingState } from "./States";
 
 /** Contracts: agree, sign, deliver, finish. One list, one page per contract, always one clear next step. */
 type Person = { id: string; full_name?: string | null; headline?: string | null };
+type Applicant = {
+  application: { status: string; cover_note?: string | null };
+  candidate: Person;
+  job?: { title?: string; description?: string | null };
+};
+/** Proposals and applications still open: the organisation can answer any of them with an offer. */
+const LIVE = ["SUBMITTED", "APPLIED", "REVIEWING", "SHORTLISTED", "ACCEPTED"];
+/** The price line a proposal starts with ("Fixed price: $1800" or "Proposed rate: €60/hr"). */
+export function priceOf(
+  note?: string | null,
+): { type: "FIXED" | "HOURLY"; amount: number; currency?: string } | null {
+  const m = /^(Fixed price|Proposed rate): (\D*?)([\d][\d,]*(?:\.\d+)?)/.exec(note ?? "");
+  const amount = m ? Number(m[3].replaceAll(",", "")) : NaN;
+  if (!m || !(amount > 0)) return null;
+  const mark = m[2].trim();
+  const currency = ({ $: "USD", "€": "EUR", "£": "GBP", "₹": "INR" } as Record<string, string>)[mark] ?? (/^[A-Z]{3}$/.test(mark) ? mark : undefined);
+  return { type: m[1] === "Fixed price" ? "FIXED" : "HOURLY", amount, currency };
+}
 type Milestone = { id: string; title: string; amount: number; status: string; due_date?: string | null };
 export type Contract = {
   id: string;
   title: string;
   status: string;
+  project_id?: string | null;
   client_id: string;
   worker_id: string;
   client?: Person | null;
@@ -67,7 +86,8 @@ const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateS
 /** What has to happen next, and whether this member is the one to do it. */
 export function nextStep(c: Contract, me?: string): { text: string; mine: boolean } {
   const client = c.client_id === me;
-  const other = displayName(client ? c.worker : c.client);
+  const other = nameOr(client ? c.worker : c.client, client ? "the professional" : "the client");
+  const Other = other.charAt(0).toUpperCase() + other.slice(1);
   if (c.status === "COMPLETED") return { text: "Finished", mine: false };
   if (c.status === "TERMINATED") return { text: "Ended", mine: false };
   if (c.status !== "ACTIVE")
@@ -79,7 +99,7 @@ export function nextStep(c: Contract, me?: string): { text: string; mine: boolea
   const now = steps.find((m) => !finished(m));
   if (client) {
     if (check) return { text: `Check “${check.title}”`, mine: true };
-    if (now) return { text: `${other} is working on “${now.title}”`, mine: false };
+    if (now) return { text: `${Other} is working on “${now.title}”`, mine: false };
     return steps.length
       ? { text: "Everything is approved. Finish the contract", mine: true }
       : { text: "Work is under way", mine: false };
@@ -87,7 +107,7 @@ export function nextStep(c: Contract, me?: string): { text: string; mine: boolea
   const doing = steps.find((m) => ["PENDING", "IN_PROGRESS"].includes(m.status));
   if (doing)
     return { text: doing.status === "PENDING" ? `Start “${doing.title}”` : `Hand in “${doing.title}”`, mine: true };
-  if (check) return { text: `${other} is checking “${check.title}”`, mine: false };
+  if (check) return { text: `${Other} is checking “${check.title}”`, mine: false };
   return { text: steps.length ? `Waiting for ${other} to finish the contract` : "Work is under way", mine: false };
 }
 
@@ -131,14 +151,14 @@ export function Contracts() {
       ) : rows.length ? (
         <ul className="rap-ct-list">
           {rows.map(({ c, next }) => {
-            const other = displayName(c.client_id === user?.id ? c.worker : c.client);
+            const mine = c.client_id === user?.id;
+            const other = nameOr(mine ? c.worker : c.client, mine ? "The professional" : "The client");
             const steps = c.milestones ?? [];
             return (
               <li key={c.id}>
                 <button
                   type="button"
                   data-mine={next.mine}
-                  aria-label={`Open contract: ${c.title}. ${next.text}`}
                   onClick={() => goRoute(`contractsign/${encodeURIComponent(c.id)}`)}
                 >
                   <Av name={other} s={56} />
@@ -182,9 +202,7 @@ const emptyRow = (): Row => ({ key: ++rowKey, title: "", amount: "", due: "" });
 
 function NewOffer({ hire, onBack }: { hire: string; onBack: () => void }) {
   const { user } = useAuth();
-  const applicants = useApi<{ application: { status: string }; candidate: Person }[]>("/applications/company", {
-    limit: 100,
-  });
+  const applicants = useApi<Applicant[]>("/applications/company", { limit: 100 });
   // Someone chosen on their profile can get an offer without applying first.
   const chosen = useApi<Person>(hire ? `/members/${encodeURIComponent(hire)}` : null);
   const [worker, setWorker] = useState(hire);
@@ -199,8 +217,25 @@ function NewOffer({ hire, onBack }: { hire: string; onBack: () => void }) {
   const [busy, setBusy] = useState(false);
   const people = new Map<string, Person>();
   if (chosen.data && hire) people.set(hire, chosen.data);
+  // Everyone with a live proposal or application can get an offer; their latest proposal fills it in one tap.
+  const proposals = new Map<string, Applicant>();
   for (const a of Array.isArray(applicants.data) ? applicants.data : [])
-    if (["ACCEPTED", "SHORTLISTED"].includes(a.application.status)) people.set(a.candidate.id, a.candidate);
+    if (LIVE.includes(a.application.status)) {
+      people.set(a.candidate.id, a.candidate);
+      if (!proposals.has(a.candidate.id)) proposals.set(a.candidate.id, a);
+    }
+  const proposal = proposals.get(worker);
+  const fillFromProposal = (a: Applicant) => {
+    const terms = priceOf(a.application.cover_note);
+    setTitle(a.job?.title?.slice(0, 255) ?? "");
+    setScope(a.job?.description?.trim() ?? "");
+    if (terms) {
+      setType(terms.type);
+      setAmount(String(terms.amount));
+      if (terms.currency) setCurrency(terms.currency);
+      setRows([]);
+    }
+  };
   people.delete(user?.id ?? "");
   const loading = (applicants.loading && !applicants.data) || (!!hire && chosen.loading && !chosen.data);
   const sum = rows.reduce((a, r) => a + (Number(r.amount) || 0), 0);
@@ -277,7 +312,11 @@ function NewOffer({ hire, onBack }: { hire: string; onBack: () => void }) {
                 {[...people].map(([id, p]) => (
                   <option key={id} value={id}>
                     {displayName(p)}
-                    {p.headline ? ` — ${p.headline}` : ""}
+                    {proposals.get(id)?.job?.title
+                      ? ` — ${proposals.get(id)?.job?.title}`
+                      : p.headline
+                        ? ` — ${p.headline}`
+                        : ""}
                   </option>
                 ))}
               </select>
@@ -292,7 +331,7 @@ function NewOffer({ hire, onBack }: { hire: string; onBack: () => void }) {
             />
           ) : (
             <div className="rap-pf-empty">
-              <p>Shortlist an applicant, or open someone’s profile and choose Hire.</p>
+              <p>People who send a proposal appear here. You can also open someone’s profile and choose Hire.</p>
               <Btn type="button" v="gray" onClick={() => goRoute("candidates")}>
                 Open applicants
               </Btn>
@@ -302,6 +341,15 @@ function NewOffer({ hire, onBack }: { hire: string; onBack: () => void }) {
             </div>
           )}
         </ProfileSection>
+        {proposal && (
+          <section className="rap-ct-proposal" aria-label="Their proposal">
+            <h2>Their proposal for {proposal.job?.title ?? "your project"}</h2>
+            {proposal.application.cover_note && <p>{proposal.application.cover_note}</p>}
+            <Btn type="button" v="outline" icon="check" onClick={() => fillFromProposal(proposal)}>
+              Use their proposal
+            </Btn>
+          </section>
+        )}
         <ProfileSection title="What">
           <Field label="Contract title">
             <input
@@ -352,7 +400,7 @@ function NewOffer({ hire, onBack }: { hire: string; onBack: () => void }) {
             )}
             <Field label="Currency">
               <select className={inputCls} value={currency} onChange={(e) => setCurrency(e.target.value)}>
-                {["EUR", "USD", "GBP", "CHF"].map((c) => (
+                {[...new Set([currency, "EUR", "USD", "GBP", "CHF"])].map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </select>
@@ -468,6 +516,7 @@ export function ContractSign() {
   const client = c.client_id === user?.id;
   const person = client ? c.worker : c.client;
   const other = displayName(person);
+  const first = firstName(person, client ? "the professional" : "the client");
   const mySign = client ? c.client_signed_at : c.worker_signed_at;
   const steps = c.milestones ?? [];
   const next = nextStep(c, user?.id);
@@ -511,7 +560,7 @@ export function ContractSign() {
         <div>
           <h1>{c.title}</h1>
           <p>
-            {client ? "With" : "For"} {other}
+            {client ? "With" : "For"} {nameOr(person, client ? "the professional" : "the client")}
           </p>
         </div>
         <strong>{pay(c)}</strong>
@@ -548,7 +597,7 @@ export function ContractSign() {
               onClick={() =>
                 current.status === "PENDING"
                   ? move(current, "IN_PROGRESS", "Started")
-                  : move(current, "DELIVERED", `Handed in. ${other} can check it now`)
+                  : move(current, "DELIVERED", `Handed in. ${nameOr(person, "The client")} can check it now`)
               }
             >
               {current.status === "PENDING" ? "Start" : "Hand in"}
@@ -567,16 +616,22 @@ export function ContractSign() {
           {active && client && steps.every(finished) && (
             <Btn
               disabled={busy}
-              onClick={() => act(() => api.post(`/contracts/${c.id}/complete`), "Contract finished")}
+              onClick={() =>
+                act(async () => {
+                  await api.post(`/contracts/${c.id}/complete`);
+                  fb.reload();
+                }, "Contract finished. Leave feedback for " + first)
+              }
             >
               Finish contract
             </Btn>
           )}
           {target && <Btn onClick={() => setReviewing(target)}>Leave feedback</Btn>}
           <Btn v="gray" icon="chat" onClick={write}>
-            Message {other.split(" ")[0]}
+            Message {first}
           </Btn>
-          {active && !client && (
+          {/* Time is logged on project tasks: only a contract with a project has a diary. */}
+          {active && !client && c.project_id && (
             <Btn v="gray" icon="clock" onClick={() => goRoute("worklog")}>
               Work diary
             </Btn>
@@ -640,7 +695,7 @@ export function ContractSign() {
         onClose={() => setEnding(false)}
         title={active ? "End this contract?" : "Decline this contract?"}
       >
-        <p>{other} will be told. This can’t be undone.</p>
+        <p>{nameOr(person, client ? "The professional" : "The client")} will be told. This can’t be undone.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Btn
             v="danger"

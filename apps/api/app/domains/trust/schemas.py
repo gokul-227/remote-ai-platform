@@ -80,7 +80,8 @@ class ReviewerSummary(BaseModel):
 
 class ProjectReviewResponse(BaseModel):
     id: uuid.UUID
-    project_id: uuid.UUID
+    project_id: uuid.UUID | None = None
+    contract_id: uuid.UUID | None = None
     reviewer_id: uuid.UUID
     reviewee_id: uuid.UUID
     reviewer: ReviewerSummary | None = None

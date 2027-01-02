@@ -716,7 +716,7 @@ export function Reviews() {
               <li key={t.key} className="rap-gig-item is-mine">
                 <Av name={t.name} s={56} />
                 <div>
-                  <h3>{t.name}</h3>
+                  <h3>{t.name.charAt(0).toUpperCase() + t.name.slice(1)}</h3>
                   <p>{t.title}</p>
                 </div>
                 <div className="rap-gig-acts">

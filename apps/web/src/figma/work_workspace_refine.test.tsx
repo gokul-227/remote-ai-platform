@@ -217,7 +217,7 @@ describe("Contracts", () => {
       },
     ];
     render(<Contracts />);
-    expect(screen.getByRole("button", { name: /Illustration commission\. Read and sign/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Illustration commission.*Read and sign/ })).toBeInTheDocument();
     state.contracts = null;
   });
 });

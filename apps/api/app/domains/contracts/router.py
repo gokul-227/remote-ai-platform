@@ -9,6 +9,7 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,7 +41,8 @@ from app.domains.contracts.schemas import (
     ContractUpdate,
     UserPartySummary,
 )
-from app.domains.projects.models import Milestone, Project
+from app.domains.projects.models import Milestone, Project, ProjectReview
+from app.domains.projects.schemas import ProjectReviewOut
 from app.services.notifications import notify_user
 
 router = APIRouter(prefix="/contracts", tags=["Contracts"])
@@ -497,3 +499,84 @@ async def complete_contract(
                       f"“{contract.title}” is complete.", "contract_completed")
     await db.flush()
     return await _enrich_contract(contract, db)
+
+
+class ContractReviewIn(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(min_length=1, max_length=10000)
+
+
+@router.get("/{contract_id}/reviews", response_model=list[ProjectReviewOut])
+async def list_contract_reviews(
+    contract_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[ProjectReviewOut]:
+    """The reviews the two parties left each other on this contract."""
+    from app.domains.trust.eligibility import counting_review_ids
+
+    contract = await db.get(Contract, contract_id)
+    if not contract or contract.is_deleted or party_of(contract, current_user.id) is None:
+        raise HTTPException(404, "Contract not found")
+    reviews = (
+        await db.execute(
+            select(ProjectReview)
+            .where(ProjectReview.contract_id == contract.id)
+            .order_by(ProjectReview.created_at.desc())
+        )
+    ).scalars().all()
+    counting = await counting_review_ids(db, reviews)
+    return [
+        ProjectReviewOut.model_validate(r).model_copy(update={"counts_toward_trust": r.id in counting})
+        for r in reviews
+    ]
+
+
+@router.post(
+    "/{contract_id}/reviews", status_code=status.HTTP_201_CREATED, response_model=ProjectReviewOut
+)
+async def review_contract(
+    contract_id: uuid.UUID,
+    data: ContractReviewIn,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ProjectReviewOut:
+    """Each party reviews the other once the contract is finished.
+
+    A contract linked to a project is reviewed on that project instead, so nobody reviews twice.
+    """
+    contract = await db.get(Contract, contract_id)
+    if not contract or contract.is_deleted or party_of(contract, current_user.id) is None:
+        raise HTTPException(404, "Contract not found")
+    if contract.status != "COMPLETED":
+        raise HTTPException(409, "Reviews open once the contract is finished")
+    if contract.project_id is not None:
+        raise HTTPException(409, "Review this work on its project")
+    reviewee_id = contract.worker_id if current_user.id == contract.client_id else contract.client_id
+    existing = await db.scalar(
+        select(ProjectReview).where(
+            ProjectReview.contract_id == contract.id, ProjectReview.reviewer_id == current_user.id
+        )
+    )
+    if existing:
+        raise HTTPException(409, "You have already reviewed this contract")
+    review = ProjectReview(
+        contract_id=contract.id,
+        reviewer_id=current_user.id,
+        reviewee_id=reviewee_id,
+        rating=data.rating,
+        comment=data.comment.strip(),
+    )
+    db.add(review)
+    await db.flush()
+    await notify_user(
+        db,
+        reviewee_id,
+        "New review",
+        f"{current_user.full_name or 'Your contract partner'} left you a {review.rating}/5 review for “{contract.title}”.",
+        "project_review",
+    )
+    from app.domains.trust.eligibility import counting_review_ids
+
+    counts = review.id in await counting_review_ids(db, [review])
+    return ProjectReviewOut.model_validate(review).model_copy(update={"counts_toward_trust": counts})
