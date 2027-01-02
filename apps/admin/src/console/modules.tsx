@@ -32,6 +32,7 @@ import {
   actionLabel,
   FunnelBars,
   MoreInfo,
+  DoneBar,
 } from "./kit";
 import { SlackLink } from "./slack";
 import { ActivityChart, BarChart, DeployStatus, KpiCards, Trends, type Kpis } from "./dashboard";
@@ -802,57 +803,77 @@ function TicketPanel({
           );
         })}
       </ol>
-      {(t.status === "IN_PROGRESS" || t.status === "WAITING_ON_USER") && (
-        <button className="btn primary ticket-next" disabled={!writable} onClick={() => setChange({ status: "RESOLVED" })}>
-          Mark resolved
-        </button>
-      )}
-      <div className="row ticket-actions">
-        <select
-          className="input"
-          disabled={!writable}
-          value=""
-          onChange={(e) => e.target.value && setChange({ status: e.target.value })}
-          aria-label="Set status"
-        >
-          <option value="">Set status…</option>
-          {["OPEN", "IN_PROGRESS", "WAITING_ON_USER", "RESOLVED", "CLOSED"].map((s) => (
-            <option key={s} value={s} disabled={s === t.status}>
-              {human(s)}{s === t.status ? " (current)" : ""}
-            </option>
-          ))}
-        </select>
-        <select
-          className="input"
-          disabled={!writable}
-          value=""
-          onChange={(e) => e.target.value && setChange({ severity: e.target.value })}
-          aria-label="Set severity"
-        >
-          <option value="">Set severity…</option>
-          {["LOW", "NORMAL", "HIGH", "URGENT"].map((s) => (
-            <option key={s} value={s} disabled={s === t.severity}>
-              {human(s)}{s === t.severity ? " (current)" : ""}
-            </option>
-          ))}
-        </select>
-        <button
-          className={`btn${t.assignee_id ? "" : " primary"}`}
-          disabled={!writable || t.assignee_id === meId || picking}
-          onClick={() => void pickUp()}
-        >
-          {t.assignee_id === meId ? "Assigned to you" : "Assign to me"}
-        </button>
-        <StaffPicker label="Assign to" disabled={!writable} onPick={(id, label) => {
-          setAssigneeLabel(label);
-          setChange({ assignee_id: id });
-        }} />
-        {t.assignee_id && (
-          <button className="btn" disabled={!writable} onClick={() => setChange({ unassign: true })}>
-            Unassign
-          </button>
-        )}
-      </div>
+      {feedback && <DoneBar onClose={() => setFeedback("")}>{feedback}</DoneBar>}
+      {(() => {
+        // One main button: pick the ticket up first, then resolve it. Everything else lives in More.
+        const closed = t.status === "RESOLVED" || t.status === "CLOSED";
+        const mine = t.assignee_id === meId;
+        if (!closed && !mine)
+          return (
+            <button className="btn primary ticket-next" disabled={!writable || picking} onClick={() => void pickUp()}>
+              {picking ? "Assigning…" : t.assignee_id ? `Take over from ${t.assignee_name ?? "colleague"}` : "Assign to me"}
+            </button>
+          );
+        if (!closed)
+          return (
+            <button className="btn primary ticket-next" disabled={!writable} onClick={() => setChange({ status: "RESOLVED" })}>
+              Mark resolved
+            </button>
+          );
+        return null;
+      })()}
+      <details className="ticket-more">
+        <summary>More: status, severity, assignee</summary>
+        <div className="ticket-actions">
+          <label>
+            Status
+            <select
+              className="input"
+              disabled={!writable}
+              value=""
+              onChange={(e) => e.target.value && setChange({ status: e.target.value })}
+            >
+              <option value="">{human(t.status)} (now)</option>
+              {["OPEN", "IN_PROGRESS", "WAITING_ON_USER", "RESOLVED", "CLOSED"]
+                .filter((s) => s !== t.status)
+                .map((s) => (
+                  <option key={s} value={s}>
+                    {human(s)}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Severity
+            <select
+              className="input"
+              disabled={!writable}
+              value=""
+              onChange={(e) => e.target.value && setChange({ severity: e.target.value })}
+            >
+              <option value="">{human(t.severity)} (now)</option>
+              {["LOW", "NORMAL", "HIGH", "URGENT"]
+                .filter((s) => s !== t.severity)
+                .map((s) => (
+                  <option key={s} value={s}>
+                    {human(s)}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <div className="ticket-assign">
+            <StaffPicker label="Assign to someone else" disabled={!writable} onPick={(id, label) => {
+              setAssigneeLabel(label);
+              setChange({ assignee_id: id });
+            }} />
+            {t.assignee_id && (
+              <button className="btn" disabled={!writable} onClick={() => setChange({ unassign: true })}>
+                Unassign
+              </button>
+            )}
+          </div>
+        </div>
+      </details>
       {tab === "details" && (
         <Facts
           items={[
@@ -906,7 +927,6 @@ function TicketPanel({
           {sending ? "Sending…" : internal ? "Add note" : "Send reply"}
         </button>
       </div>
-      {feedback && <p role="status">{feedback}</p>}
       {err && (
         <p className="error" role="alert">
           {err}
@@ -928,7 +948,17 @@ function TicketPanel({
               json: { ...change, reason, expected_version: t.version },
             });
             setChange(null);
-            setFeedback("Ticket updated.");
+            setFeedback(
+              typeof change.status === "string"
+                ? change.status === "RESOLVED"
+                  ? "Marked resolved. The member is told."
+                  : `Status is now ${human(change.status)}.`
+                : typeof change.severity === "string"
+                  ? `Severity is now ${human(change.severity)}.`
+                  : change.unassign
+                    ? "Unassigned. The ticket is back in the queue."
+                    : `Assigned to ${change.assignee_id === meId ? "you" : assigneeLabel}.`,
+            );
             q.reload();
             onChanged();
           }}
@@ -1384,7 +1414,7 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
   const q = useLoad<Report[]>("/moderation/reports");
   const [show, setShow] = useState<"open" | "decided" | "all" | "flags">(history ? "decided" : "open");
   const flags = useLoad<RiskFlag[]>(history ? null : "/moderation/risk-flags");
-  const [pending, setPending] = useState<{ r: Report; action: boolean } | null>(null);
+  const [pending, setPending] = useState<{ r: Report; action: boolean; gone?: boolean } | null>(null);
   const [done, setDone] = useState("");
   const all = q.data ?? [];
   const rows = all.filter((r) => (show === "all" ? true : show === "open" ? r.status === "OPEN" : r.status !== "OPEN"));
@@ -1501,7 +1531,14 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
                     <At iso={r.created_at} />
                   </td>
                   <td className={show === "open" || r.status === "OPEN" ? "actions" : undefined}>
-                    {r.status === "OPEN" ? (
+                    {r.status === "OPEN" && !r.target_label ? (
+                      // The item is already gone: nothing to remove, only the report to close.
+                      <div className="row">
+                        <button className="btn primary" disabled={!writable} onClick={() => setPending({ r, action: true, gone: true })}>
+                          Close report
+                        </button>
+                      </div>
+                    ) : r.status === "OPEN" ? (
                       <div className="row">
                         <button
                           className="btn danger"
@@ -1530,8 +1567,12 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
       )}
       {pending && (
         <ReasonDialog
-          title={`${pending.action ? human(DECISION_FOR[pending.r.target_type]) : "Dismiss report"}${pending.r.target_label ? `: ${pending.r.target_label.slice(0, 80)}` : ""}`}
-          danger={pending.action}
+          title={
+            pending.gone
+              ? `Close report: ${human(pending.r.target_type).toLowerCase()} no longer exists`
+              : `${pending.action ? human(DECISION_FOR[pending.r.target_type]) : "Dismiss report"}${pending.r.target_label ? `: ${pending.r.target_label.slice(0, 80)}` : ""}`
+          }
+          danger={pending.action && !pending.gone}
           onCancel={() => setPending(null)}
           onConfirm={async (note) => {
             const same = all.filter(
@@ -1553,7 +1594,9 @@ export function Moderation({ writable, history = false }: { writable: boolean; h
             }
             setPending(null);
             setDone(
-              pending.action
+              pending.gone
+                ? `Closed. ${same > 1 ? `All ${same} people who reported it were` : "The person who reported it was"} told it is no longer on the platform.`
+                : pending.action
                 ? `${human(DECISION_FOR[pending.r.target_type])}: done. The author was told how to appeal, and ${
                     same > 1 ? `all ${same} people who reported it were` : "the person who reported it was"
                   } told the outcome.`
@@ -2361,7 +2404,7 @@ export function Verifications({ writable }: { writable: boolean }) {
   const [result, setResult] = useState("");
   return (
     <Section title="Identity verification">
-      {result && <p role="status">{result}</p>}
+      {result && <DoneBar onClose={() => setResult("")}>{result}</DoneBar>}
       <h2>Company checks</h2>
       <State loading={proofs.loading} error={proofs.error} retry={proofs.reload} />
       {proofs.data?.length === 0 && <p className="muted">No confirmed company domains to review.</p>}
@@ -2502,7 +2545,7 @@ export function Verifications({ writable }: { writable: boolean }) {
               method: "PATCH",
               json: { status: pending.action === "Verify" ? "VERIFIED" : "REJECTED", verifier_notes: note },
             });
-            setResult(`Decision saved — ${pending.target}.`);
+            setResult(`${pending.action === "Verify" ? "Verified" : pending.action === "Reject" ? "Rejected" : "Revoked"}: ${pending.target}. The member is told.`);
             setPending(null);
             q.reload();
           }}

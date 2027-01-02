@@ -28,12 +28,14 @@ it("drops the loaded figures, and their cards, when a refresh is refused", async
   } as never);
   render(<PlatformOperations />);
   expect(await screen.findByText("41")).toBeTruthy();
+  // What needs attention comes first and opens its queue.
+  const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+  expect(headings.indexOf("Needs attention")).toBeLessThan(headings.indexOf("Delivery workload"));
+  expect(screen.getByRole("link", { name: /Active support tickets/ }).getAttribute("href")).toBe("#tickets");
 
   call.mockRejectedValueOnce(new ApiError(403, "Staff access required"));
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
   expect(await screen.findByText(/Staff access required/)).toBeTruthy();
   expect(screen.queryByText("41")).toBeNull();
   expect(screen.queryByText("Open work items")).toBeNull();
-  // Links to other screens stay useful.
-  expect(screen.getByRole("link", { name: /Service health/ })).toBeTruthy();
 });
