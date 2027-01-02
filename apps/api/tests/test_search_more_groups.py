@@ -72,3 +72,29 @@ async def test_more_groups_respect_visibility(client: AsyncClient):
     assert anon["files"] == []
     assert anon["documents"] == []
     assert {g["title"] for g in anon["groups"]} == {"Quokka guild"}
+
+
+@pytest.mark.asyncio
+async def test_tasks_are_found_on_boards_you_can_open_only(client: AsyncClient):
+    me_h, _me = await _signup(client, "t-me@example.com")
+    other_h, _other = await _signup(client, "t-other@example.com")
+    mine = (await client.post("/api/v1/projects", json={"title": "Launch", "description": "d"}, headers=me_h)).json()
+    theirs = (await client.post("/api/v1/projects", json={"title": "Secret", "description": "d"}, headers=other_h)).json()
+    for h, p, title in ((me_h, mine, "Wombat pricing page"), (other_h, theirs, "Wombat hidden plan")):
+        made = await client.post("/api/v1/projects/tasks", json={"project_id": p["id"], "title": title}, headers=h)
+        assert made.status_code == 201, made.text
+    gone = (await client.post("/api/v1/projects/tasks", json={"project_id": mine["id"], "title": "Wombat deleted"}, headers=me_h)).json()
+    assert (await client.delete(f"/api/v1/projects/tasks/{gone['id']}", headers=me_h)).status_code in (200, 204)
+
+    body = (await client.get("/api/v1/search", params={"q": "wombat"}, headers=me_h)).json()
+    assert [t["title"] for t in body["tasks"]] == ["Wombat pricing page"]
+    hit = body["tasks"][0]
+    assert hit["subtitle"] == "Launch"
+    assert hit["route"].startswith(f"#projects/{mine['id']}?item=")
+    assert body["total_tasks"] == 1
+    signed_out = (await client.get("/api/v1/search", params={"q": "wombat"})).json()
+    assert signed_out["tasks"] == []
+    # Your own board is found too, also without an organisation; someone else's is not.
+    boards = (await client.get("/api/v1/search", params={"q": "launch"}, headers=me_h)).json()["projects"]
+    assert [p["title"] for p in boards] == ["Launch"]
+    assert (await client.get("/api/v1/search", params={"q": "secret"}, headers=me_h)).json()["projects"] == []

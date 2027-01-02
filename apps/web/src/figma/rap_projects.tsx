@@ -79,7 +79,9 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const activityQ = useApi<Activity[]>(pid ? `/projects/${pid}/activity` : null, { limit: 200 });
   const [page, setPage] = useState(initial);
   const [side, setSide] = useState(true);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() =>
+    new URLSearchParams(window.location.hash.split("?")[1]).get("item"),
+  );
   const [create, setCreate] = useState(false);
   const [newProject, setNewProject] = useState(false);
   const [nt, setNt] = useState(EMPTY);
@@ -126,7 +128,7 @@ export function Projects({ initial = "workspace" }: { initial?: string } = {}) {
   const boardScope = f.sprint || (active && all.some((i) => i.sprintId === active.id) ? active.id : "all");
   const onBoard = boardScope === "all" ? shown : shown.filter((i) => i.sprintId === boardScope);
   const open = all.find((i) => i.id === openId) || null;
-  useBackToClose(!!open, () => setOpenId(null));
+  useBackToClose(!!open, () => setOpenId(null), "item");
   const people = d?.people ?? {};
   const memberIds = d?.member_ids ?? [];
   const name = (id?: string | null) => (id && people[id]?.full_name) || "Member";

@@ -111,3 +111,49 @@ async def test_owner_adds_and_removes_members_after_creation(client, db):
     await client.post(f"/api/v1/projects/{pid}/members", json={"user_id": str(friend.id)}, headers=oh)
     assert (await client.delete(f"/api/v1/projects/{pid}/members/{friend.id}", headers=oh)).status_code == 204
     assert (await client.delete(f"/api/v1/projects/{pid}/members/{friend.id}", headers=oh)).status_code == 404
+
+
+async def test_someone_given_a_task_is_told_once_and_follows_it(client, db):
+    from sqlalchemy import select
+
+    from app.domains.notifications.models import Notification
+
+    owner = await _user(db, "Owner")
+    friend = await _user(db, "Friend")
+    db.add(Connection(sender_id=owner.id, receiver_id=friend.id, status="ACCEPTED"))
+    await db.commit()
+    headers = {"Authorization": f"Bearer {token_for(owner)}"}
+    project = (await client.post("/api/v1/projects", json={"title": "Launch", "description": "d"}, headers=headers)).json()
+    assert (await client.post(f"/api/v1/projects/{project['id']}/members", json={"user_id": str(friend.id)}, headers=headers)).status_code == 201
+
+    async def told() -> list[str]:
+        rows = (await db.execute(select(Notification).where(Notification.user_id == friend.id))).scalars().all()
+        return [n.body for n in rows if n.title == "You have a new task"]
+
+    # Given on creation.
+    made = await client.post(
+        "/api/v1/projects/tasks",
+        json={"project_id": project["id"], "title": "Pricing page", "assigned_user_id": str(friend.id)},
+        headers=headers,
+    )
+    assert made.status_code == 201, made.text
+    assert await told() == ["Owner gave you “Pricing page” on Launch."]
+    friend_headers = {"Authorization": f"Bearer {token_for(friend)}"}
+    watch = await client.get(f"/api/v1/projects/tasks/{made.json()['id']}/watch", headers=friend_headers)
+    assert watch.json()["watching"] is True
+
+    # Given later; an edit that leaves the assignee alone says nothing new to them as an assignee.
+    other = (await client.post("/api/v1/projects/tasks", json={"project_id": project["id"], "title": "Mail"}, headers=headers)).json()
+    assert (await client.patch(f"/api/v1/projects/tasks/{other['id']}", json={"assigned_user_id": str(friend.id)}, headers=headers)).status_code == 200
+    assert (await client.patch(f"/api/v1/projects/tasks/{other['id']}", json={"priority": "HIGH"}, headers=headers)).status_code == 200
+    assert sorted(await told()) == ["Owner gave you “Mail” on Launch.", "Owner gave you “Pricing page” on Launch."]
+
+    # Taking an item yourself is not news to you.
+    mine = await client.post(
+        "/api/v1/projects/tasks",
+        json={"project_id": project["id"], "title": "Own", "assigned_user_id": str(owner.id)},
+        headers=headers,
+    )
+    assert mine.status_code == 201
+    mine_told = (await db.execute(select(Notification).where(Notification.user_id == owner.id, Notification.title == "You have a new task"))).scalars().all()
+    assert mine_told == []

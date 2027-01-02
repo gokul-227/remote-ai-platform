@@ -1049,6 +1049,7 @@ async def create_task(
     await db.flush()
     await _watch(db, task.id, current_user.id)
     await record_activity(db, project.id, current_user.id, "TASK_CREATED", {"title": task.title})
+    await _tell_assignee(db, task, project, current_user)
     return task
 
 
@@ -1881,6 +1882,7 @@ async def update_task(
             )
             if incomplete:
                 raise HTTPException(status_code=409, detail="Complete dependencies first")
+    newly_assigned = "assigned_user_id" in updates and updates["assigned_user_id"] != task.assigned_user_id
     for key, value in updates.items():
         setattr(task, key, value)
     if "status" in updates:
@@ -1893,6 +1895,8 @@ async def update_task(
         db, task, current_user, "Work item updated", f"“{task.title}” changed: {', '.join(sorted(updates)) or 'details'}."
     )
     await _watch(db, task.id, current_user.id)
+    if newly_assigned:
+        await _tell_assignee(db, task, project, current_user)
     return task
 
 
@@ -1913,6 +1917,15 @@ async def _watch(db: AsyncSession, task_id: uuid.UUID, user_id: uuid.UUID) -> No
     if exists is None:
         db.add(TaskWatcher(task_id=task_id, user_id=user_id))
         await db.flush()
+
+
+async def _tell_assignee(db: AsyncSession, task: ProjectTask, project: Project, actor: User) -> None:
+    """Someone given a work item by another member hears about it and follows it from then on."""
+    if task.assigned_user_id is None or task.assigned_user_id == actor.id:
+        return
+    who = actor.full_name or "A teammate"
+    await notify_user(db, task.assigned_user_id, "You have a new task", f"{who} gave you “{task.title}” on {project.title}.", "project")
+    await _watch(db, task.id, task.assigned_user_id)
 
 
 async def _notify_watchers(db: AsyncSession, task: ProjectTask, actor: User, title: str, body: str) -> None:
