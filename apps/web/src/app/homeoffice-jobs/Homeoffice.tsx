@@ -189,15 +189,13 @@ export async function HomeofficePage({ thema: t, searchParams }: { thema: Thema 
             {!!t.faq?.length && <FaqSection faqs={t.faq} title="Häufige Fragen" />}
           </>
         )}
-        <section className="rap-pub-match my-8 rounded-xl bg-navy p-6 text-white">
-          <h2 className="text-lg font-bold">Neue Stellen nicht verpassen</h2>
-          <p className="mt-1 text-sm text-[#DCE8FF]">
-            Mit einem kostenlosen Profil speicherst du Stellen und bekommst passende Vorschläge. Die Oberfläche ist auf
-            Englisch.
-          </p>
-          <Link href="/#register" className="mt-4 inline-flex rounded-full bg-white px-5 py-2 font-semibold text-navy">
-            Kostenlos anmelden
-          </Link>
+        <section className="rap-join-band">
+          <div>
+            <h2>Neue Stellen nicht verpassen</h2>
+            <p>Kostenloses Profil: Stellen speichern, passende Vorschläge bekommen. Die Oberfläche ist auf Englisch.</p>
+          </div>
+          <Link href="/#register">Kostenlos anmelden</Link>
+          <Art name="jobs" className="rap-join-art" />
         </section>
         <p className="text-sm">
           Mehr auf Englisch:{" "}

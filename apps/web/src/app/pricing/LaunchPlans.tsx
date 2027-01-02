@@ -69,7 +69,8 @@ export function LaunchPlans({
             <h2>Plan limits</h2>
             <p>Search and view jobs, build a profile and message your connections on every plan.</p>
             <p>
-              These are planned limits; no feature needs a paid plan today. Prices appear here before plans go on sale.
+              These are planned limits; no feature needs a paid plan today. Prices will be shown here before
+              paid plans go on sale.
             </p>
             <div className="launch-scroll" role="region" aria-label="Plan limits" tabIndex={0}>
               <table aria-label="Planned limits">

@@ -25,7 +25,7 @@ it("renders a PNG from public fields for all five resource types", async () => {
     const bytes = new Uint8Array(await response.arrayBuffer());
     expect([...bytes.slice(0, 4)]).toEqual([137, 80, 78, 71]);
   }
-});
+}, 20_000); // Draws five pictures; slow on a busy machine.
 it("refuses private or malformed resources and adds community shards", async () => {
   const fetcher = vi.fn(async () => new Response(null, { status: 404 }));
   vi.stubGlobal("fetch", fetcher);

@@ -491,3 +491,18 @@ html:root .rap-public .rap-pub-discovery:has(> .rap-head-photo) nav.rap-pub-disc
 :root:root .rap-public .rap-help details > p { scroll-margin-block: 210px 16px; }
 
 .rap-auth-ended { margin-bottom: 16px; padding: 14px 16px; border-radius: 16px; font-weight: 600; color: #0a2f7a; background: #e3edff; }
+
+/* The sign-up band between job lists. */
+.rap-join-band { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 32px; margin: 32px 0; padding: 32px; overflow: hidden; border-radius: 30px; color: #fff; background: radial-gradient(60% 140% at 100% 0%, #b3247f, transparent 65%), linear-gradient(115deg, #0a2f9c, #0b57e3 55%, #5630cf); }
+.rap-join-band > div { flex: 1 1 320px; max-width: 560px; }
+:root:root .rap-public .rap-join-band h2 { margin: 0; font-size: clamp(26px, 3vw, 40px); font-weight: 800; line-height: 1.05; letter-spacing: -.045em; color: #fff; }
+:root:root .rap-public .rap-join-band p { margin: 10px 0 0; font-size: 18px; color: #e5ecff; }
+:root:root .rap-public .rap-join-band > a { display: inline-flex; align-items: center; min-height: 54px; padding-inline: 28px; border-radius: 16px; font-size: 17px; font-weight: 700; color: #0a1c4a; background: #fff; text-decoration: none; transition: transform .2s; }
+.rap-join-art { z-index: -1; width: 220px; height: auto; margin-left: auto; }
+@media (max-width: 900px) { .rap-join-art { display: none; } }
+@media (max-width: 720px) { .rap-join-band { padding: 24px; } :root:root .rap-public .rap-join-band > a { flex: 1 1 100%; justify-content: center; } }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { :root:root .rap-public .rap-join-band > a:hover { transform: translateY(-2px); } }
+
+/* Side boxes support the page; their titles stay smaller than the page's own. */
+:root:root .rap-public .rap-rail h2 { font-size: 24px; line-height: 1.15; letter-spacing: -.03em; }
+:root:root .rap-public .rap-rail > section { border-radius: 24px; }

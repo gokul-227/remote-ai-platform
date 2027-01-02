@@ -1,3 +1,4 @@
+import { Art } from "@/components/Art";
 import { jobPlace } from "@/lib/workStyle";
 import { JobSource } from "@/components/JobSource";
 import { TrackedLink } from "@/components/TrackedLink";
@@ -64,20 +65,16 @@ export function JobList({ jobs, retryHref }: { jobs: PublicJob[]; retryHref?: st
 
 export function JoinCta() {
   return (
-    <div className="rap-pub-match my-8 rounded-xl bg-navy p-6 text-white">
-      <p className="text-lg font-bold">Get matched to jobs like these</p>
-      <p className="mt-1 text-sm text-[#DCE8FF]">
-        Create a free profile: AI-matched jobs and freelance work, Easy Apply on jobs posted here, and alerts.
-      </p>
-      <TrackedLink
-        href="/#register"
-        event="cta_clicked"
-        properties={{ source: "job_hub", cta: "join_free" }}
-        className="mt-4 inline-flex rounded-full bg-white px-5 py-2 font-semibold text-navy"
-      >
+    <section className="rap-join-band" aria-labelledby="join-band">
+      <div>
+        <h2 id="join-band">Get matched to jobs like these</h2>
+        <p>One free profile: matches, alerts and one-tap applying.</p>
+      </div>
+      <TrackedLink href="/#register" event="cta_clicked" properties={{ source: "job_hub", cta: "join_free" }}>
         Join free
       </TrackedLink>
-    </div>
+      <Art name="jobs" className="rap-join-art" />
+    </section>
   );
 }
 

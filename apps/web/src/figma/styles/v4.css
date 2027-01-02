@@ -907,6 +907,10 @@ html .rap-public .rap-pub-discovery nav.rap-pub-discovery-crumbs a {
 }
 html .rap-public .rap-pub-discovery nav.rap-pub-discovery-crumbs a:hover { color: var(--brand-text); text-decoration: underline; background: none; }
 html .rap-public .rap-pub-discovery nav.rap-pub-discovery-crumbs a[aria-current="page"] { color: var(--text-primary); }
+/* On a photo head (dark scrim, white title) the trail is light too, so it can be read. */
+html .rap-public .rap-pub-discovery:has(> .rap-head-photo) nav.rap-pub-discovery-crumbs { color: rgb(255 255 255 / .8); }
+html .rap-public .rap-pub-discovery:has(> .rap-head-photo) nav.rap-pub-discovery-crumbs a { color: rgb(255 255 255 / .88); text-decoration: underline; text-underline-offset: 3px; }
+html .rap-public .rap-pub-discovery:has(> .rap-head-photo) nav.rap-pub-discovery-crumbs a[aria-current="page"] { color: #fff; text-decoration: none; }
 
 /* Public profile: flat cover and no decorative art in the summary card (v4 has no illustrations). */
 html .rap-public .rap-person-cover svg { display: none; }

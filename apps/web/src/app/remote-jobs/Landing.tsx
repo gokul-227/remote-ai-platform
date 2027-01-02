@@ -114,23 +114,13 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
         eyebrow="Live remote job listings"
         title={spec.heading}
         breadcrumbs={spec.trail}
-        description={`${countLabel(total, capped)} open roles, newest first. ${spec.note ?? "Every listing links to the employer or original job board."}`}
-        stats={[
-          { label: "Open roles", value: countLabel(total, capped), icon: "briefcase" },
-          { label: "Page", value: `${page} of ${last}`, icon: "layers", tone: "green" },
-          {
-            label: "Updated",
-            value: viewStats?.latest_posted_at
-              ? new Date(viewStats.latest_posted_at).toLocaleDateString("en", { month: "short", day: "numeric" })
-              : "Current",
-            icon: "clock",
-            tone: "purple",
-          },
-        ]}
-        links={[
-          { label: "Browse all roles", href: "/remote-jobs" },
-          { label: "Explore companies", href: "/remote-jobs/at" },
-        ]}
+        // The jobs are what a visitor came for: a short head, and the list starts on the first screen.
+        description={`${countLabel(total, capped)} open ${total === 1 ? "role" : "roles"}, newest first${
+          viewStats?.latest_posted_at
+            ? `, updated ${new Date(viewStats.latest_posted_at).toLocaleDateString("en", { month: "short", day: "numeric" })}`
+            : ""
+        }. ${spec.note ?? "Every listing links to the employer or original job board."}`}
+        stats={[]}
       />
       <PublicWithRail here="/remote-jobs" extra={<ToolsCard />}>
         <section id="open-roles" aria-labelledby="open-roles-heading" className="mt-6 scroll-mt-6">
@@ -143,8 +133,10 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
               {all ? "Remote first" : "All jobs by date"}
             </Link>
           </p>
+          <FeaturedJobs />
+          <JobList jobs={jobs} />
           {thin && (
-            <p role="status" className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+            <p role="status" className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
               Fewer than {MIN_INDEXABLE_JOBS} {spec.subject} are open right now. Browse more listings in{" "}
               <Link href={parentHub[1]} className="font-semibold text-brand underline">
                 {parentHub[0]}
@@ -156,8 +148,6 @@ export async function LandingPage({ spec, searchParams }: { spec: LandingSpec | 
               .
             </p>
           )}
-          <FeaturedJobs />
-          <JobList jobs={jobs} />
         </section>
         {last > 1 && (
           <nav aria-label="Pagination" className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
