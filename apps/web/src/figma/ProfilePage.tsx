@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { resumeParseMessage, waitForResumeParse } from "@/lib/resumeParse";
-import { displayName, goRoute, isMember, safeHref, statusOf, timeAgo, uniqueSkills, useApi } from "./live";
+import { displayName, goRoute, isMember, needsName, safeHref, statusOf, timeAgo, uniqueSkills, useApi } from "./live";
 import { Av, Btn, Field, Ic, Modal, Notice, Stars, inputCls } from "./rap_kit";
 import { MyAnalyticsCard, useTrackView } from "./Analytics";
 import { GuestNetwork, joined, message, useConnections, type MemberCard } from "./People";
@@ -265,7 +265,7 @@ export function Profile() {
   if (q.loading && !p) return <LoadingState text="Loading your profile…" />;
   if (!p && q.error && statusOf(q.error) !== 404)
     return <ErrorState title="We couldn’t load your profile." onRetry={q.reload} />;
-  const name = p?.full_name || user.full_name || "Your name";
+  const name = p?.full_name || (needsName(user) ? "Your name" : user.full_name) || "Your name";
   if (!p)
     return (
       <div className="rap-pf">

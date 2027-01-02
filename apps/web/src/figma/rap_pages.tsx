@@ -453,14 +453,29 @@ export function Search() {
   const groups: [string, Hit[]][] = [
     [
       "People",
-      people.data.map((p: any) => ({
-        key: String(p.id),
-        name: displayName(p),
-        sub: p.headline || p.primary_role,
-        logo: "av",
-        kind: "Person",
-        open: () => nav(`engineer/${encodeURIComponent(String(p.id))}`),
-      })),
+      [
+        ...people.data.map(
+          (p: any): Hit => ({
+            key: String(p.id),
+            name: displayName(p),
+            sub: p.headline || p.primary_role,
+            logo: "av",
+            kind: "Person",
+            open: () => nav(`engineer/${encodeURIComponent(String(p.id))}`),
+          }),
+        ),
+        // Signed in, People also holds members without a public profile, as on the People page.
+        ...((d.members || []) as { id: string; title: string; subtitle?: string | null }[]).map(
+          (m): Hit => ({
+            key: `m-${m.id}`,
+            name: m.title,
+            sub: m.subtitle,
+            logo: "av",
+            kind: "Person",
+            open: () => nav(`member/${encodeURIComponent(m.id)}`),
+          }),
+        ),
+      ],
     ],
     [
       "Jobs",

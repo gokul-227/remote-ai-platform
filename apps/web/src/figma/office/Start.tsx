@@ -237,13 +237,12 @@ function Start({
                 type="button"
                 data-kind={k}
                 disabled={busy}
-                aria-label={`New ${KIND_LABEL[k].toLowerCase()}`}
                 onClick={() => create(k)}
               >
-                <span className="rap-of-thumb is-blank">
+                <span className="rap-of-thumb is-blank" aria-hidden="true">
                   <Gi n="plus" s={40} />
                 </span>
-                <b>Blank {KIND_LABEL[k].toLowerCase()}</b>
+                <b>New {KIND_LABEL[k].toLowerCase()}</b>
               </button>
             </li>
           ))}
@@ -253,11 +252,10 @@ function Start({
                 type="button"
                 data-kind={t.kind}
                 disabled={busy}
-                aria-label={`New ${t.title.toLowerCase()} from template`}
                 title={t.blurb}
                 onClick={() => create(t.kind, t.title, t.content)}
               >
-                <span className="rap-of-thumb">
+                <span className="rap-of-thumb" aria-hidden="true">
                   {t.kind === "SLIDES" ? (
                     <SlideView slide={(t.content as any).slides[0]} theme={(t.content as any).theme} />
                   ) : (

@@ -110,7 +110,7 @@ async def counting_review_ids(
         hired.add((company_id, applicant))
 
     for review in reviews:
-        found = projects.get(review.project_id)
+        found = projects.get(review.project_id) if review.project_id else None
         if found is None:
             continue
         project = found
