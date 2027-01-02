@@ -145,6 +145,8 @@ export function Workspace() {
 
   const create = async (k: TemplateKind, title?: string, content?: Record<string, unknown>) => {
     if (making) return;
+    // A visitor sees what the tool does and signs in there.
+    if (!user) return goRoute({ DOC: "docs", SHEET: "sheets", SLIDES: "slides" }[k]);
     setMaking(true);
     try {
       const r = await api.post<WsDoc>("/documents", {
@@ -296,7 +298,7 @@ export function Workspace() {
         ))}
       </section>
 
-      <section aria-label="Your work" className="rap-wp-block">
+      <section aria-label="Your work" className="rap-wp-block" hidden={!user}>
         <div>
           <h2>Your work</h2>
           <button type="button" onClick={() => goRoute("work")}>

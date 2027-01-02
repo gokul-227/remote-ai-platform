@@ -10,8 +10,15 @@ test("visitors in the app get public discovery and a way in, not a fake account"
   await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Your account" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Inbox" })).toHaveCount(0);
-  await expect(tabs(page).getByRole("button", { name: "Workspace", exact: true })).toHaveCount(0);
-  await expect(tabs(page).getByRole("button", { name: "Workplace", exact: true })).toHaveCount(0);
+  // The same five places as after joining; making something in them asks the visitor to sign in.
+  for (const area of ["Home", "People", "Jobs", "Freelance", "Workplace"])
+    await expect(tabs(page).getByRole("button", { name: area, exact: true })).toBeVisible();
+  await tabs(page).getByRole("button", { name: "Workplace", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Workplace", level: 1 })).toBeVisible();
+  await expect(tabs(page).getByRole("button", { name: "Workplace", exact: true })).toHaveAttribute("aria-current", "page");
+  await tabs(page).getByRole("button", { name: "Home", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(tabs(page).getByRole("link", { name: "Workplace", exact: true })).toBeVisible();
 });
 
 test("one member account sees every section, never admin", async ({ browser }) => {

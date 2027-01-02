@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import App from "./App";
+import App, { MEMBER_ROUTES } from "./App";
 
 describe("Figma Make app", () => {
   afterEach(() => {
@@ -43,13 +43,12 @@ describe("Figma Make app", () => {
     expect(sessionStorage.getItem("rap-return-to")).toBe("privacydata");
   });
 
-  it.each(["alerts", "applications", "notifications", "postjob", "profile"])(
+  it.each(["alerts", "applications", "notifications", "postjob", "profile", "files", "projects"])(
     "shows a visitor what #%s is and asks them to sign in, not a load error",
-    (route) => {
+    async (route) => {
       window.location.hash = "#" + route;
       render(<App />);
-      const prompt = screen.getByRole("status");
-      expect(prompt).toHaveTextContent("Sign in to see this.");
+      const prompt = await screen.findByRole("region", { name: MEMBER_ROUTES[route] });
       expect(within(prompt).getByRole("button", { name: "Log in" })).toBeInTheDocument();
       expect(screen.queryByText(/couldn.t load/i)).toBeNull();
       expect(sessionStorage.getItem("rap-return-to")).toBe(route);
