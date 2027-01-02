@@ -55,7 +55,9 @@ test("a task search link opens the exact work item and survives reload", async (
   expect(board.ok()).toBeTruthy();
   const project = await board.json();
   const title = "Reconcile shipment manifest";
-  const created = await apiAs(request, page, "post", "/projects/tasks", { project_id: project.id, title });
+  const today = new Date();
+  const deadline = new Date(today.getFullYear(), today.getMonth(), 15, 12).toISOString();
+  const created = await apiAs(request, page, "post", "/projects/tasks", { project_id: project.id, title, deadline });
   expect(created.ok()).toBeTruthy();
   const task = await created.json();
   const results = await apiAs(request, page, "get", "/search?q=manifest");
@@ -70,4 +72,9 @@ test("a task search link opens the exact work item and survives reload", async (
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page).not.toHaveURL(/item=/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("navigation", { name: "Project views" }).getByRole("button", { name: /Calendar/ }).click();
+  const agenda = page.getByRole("list", { name: "Tasks due this month" });
+  await agenda.getByRole("button", { name: new RegExp(title) }).click();
+  await expect(dialog).toBeVisible();
 });

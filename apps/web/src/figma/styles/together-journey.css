@@ -21,3 +21,10 @@
 .rap-ib-msg:hover .rap-ib-task, .rap-ib-task:focus-visible { opacity: 1; }
 .rap-ib-task:hover { background: var(--rap-surface-2); }
 @media (hover: none), (max-width: 720px) { .rap-ib-task { opacity: 1; min-height: 40px; font-size: 14px; } }
+
+.rap-calendar-agenda { display: none; }
+@media (max-width: 760px) {
+  .rap-calendar-agenda { display: grid; gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
+  .rap-calendar-agenda button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; border-radius: 16px; padding: 8px 12px; background: var(--rap-surface-2); color: var(--rap-text); text-align: left; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+  .rap-calendar-agenda time { flex: none; border-radius: 12px; background: #164dbd; color: white; padding: 7px 10px; font-size: 14px; }
+}
