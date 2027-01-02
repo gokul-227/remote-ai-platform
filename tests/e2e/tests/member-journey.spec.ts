@@ -7,6 +7,7 @@ async function registerMember(page: Page, name: string) {
   );
   await signUp(page, { as: "professional", name, email: unique("member") });
   await page.getByRole("button", { name: /find work/i }).click();
+  await page.getByText("Headline, bio and experience").click();
   await page.getByLabel("Professional headline").fill("Illustrator");
   await page.getByLabel("Add a skill").fill("Drawing");
   const directory = page.getByRole("checkbox", { name: "Show my profile in the public directory" });

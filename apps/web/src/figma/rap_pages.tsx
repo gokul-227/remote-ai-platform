@@ -669,7 +669,8 @@ export function CoProfile() {
   // Only the owner and admins edit the page; a recruiter or member sees it as it is, with their role.
   const memberships = useApi<Membership[]>("/organisations/memberships/me");
   const myRole = (memberships.data ?? []).find((m) => m.organisation.id === orgId && m.status === "active")?.role;
-  const canEdit = !exists || myRole === "owner" || myRole === "admin" || (!myRole && memberships.loading);
+  // An unknown role (still loading, or the list failed) keeps the editor: the server decides who may save.
+  const canEdit = !exists || !myRole || myRole === "owner" || myRole === "admin";
   const joined = () => {
     setLoading(true);
     setAttempt((n) => n + 1);
@@ -720,6 +721,7 @@ export function CoProfile() {
       const saved = await (exists ? api.put("/companies/me", body) : api.post("/companies/me", body));
       setExists(true);
       setOrgId(saved.data?.id ?? orgId);
+      if (!exists) memberships.reload(); // the new page's owner is now a member of it
       setMsg({ ok: true, text: "Company profile saved." });
       if (window.location.hash === "#coprofile/projects") goRoute("projects");
       if (window.location.hash === "#coprofile/postjob") goRoute("postjob");

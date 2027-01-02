@@ -5,6 +5,7 @@ test("a user downloads their data and deletes their account", async ({ page, req
   const email = unique("leaver");
   await signUp(page, { as: "professional", name: "Lea Ver", email });
   await page.getByRole("button", { name: /find work/i }).click();
+  await page.getByText("Headline, bio and experience").click();
   await page.getByLabel("Professional headline").fill("Copywriter");
   await page.getByLabel("Add a skill").fill("Copywriting");
   await page.getByRole("button", { name: "Save profile" }).click();
