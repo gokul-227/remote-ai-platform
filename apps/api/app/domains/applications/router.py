@@ -30,7 +30,8 @@ from app.domains.engineers.models import EngineerProfile
 from app.domains.jobs.models import JobPost
 from app.domains.matching.models import JobMatch
 from app.domains.meetings.models import Meeting, MeetingParticipant
-from app.domains.network.router import notify
+from app.domains.network.models import Conversation
+from app.domains.network.router import _BLOCKED, _blocked_between, notify
 
 router = APIRouter(prefix="/applications", tags=["Applications"])
 
@@ -57,6 +58,23 @@ class InvitationResponse(BaseModel):
     decline_reason: (
         Literal["NOT_INTERESTED", "NOT_AVAILABLE", "RATE_TOO_LOW", "NOT_A_FIT", "OTHER"] | None
     ) = None
+
+
+class WithdrawIn(BaseModel):
+    """Optional reason, shared with the organisation (used when turning down an offer)."""
+
+    reason: (
+        Literal["NOT_INTERESTED", "NOT_AVAILABLE", "RATE_TOO_LOW", "NOT_A_FIT", "OTHER"] | None
+    ) = None
+
+
+class ContactOut(BaseModel):
+    conversation_id: uuid.UUID
+    participant_id: uuid.UUID
+
+
+# Once the organisation has acted on an application, the applicant may write to the hiring team.
+CONTACTABLE_STATUSES = {"INVITED", "REVIEWING", "SHORTLISTED", "ACCEPTED"}
 
 
 class ProposalRevision(BaseModel):
@@ -398,6 +416,12 @@ async def apply_to_job(
     from app.domains.applications.status_emails import send_status_email
 
     await send_status_email(db, application, job, "received")
+    # The organisation sees how the applicant fits straight away, not "not calculated yet".
+    from app.domains.matching.service import MatchingService
+
+    profile = await db.scalar(select(EngineerProfile).where(EngineerProfile.user_id == current_user.id))
+    if profile is not None:
+        await MatchingService(db).calculate_match(profile, job)
     await db.flush()
     await db.refresh(application)  # server-set columns (updated_at) are expired after a write
     return application
@@ -406,19 +430,81 @@ async def apply_to_job(
 @router.patch("/{application_id}/withdraw", status_code=status.HTTP_200_OK, response_model=ApplicationOut)
 async def withdraw_application(
     application_id: uuid.UUID,
+    data: WithdrawIn | None = None,
     current_user: User = Depends(require_role(UserRole.ENGINEER)),
     db: AsyncSession = Depends(get_db),
 ):
     application = await db.get(JobApplication, application_id)
     if not application or application.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Application not found")
-    if application.status not in {"SUBMITTED", "APPLIED", "REVIEWING", "SHORTLISTED", "INVITED"}:
+    # ACCEPTED: the applicant turns down the offer.
+    if application.status not in {"SUBMITTED", "APPLIED", "REVIEWING", "SHORTLISTED", "INVITED", "ACCEPTED"}:
         raise HTTPException(status_code=409, detail="Application can no longer be withdrawn")
+    was_offer = application.status == "ACCEPTED"
     application.status = "WITHDRAWN"
+    if data and data.reason:
+        application.decline_reason = data.reason
+    job = await db.get(JobPost, application.job_id)
+    company = await db.get(CompanyProfile, job.company_id) if job and job.company_id else None
+    if company:
+        title = job.title if job else "your job"
+        await notify(
+            db,
+            company.user_id,
+            "Offer turned down" if was_offer else "Application withdrawn",
+            f"{current_user.full_name or 'An applicant'} "
+            f"{'turned down your offer' if was_offer else 'withdrew their application'} for {title}.",
+            "application_update",
+        )
     await db.flush()
     await db.flush()
     await db.refresh(application)  # server-set columns (updated_at) are expired after a write
     return application
+
+
+@router.post("/{application_id}/contact", response_model=ContactOut)
+async def contact_hiring_team(
+    application_id: uuid.UUID,
+    current_user: User = Depends(require_role(UserRole.ENGINEER)),
+    db: AsyncSession = Depends(get_db),
+):
+    """Open (or reopen) a conversation with the hiring team of one of your applications.
+
+    Allowed once the organisation has acted on it: invited you, is reviewing, interviewing or made
+    an offer. The counterpart is the organiser of the latest interview, else the organisation's owner.
+    """
+    application = await db.get(JobApplication, application_id)
+    if not application or application.user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Application not found")
+    organizer = await db.scalar(
+        select(Meeting.organizer_id)
+        .where(Meeting.application_id == application.id)
+        .order_by(Meeting.starts_at.desc())
+        .limit(1)
+    )
+    if application.status not in CONTACTABLE_STATUSES and organizer is None:
+        raise HTTPException(
+            status_code=409,
+            detail="You can message the hiring team once they start reviewing your application",
+        )
+    job = await db.get(JobPost, application.job_id)
+    company = await db.get(CompanyProfile, job.company_id) if job and job.company_id else None
+    other = organizer or (company.user_id if company else None)
+    if other is None or other == current_user.id:
+        raise HTTPException(status_code=404, detail="This job has no hiring team on the platform")
+    if await _blocked_between(db, current_user.id, other):
+        raise _BLOCKED
+    first, second = sorted((current_user.id, other), key=str)
+    conversation = await db.scalar(
+        select(Conversation).where(
+            Conversation.participant_one_id == first, Conversation.participant_two_id == second
+        )
+    )
+    if conversation is None:
+        conversation = Conversation(participant_one_id=first, participant_two_id=second)
+        db.add(conversation)
+        await db.flush()
+    return {"conversation_id": conversation.id, "participant_id": other}
 
 
 @router.get("/company", response_model=list[CompanyApplicationOut], responses={204: {"description": "No organisation for this account and role"}})

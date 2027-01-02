@@ -165,3 +165,5 @@
   .rap-mt-tabs { gap: 6px; }
   .rap-mt-tabs > button { flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 15px; }
 }
+
+.rap-mt-body > .rap-mt-reply { grid-column: auto; justify-content: flex-start; margin-block: 4px; }

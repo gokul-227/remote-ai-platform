@@ -102,8 +102,12 @@ async def update_my_company(
     current_user: User = Depends(require_role(UserRole.COMPANY, UserRole.ADMIN)),
     service: CompanyService = Depends(get_company_service),
 ) -> CompanyProfileResponse:
-    """Update fields for current company profile."""
-    company = await service.update_profile(current_user.id, data)
+    """Update the organisation page: its owner, or an admin of the organisation."""
+    found = await resolve_company_for(service.repo.db, current_user, {"admin"})
+    if found is None:
+        company = await service.update_profile(current_user.id, data)
+    else:
+        company = await service.repo.update(found, data)
     await record_team_activity(service.repo.db, company.id, current_user, COMPANY_UPDATED)
     return CompanyProfileResponse.model_validate(company)
 

@@ -60,7 +60,9 @@ export function CompareCandidates({ ids, onClose }: { ids: string[]; onClose: ()
     for (const q of r.job.screening_questions ?? []) if (q.type !== "file") questions.set(q.id, q.question);
   const criteria = new Map<string, string>();
   for (const r of rows ?? []) for (const a of r.averages) if (!criteria.has(a.criterion.toLowerCase())) criteria.set(a.criterion.toLowerCase(), a.criterion);
-  const line = (label: string, cell: (r: Row) => ReactNode) => (
+  // A row that is empty for everyone says nothing, so it is left out.
+  const line = (label: string, cell: (r: Row) => ReactNode) =>
+    (rows ?? []).every((r) => [null, undefined, "", "—"].includes(cell(r) as string | null)) ? null : (
     <tr>
       <th scope="row" className="p-2 text-left align-top font-semibold">
         {label}
@@ -74,7 +76,7 @@ export function CompareCandidates({ ids, onClose }: { ids: string[]; onClose: ()
   );
 
   return (
-    <section className="mt-4 rounded-xl border border-slate-200 bg-white p-3" aria-labelledby="compare-title">
+    <section className="rap-emp-card rap-emp-comparebox" aria-labelledby="compare-title">
       <div className="flex items-center justify-between">
         <h2 id="compare-title" className="text-lg font-bold">
           Compare candidates
@@ -114,7 +116,7 @@ export function CompareCandidates({ ids, onClose }: { ids: string[]; onClose: ()
               {line("Availability match", (r) => pct(r.match?.availability_score))}
               {line("Skills", (r) => r.candidate.skills.join(", ") || "—")}
               {line("Missing skills", (r) => r.match?.missing_skills.join(", ") || "—")}
-              {line("Experience", (r) => `${r.candidate.years_of_experience} yrs`)}
+              {line("Experience", (r) => (r.candidate.years_of_experience ? `${r.candidate.years_of_experience} yrs` : "—"))}
               {line("Location", (r) => r.candidate.location || "—")}
               {line("Rate", (r) => (r.candidate.hourly_rate != null ? `USD ${r.candidate.hourly_rate}/hr` : "—"))}
               {Array.from(questions).map(([id, q]) =>

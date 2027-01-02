@@ -95,6 +95,7 @@ async def test_summary_uses_labelled_facts_only_and_drops_personal_or_ungrounded
     owner, org, job, (ada, bo) = await _setup(db)
     url = f"/api/v1/applications/jobs/{job.id}/shortlist-summary"
     assert (await client.get(url, headers=h(owner))).status_code == 404
+    assert (await client.get(url, headers=h(owner), params={"allow_missing": True})).status_code == 204
     calls = _model_says(monkeypatch, ANSWER)
     res = await client.post(url, headers=h(owner))
     assert res.status_code == 200, res.text

@@ -190,7 +190,7 @@ it("selects two to four applicants and compares them side by side", async () => 
   fireEvent.click(screen.getByRole("button", { name: "Compare Ann" }));
   expect(screen.getByRole("button", { name: "Compare side by side" })).toBeDisabled();
   for (const n of ["Ben", "Cat", "Dan"]) fireEvent.click(screen.getByRole("button", { name: "Compare " + n }));
-  expect(screen.getByText("4 of 4 selected to compare")).toBeInTheDocument();
+  expect(screen.getByText("4 of 4 picked")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Compare Eve" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Compare side by side" }));
   expect(await screen.findByRole("heading", { name: "Compare candidates" })).toBeInTheDocument();

@@ -22,7 +22,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.domains.applications.models import JobApplication
-from app.domains.applications.pipeline import _org_application, _org_job
+from app.domains.applications.pipeline import (
+    STATUS_RANK,
+    _org_application,
+    _org_job,
+    effective_stage,
+    record_move,
+    stages_for,
+)
 from app.domains.auth.dependencies import get_current_user, require_role
 from app.domains.auth.models import User, UserRole
 from app.domains.companies.access import role_in
@@ -116,6 +123,13 @@ async def schedule_interview(
     )
     db.add(meeting)
     await db.flush()
+    # The board follows the invitation: an applicant still before the interview step moves to it.
+    keys = [s.key for s in stages_for(job)]
+    current = effective_stage(application, job)
+    if "interview" in keys and current in keys and keys.index(current) < keys.index("interview"):
+        await record_move(db, application, job, "interview", user, "Interview scheduled")
+        if STATUS_RANK.get("SHORTLISTED", 0) > STATUS_RANK.get((application.status or "").upper(), 0):
+            application.status = "SHORTLISTED"
     when = f"{meeting.starts_at:%Y-%m-%d %H:%M} UTC"
     for uid in [application.user_id, *teammates]:
         db.add(MeetingParticipant(meeting_id=meeting.id, user_id=uid))

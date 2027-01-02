@@ -214,7 +214,8 @@ async def test_company_applications_include_candidate_match_and_job_filter(clien
     applied = await client.post(f"/api/v1/applications/jobs/{job_id}", headers=engineer_headers, json={})
     assert applied.status_code == 201
     [row] = (await client.get("/api/v1/applications/company", headers=company_headers)).json()
-    assert row["match"] is None
+    # The match is worked out when someone applies, so the organisation never sees "not calculated".
+    assert row["match"] is not None
     assert row["candidate"]["engineer_profile_id"] == profile_id
     assert set(row) == {"application", "job", "candidate", "match", "stage"}
     # A-15: the job is the public JobPostResponse, not the raw row with internal columns.
@@ -264,3 +265,51 @@ async def test_a_blocked_professional_cannot_be_invited_to_apply(client: AsyncCl
     assert blocked.status_code == 201
     invited = await client.post(f"/api/v1/applications/jobs/{job_id}/invite/{profile_id}", headers=company_headers)
     assert invited.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_applicant_messages_hiring_team_and_turns_down_offer(client: AsyncClient):
+    company_headers, engineer_headers, _, job_id = await _company_job_and_engineer(client, "offer")
+    applied = await client.post(f"/api/v1/applications/jobs/{job_id}", headers=engineer_headers, json={"cover_note": "Hi"})
+    application_id = applied.json()["id"]
+
+    # Before the organisation acts, there is no hiring team to write to yet.
+    early = await client.post(f"/api/v1/applications/{application_id}/contact", headers=engineer_headers)
+    assert early.status_code == 409
+
+    for status_name in ("REVIEWING", "SHORTLISTED", "ACCEPTED"):
+        moved = await client.patch(f"/api/v1/applications/{application_id}/status", headers=company_headers, json={"status": status_name})
+        assert moved.status_code == 200, moved.text
+
+    contact = await client.post(f"/api/v1/applications/{application_id}/contact", headers=engineer_headers)
+    assert contact.status_code == 200, contact.text
+    conversation_id = contact.json()["conversation_id"]
+    # Asking again reopens the same conversation, and only the applicant may ask.
+    again = await client.post(f"/api/v1/applications/{application_id}/contact", headers=engineer_headers)
+    assert again.json()["conversation_id"] == conversation_id
+    other = await client.post(f"/api/v1/applications/{application_id}/contact", headers=company_headers)
+    assert other.status_code in (403, 404)
+
+    sent = await client.post(f"/api/v1/conversations/{conversation_id}/messages", headers=engineer_headers, json={"content": "Happy to accept"})
+    assert sent.status_code == 201, sent.text
+    inbox = (await client.get(f"/api/v1/conversations/{conversation_id}/messages", headers=company_headers)).json()
+    assert [m["content"] for m in inbox] == ["Happy to accept"]
+
+    # Turning down the offer: the reason reaches the organisation with a notification.
+    declined = await client.patch(f"/api/v1/applications/{application_id}/withdraw", headers=engineer_headers, json={"reason": "NOT_AVAILABLE"})
+    assert declined.status_code == 200, declined.text
+    assert declined.json()["status"] == "WITHDRAWN"
+    notes = (await client.get("/api/v1/notifications", headers=company_headers)).json()
+    assert any(n["title"] == "Offer turned down" for n in notes)
+    rows = (await client.get("/api/v1/applications/company", headers=company_headers)).json()
+    assert [r["application"]["decline_reason"] for r in rows if r["application"]["id"] == application_id] == ["NOT_AVAILABLE"]
+
+
+@pytest.mark.asyncio
+async def test_employer_is_told_about_a_withdrawal(client: AsyncClient):
+    company_headers, engineer_headers, _, job_id = await _company_job_and_engineer(client, "withdraw-note")
+    applied = await client.post(f"/api/v1/applications/jobs/{job_id}", headers=engineer_headers, json={})
+    done = await client.patch(f"/api/v1/applications/{applied.json()['id']}/withdraw", headers=engineer_headers)
+    assert done.status_code == 200
+    notes = (await client.get("/api/v1/notifications", headers=company_headers)).json()
+    assert any(n["title"] == "Application withdrawn" for n in notes)

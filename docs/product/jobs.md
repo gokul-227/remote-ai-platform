@@ -107,11 +107,17 @@ Free accounts can send a limited number of applications per rolling 7 days; see
 
 ## The job tracker
 
-**Jobs › Job tracker** brings together saved jobs and applications in tabs: **In progress**, **Applied**,
-**Saved** and **Archived**. From an application you can:
+**Jobs › Job tracker** brings together saved jobs and applications in tabs: **Saved**, **In progress**,
+**Applied**, **Interview**, **Offer** and **Archived**. It opens on the most urgent tab with something in it
+(invitations, then offers, interviews, applications). When the employer hires you, the application shows as an
+**Offer**. From an application you can:
 
 - read your cover note, and **edit your proposal** until the employer starts reviewing it;
-- **withdraw** the application;
+- **message the hiring team** once they are reviewing, interviewing or have made an offer: the conversation is
+  with the person who scheduled your interview, otherwise the organisation's owner
+  (`POST /api/v1/applications/{id}/contact`);
+- **withdraw** the application, or **turn down an offer** with a reason shared with the organisation; the
+  organisation is notified either way;
 - **decline an invitation** to apply, with a reason shared with the organization.
 - **prepare for the interview** (in **View details**): the AI lists 8 to 10 likely questions for the job, why
   each is likely, an answer outline built from your profile, and preparation tips. It is one AI call from your
@@ -173,7 +179,7 @@ organisation's working stages (by default Screening, Interview, Offer), then Hir
 with **Move to…** and an optional note; **History** lists every move, who made it and the note. Existing
 applications appear in the stage their status maps to. A job can have its own working stages
 (`PUT /api/v1/applications/jobs/{id}/stages`); a stage that still holds candidates cannot be removed. The
-professional keeps seeing only the coarse status (Applied, In review, Interviewing, Accepted, Not selected), which
+professional keeps seeing only the coarse status (Applied, In review, Interviewing, Offer, Not selected), which
 moves forward and never back; stages, notes and history stay with the organisation. Withdrawn, cancelled and
 unanswered invitations cannot be moved; Hired and Rejected are final (RAP-F-050).
 
@@ -246,7 +252,8 @@ https link to another video tool is given; teammates who can hire for the organi
 cannot be scheduled for withdrawn, cancelled, rejected or unanswered applications, or with an applicant who is
 blocked. The professional sees the interviews on the application in **Applications**, and both sides can
 download an `.ics` calendar file (`GET /api/v1/meetings/{id}/ics`) that links back to the app, never to the room
-itself (RAP-F-051).
+itself (RAP-F-051). Scheduling moves an applicant who is still before the job's **Interview** step onto it (recorded in
+the history as "Interview scheduled"); someone already further along stays where they are.
 
 ### Scorecards and team notes
 
@@ -274,11 +281,20 @@ selected or withdrawn, where applicants came from, and each job with its applica
 applicants (`GET /api/v1/companies/me/hiring-analytics?days=&job_id=`). It is built from the pipeline's own data, so a
 stage's "now" count equals its pipeline column; it holds counts only, never names (RAP-F-055).
 
+### Hiring path
+
+**Hiring overview** opens with the hiring path (post a job, review applicants, interview, hire): the steps already
+done are ticked and the next one has the one button to press. A member without an organisation page starts at
+**Post a job**; publishing makes the page (the same goes for **Job postings** and **Applicants**, which lead to
+**Post a job** instead of an error).
+
 ### How to review applicants
 
 1. Open **Jobs › Applicants**. Search by name, role or skill, filter by match score or show saved applicants.
 2. Select a person or focus a name and use the up and down arrow keys. The profile, match details and application update together. On phones, the page moves to the details when you tap a person.
-3. Review the cover note and screening answers when available. Use the status actions to review, shortlist, accept or reject an application.
+3. The panel's main button moves the person to the job's next step (**Move to Screening**, **Move to Interview**,
+   **Move to Offer**, then **Hire**); **Another step…** jumps elsewhere, and **Reject** ends it. At the Offer step
+   **Send offer** comes first. The match is worked out when someone applies, so it is there from the start.
 
 The hiring screens load up to 100 postings and the latest 100 applications. Shortlist counts use those applications. Applicant counts come from the posting.
 

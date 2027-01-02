@@ -207,3 +207,7 @@
   color: var(--jj-ink);
   overflow-wrap: anywhere;
 }
+/* An offer is the tracker's high point: its own green card, answer buttons first. */
+:root:root .rap-myjobs-row.rap-track-offer { background: linear-gradient(135deg, rgb(0 122 88 / .14), rgb(7 87 224 / .10)), var(--rap-surface, #fff); box-shadow: inset 0 0 0 2px rgb(0 122 88 / .35); }
+.rap-track-offer .rap-track-path li[data-state="now"] i { background: #007a58; box-shadow: 0 0 0 6px rgb(0 122 88 / .2); }
+:root:root .rap-track-offer .rap-track-next { font-weight: 650; }

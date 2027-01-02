@@ -20,7 +20,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -354,12 +354,17 @@ async def summarise(
     return await _out(db, report, job, user)
 
 
-@router.get("/jobs/{job_id}/shortlist-summary", response_model=ShortlistSummary)
+@router.get(
+    "/jobs/{job_id}/shortlist-summary",
+    response_model=ShortlistSummary,
+    responses={204: {"description": "No summary yet (with allow_missing)"}},
+)
 async def latest_summary(
     job_id: uuid.UUID,
     user: User = Depends(require_role(UserRole.COMPANY, UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
-) -> ShortlistSummary:
+    allow_missing: bool = False,
+) -> ShortlistSummary | Response:
     job = await _org_job(db, user, job_id)
     report = await db.scalar(
         select(AIReport)
@@ -372,5 +377,7 @@ async def latest_summary(
         .limit(1)
     )
     if report is None:
+        if allow_missing:
+            return Response(status_code=204)
         raise HTTPException(404, "No shortlist summary for this job yet.")
     return await _out(db, report, job, user)
