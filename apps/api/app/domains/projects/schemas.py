@@ -120,6 +120,7 @@ class PaymentTransactionOut(OrmOut):
 class ProjectReviewOut(OrmOut):
     id: uuid.UUID | None = None
     project_id: uuid.UUID | None = None
+    contract_id: uuid.UUID | None = None
     reviewer_id: uuid.UUID | None = None
     reviewee_id: uuid.UUID | None = None
     rating: int | None = None
@@ -253,13 +254,14 @@ class ReputationReviewOut(BaseModel):
     created_at: datetime
     counts_toward_trust: bool = False
     project_id: uuid.UUID | None = None
+    contract_id: uuid.UUID | None = None
     reviewer_id: uuid.UUID | None = None
 
     @model_serializer(mode="wrap")
     def _omit_private(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         # Other members get no project or reviewer key at all, not a null one.
         data: dict[str, Any] = handler(self)
-        for key in ("project_id", "reviewer_id"):
+        for key in ("project_id", "contract_id", "reviewer_id"):
             if data.get(key) is None:
                 data.pop(key, None)
         return data

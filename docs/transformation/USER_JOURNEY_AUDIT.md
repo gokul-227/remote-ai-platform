@@ -35,7 +35,7 @@ for earlier screen findings.
 | 9 | Job application | `#jobdetail`, `#applications` | `journeys` | Covered | — |
 | 10 | Freelance discovery | `#work`, `#freelancework` | `latest-refinement` (screen crawl only) | None | No freelance search or proposal flow. The `platform` toggle checks job matches. |
 | 11 | Hiring | `#postjob`, `#candidates`, `#codash` | `journeys`, `contract-review` | Partial | Job publication and invitation acceptance are driven. Review and shortlisting use API setup. |
-| 12 | Contract management | `#contracts`, `#contractsign` | `contract-review` | Partial | Organisation sends an offer and the professional reviews scope. Stops before signature. |
+| 12 | Contract management | `#contracts`, `#contractsign` | `contract-review` | Partial | Organisation sends an offer, the professional reads and signs, the organisation finishes the contract and reviews the professional. A contract without a project is reviewed on the contract (`/contracts/{id}/reviews`). |
 | 13 | Professional networking | `#network`, `#invitations`, `#suggestions` | `member-journey`, `safety` | Covered | Invitation, acceptance and reload across two sessions, plus blocking. |
 | 14 | Direct messaging | `#messenger` | `member-journey`, `journeys`, `safety` | Covered | Two-way messaging and reply persistence. Mobile delivery and offline recovery remain open. |
 | 15 | Communities | `#groups`, `#group`, `#feed`, `#events` | `feature-visibility`, `channel-history`, `feed-discovery`, `events` | Partial | Community and channel creation, posting, history and RSVP are exercised. Joining an existing group remains open. |
