@@ -440,3 +440,13 @@ html:root .rap-public .rap-pub-discovery:has(> .rap-head-photo) nav.rap-pub-disc
   .rap-public section > .rap-hub-tiles li { scroll-snap-align: start; }
   .rap-public .rap-hub-more .rap-hub-tiles { grid-template-columns: 1fr 1fr; gap: 10px; } .rap-public .rap-hub-tiles a { min-height: 112px; padding: 14px; }
 }
+
+/* Search suggestions on the phone home page slide in one row, so the jobs come sooner. */
+@media (max-width: 720px) {
+  .rap-public .rap-home-hero .rap-pub-chips { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; margin-inline: -24px; padding: 2px 24px 8px; scrollbar-width: none; }
+  .rap-public .rap-home-hero .rap-pub-chips li { flex: none; }
+  .rap-public .rap-home-hero .rap-pub-chips a { white-space: nowrap; }
+  /* The top bar already has Log in, and the numbers already say what it costs to join. */
+  .rap-public .rap-home-hero :is(.rap-home-hero-trust, .rap-v4-hero-signin) { display: none; }
+  :root:root .rap-public .rap-home-hero .rap-pub-cta { width: 100%; justify-content: center; }
+}

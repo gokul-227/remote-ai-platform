@@ -88,7 +88,8 @@ export default async function Home() {
   await connection();
   const [stats, latest, topics, places] = await Promise.all([
     fetchLandingStats({}),
-    fetchLandingJobs({}),
+    // The page is in English, so its first examples are ads in English; every job stays in the full list.
+    fetchLandingJobs({ remote: true, language: "en" }).then((r) => (r.jobs.length ? r : fetchLandingJobs({}))),
     liveTopics(),
     livePlaces(),
   ]);

@@ -27,6 +27,8 @@ export type LandingFilter = {
   /** Working hours the ad names (lib/workHours.ts) and the country the job is open to. */
   hours?: string;
   openTo?: string;
+  /** Language the ad is written in (two letters). */
+  language?: string;
 };
 export type LandingStats = {
   total: number;
@@ -74,6 +76,7 @@ export function params(filter: LandingFilter, list = false): URLSearchParams {
   if (filter.visa) p.set("visa_sponsorship", "true");
   if (filter.hours) p.set("hours", filter.hours);
   if (filter.openTo) p.set("open_to", filter.openTo);
+  if (filter.language) p.set("language", filter.language);
   return p;
 }
 

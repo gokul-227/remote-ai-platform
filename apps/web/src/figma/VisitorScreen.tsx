@@ -164,18 +164,28 @@ const LOOKS: Record<string, Look> = {
 };
 
 /** What a visitor sees in a member's tool: what it is for, and the way in. Signing in comes back to this tool. */
-export default function VisitorScreen({ route, title }: { route: string; title: string }) {
+export default function VisitorScreen({
+  route,
+  title,
+  help,
+  onGo = goRoute,
+}: {
+  route: string;
+  title: string;
+  help?: string;
+  onGo?: (route: "login" | "register") => void;
+}) {
   const look = LOOKS[route] ?? JOB;
   return (
     <section className="rap-visitor" data-tone={look.tone} aria-labelledby="visitor-title">
       <div>
         <h1 id="visitor-title">{title}</h1>
-        <p>{FEATURE_HELP[route] ?? "Part of your free account."}</p>
+        <p>{help ?? FEATURE_HELP[route] ?? "Part of your free account."}</p>
         <div className="rap-visitor-go">
-          <button type="button" onClick={() => goRoute("register")}>
+          <button type="button" onClick={() => onGo("register")}>
             Create free account
           </button>
-          <button type="button" onClick={() => goRoute("login")}>
+          <button type="button" onClick={() => onGo("login")}>
             Log in
           </button>
         </div>
