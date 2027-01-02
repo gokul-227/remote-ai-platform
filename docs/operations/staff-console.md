@@ -39,7 +39,7 @@ The staff console is `apps/admin`, served at the `admin.` hostname and marked `n
 
 | Screen | What it does |
 | --- | --- |
-| Operations overview | KPI cards; queues (open tickets, overdue first responses, open reports, verifications waiting); daily sign-ups, jobs, posts and AI calls for 14 days; 30-day funnel; failing jobs; recent activity; service health and deploy status. Support and moderator roles see their next tickets and reports instead of platform figures |
+| Operations overview | **Next for you** first: the one item to act on now (an overdue ticket, else the oldest open report, else the next ticket, else waiting checks) with a button to its queue, or "All queues are clear"; then queues (open tickets, overdue first responses, open reports, verifications waiting); daily sign-ups, jobs, posts and AI calls for 14 days; 30-day funnel; failing jobs; recent activity; service health and deploy status. Support and moderator roles see their next tickets and reports instead of platform figures |
 
 ### Growth
 
@@ -60,7 +60,7 @@ The staff console is `apps/admin`, served at the `admin.` hostname and marked `n
 
 | Screen | What it does |
 | --- | --- |
-| Review queue | Open reports. **Act** applies the decision for the target (hide a job, suspend a user, remove a post); **Dismiss** closes it with no action |
+| Review queue | Open reports. **Act** applies the decision for the target (hide a job, suspend a user, remove a post); **Dismiss** closes it with no action. Acting on an item also closes every other open report about the same item. The author is told what happened and how to appeal; every reporter is told the outcome (never who else reported, nor the moderator's note). If a colleague already decided it, the page says so and refreshes |
 | Review queue › Risk flags | Signals raised every hour by rules (worker task `moderation.risk_flags`): one member sending many connection requests (`RISK_CONNECTIONS_PER_DAY`, 50) or writing in many conversations (`RISK_DM_CONVERSATIONS_PER_DAY`, 30) in 24 hours, an item reported by several members in 7 days (`RISK_REPORTERS`, 3), a new account sharing links (`RISK_NEW_ACCOUNT_LINKS`), a new public post using a scam phrase (`RISK_BLOCKED_TERMS`). Each flag says why. A flag never acts on its own: decide with the usual tools, then **Mark reviewed** or **Dismiss** (audit row `admin.risk_flag.decision`). A dismissed flag is not raised again for 30 days. Message text is never shown or stored; message rules only count |
 | Review queue › Risk flags › job scam (RAP-F-046) | Every imported job and every job a member posts or edits gets a scam score (`app/domains/jobs/scam.py`): upfront fee or deposit asks, pay in crypto/gift cards/money transfer, contact on a messaging app, a free personal mailbox, an apply link off the organisation's domain, pay far above the market. At `RISK_JOB_FLAG_SCORE` (30) a `job_scam` flag lists the reasons; at `RISK_JOB_HOLD_SCORE` (60) the job is also hidden (`risk_status=HELD`) and its owner sees "Under review" and cannot publish it. **Not a scam: show job** (Dismiss) clears and shows it; **Confirmed: keep hidden** (Mark reviewed) sets `REMOVED`. Phrases negated in the same clause ("we never charge a fee") do not count. `JOB_SCAM_SCREENING=false` turns scoring off |
 | Moderation history | Past decisions with who decided, when and the note |
@@ -98,7 +98,7 @@ See [billing](billing.md).
 
 | Screen | What it does |
 | --- | --- |
-| Ticket queue | Filter (active, overdue first response, assigned to me, unassigned, resolved, closed); reply, add internal notes, set status and severity, assign to a colleague by name |
+| Ticket queue | Filter (active, overdue first response, assigned to me, unassigned, resolved, closed); a path (new, in progress, waiting on member, resolved) shows where it stands; **Assign to me** is one tap (recorded in the audit log as picked up from the queue); reply, add internal notes, **Mark resolved**, set status and severity, assign to a colleague by name |
 | My assigned tickets | Tickets assigned to you |
 | Resolved tickets | Resolved tickets |
 

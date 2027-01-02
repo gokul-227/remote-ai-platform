@@ -214,11 +214,29 @@ async def decide_report(
         user_target.is_active = False
         # Same as a suspension from the user directory: every session ends now.
         user_target.sessions_revoked_at = datetime.now(UTC)
-    report.status = data.status
-    report.decision = data.decision
-    report.decision_note = data.note
-    report.reviewed_by_id = current_user.id
-    report.resolved_at = datetime.now(UTC)
+    decided_at = datetime.now(UTC)
+    # A removal also settles every other open report about the same item, so the next
+    # moderator never meets a report about something that is already gone.
+    closing = [report]
+    if data.decision != "NO_ACTION":
+        closing += list(
+            (
+                await db.scalars(
+                    select(ModerationReport).where(
+                        ModerationReport.target_type == report.target_type,
+                        ModerationReport.target_id == report.target_id,
+                        ModerationReport.status == "OPEN",
+                        ModerationReport.id != report.id,
+                    )
+                )
+            ).all()
+        )
+    for r in closing:
+        r.status = data.status
+        r.decision = data.decision
+        r.decision_note = data.note
+        r.reviewed_by_id = current_user.id
+        r.resolved_at = decided_at
     await AdminRepository(db).log_activity(
         current_user.id,
         "MODERATION_DECISION",
@@ -250,6 +268,22 @@ async def decide_report(
             f"write to {settings.SUPPORT_EMAIL} to appeal.",
             "moderation",
         )
+    # Everyone who reported it hears the outcome (never who else reported it, nor the moderator's note).
+    noun = {"POST": "post", "JOB": "job post", "USER": "account"}.get(report.target_type, "item")
+    outcome = {
+        "REMOVE_POST": "removed it",
+        "HIDE_JOB": "hid it",
+        "SUSPEND_USER": "suspended it",
+    }.get(data.decision, "found it within our rules, so it stays up")
+    for reporter_id in {r.reporter_id for r in closing}:
+        if reporter_id not in (current_user.id, owner_id):
+            await notify_user(
+                db,
+                reporter_id,
+                "Your report was reviewed",
+                f"Thanks for telling us. We reviewed the {noun} you reported and {outcome}.",
+                "moderation",
+            )
     await db.commit()
     await db.refresh(report)
     return report

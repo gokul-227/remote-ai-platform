@@ -59,3 +59,57 @@ async def test_suspended_member_is_told_how_to_appeal(client: AsyncClient):
     assert resp.status_code == 403
     assert 'suspended' in resp.json()['detail'].lower()
     assert 'appeal' in resp.json()['detail'].lower()
+
+
+def _items(resp):
+    data = resp.json()
+    return data if isinstance(data, list) else data["items"]
+
+
+@pytest.mark.asyncio
+async def test_every_reporter_hears_the_outcome_and_duplicates_close(client: AsyncClient):
+    """Removing a post settles the other open reports about it and tells each reporter, without names or notes."""
+    author, first, second, admin = await _user(client), await _user(client), await _user(client), await _user(client, "ADMIN")
+    post = (await client.post("/api/v1/social/posts", headers=_h(author), json={"content": "send me your bank login"})).json()
+    one = (await client.post("/api/v1/moderation/reports", headers=_h(first),
+                             json={"target_type": "POST", "target_id": post["id"], "reason": "Asks for bank logins"})).json()
+    two = (await client.post("/api/v1/moderation/reports", headers=_h(second),
+                             json={"target_type": "POST", "target_id": post["id"], "reason": "Scam message here"})).json()
+    decided = await client.patch(f"/api/v1/moderation/reports/{one['id']}", headers=_h(admin),
+                                 json={"status": "RESOLVED", "decision": "REMOVE_POST", "note": "internal: scam wave"})
+    assert decided.status_code == 200
+
+    reports = {r["id"]: r for r in _items(await client.get("/api/v1/moderation/reports", headers=_h(admin)))}
+    assert reports[two["id"]]["status"] == "RESOLVED"
+    assert reports[two["id"]]["decision"] == "REMOVE_POST"
+    # The second moderator is told it is already settled instead of acting twice.
+    again = await client.patch(f"/api/v1/moderation/reports/{two['id']}", headers=_h(admin),
+                               json={"status": "DISMISSED", "decision": "NO_ACTION"})
+    assert again.status_code == 409
+
+    for reporter in (first, second):
+        notes = [n for n in _items(await client.get("/api/v1/notifications", headers=_h(reporter))) if n["kind"] == "moderation"]
+        assert len(notes) == 1
+        text = f"{notes[0]['title']} {notes[0]['body']}"
+        assert "removed it" in text
+        assert "scam wave" not in text
+        assert "Reporter Person" not in text
+
+
+@pytest.mark.asyncio
+async def test_a_dismissed_report_tells_the_reporter_it_stays_up(client: AsyncClient):
+    author, reporter, other, admin = await _user(client), await _user(client), await _user(client), await _user(client, "ADMIN")
+    post = (await client.post("/api/v1/social/posts", headers=_h(author), json={"content": "hello team"})).json()
+    mine = (await client.post("/api/v1/moderation/reports", headers=_h(reporter),
+                              json={"target_type": "POST", "target_id": post["id"], "reason": "I do not like it"})).json()
+    theirs = (await client.post("/api/v1/moderation/reports", headers=_h(other),
+                                json={"target_type": "POST", "target_id": post["id"], "reason": "Looks like spam"})).json()
+    await client.patch(f"/api/v1/moderation/reports/{mine['id']}", headers=_h(admin),
+                       json={"status": "DISMISSED", "decision": "NO_ACTION"})
+    notes = [n for n in _items(await client.get("/api/v1/notifications", headers=_h(reporter))) if n["kind"] == "moderation"]
+    assert "stays up" in notes[0]["body"]
+    # Dismissing one report leaves other reports about the same item for their own decision.
+    reports = {r["id"]: r for r in _items(await client.get("/api/v1/moderation/reports", headers=_h(admin)))}
+    assert reports[theirs["id"]]["status"] == "OPEN"
+    author_notes = [n for n in _items(await client.get("/api/v1/notifications", headers=_h(author))) if n["kind"] == "moderation"]
+    assert author_notes == []
