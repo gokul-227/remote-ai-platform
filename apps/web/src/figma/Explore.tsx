@@ -23,6 +23,7 @@ export const FEATURE_HELP: Record<string, string> = {
   applications: "Every job you applied to and what happens next.",
   dash: "Your matches, applications and profile strength in one view.",
   codash: "An overview of your open roles, applicants and hiring steps.",
+  postjob: "Write a job or a freelance project and publish it.",
   cojobs: "Create, pause and close the jobs you post.",
   candidates: "People who applied to your jobs, ranked by how well they match.",
   ride: "Professionals whose profiles fit one of your jobs.",

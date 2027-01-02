@@ -96,6 +96,21 @@ function AdminMoved() {
 
 /** Screens that only make sense for a signed-in member. */
 const ACCOUNT_ROUTES = ["settings", "privacydata", "notifysettings", "security"];
+/** Tools that hold a member's own work. */
+const WORK_TOOLS: Record<string, string> = {
+  projects: "Projects",
+  backlog: "Backlog",
+  timeline: "Timeline",
+  files: "Files",
+  docs: "Docs",
+  sheets: "Sheets",
+  slides: "Slides",
+  repos: "GitHub",
+  quality: "Code review",
+  channels: "Channels",
+  meetings: "Meetings",
+  calls: "Calls",
+};
 /** Member-only screens shown inside the shell: a visitor sees what it is and signs in (never a load error). */
 export const MEMBER_ROUTES: Record<string, string> = {
   alerts: "Job alerts",
@@ -115,24 +130,13 @@ export const MEMBER_ROUTES: Record<string, string> = {
   contracts: "Contracts",
   earnings: "Payment records",
   copayments: "Payments to freelancers",
+  ...WORK_TOOLS,
 };
 
-function SignInFirst({ title }: { title: string }) {
-  return (
-    <Card c="rap-signin-first">
-      <div role="status" className="v2-empty">
-        <h1>{title}</h1>
-        <p>Sign in to see this. It&apos;s free to join.</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <Btn onClick={() => goRoute("login")}>Log in</Btn>
-          <Btn v="gray" onClick={() => goRoute("register")}>
-            Create account
-          </Btn>
-        </div>
-      </div>
-    </Card>
-  );
-}
+const VisitorScreen = lazy(() => import("./VisitorScreen"));
+/** A link that names or shares one document, board or meeting opens that screen, which has its own way in. */
+const ownLink = (route: string, id?: string | null) =>
+  route in WORK_TOOLS && ((!!id && id !== "new") || /[?&](link|token|invite|code)=/.test(window.location.hash));
 
 export const REG: Record<string, any> = {
   submissions: Deliveries,
@@ -344,8 +348,8 @@ function App() {
   };
   useEffect(() => {
     if (!user && !loading && (ACCOUNT_ROUTES.includes(loc.route) || loc.route in MEMBER_ROUTES))
-      rememberReturnTo(loc.route);
-  }, [user, loading, loc.route]);
+      rememberReturnTo(loc.id ? `${loc.route}/${encodeURIComponent(loc.id)}` : loc.route);
+  }, [user, loading, loc.route, loc.id]);
   useEffect(() => {
     const f = () => withViewTransition(() => setLoc((from) => moveTo(readRoute(), from)));
     window.addEventListener("hashchange", f);
@@ -379,8 +383,8 @@ function App() {
   const Page = REG[r] || NotFound;
   const firstRun = user?.has_professional_profile === false && !loc.id && (r === "feed" || r === "home");
   const screen =
-    !user && !loading && r in MEMBER_ROUTES ? (
-      <SignInFirst title={MEMBER_ROUTES[r]} />
+    !user && !loading && r in MEMBER_ROUTES && !ownLink(r, loc.id) ? (
+      <VisitorScreen key={r} route={r} title={MEMBER_ROUTES[r]} />
     ) : (
       <Page key={`${r}/${r === "network" ? window.location.hash : (loc.id ?? "")}`} go={go} />
     );
