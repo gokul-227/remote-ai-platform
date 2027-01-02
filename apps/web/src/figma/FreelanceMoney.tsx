@@ -66,7 +66,7 @@ function Payments({ start }: { start: Side }) {
   const failed = [contractsQ, txQ].filter((q) => q.error && !q.data);
   return (
     <div className="rap-ct rap-gig">
-      <TitleBand title={incoming ? "Payment records" : "Payments to freelancers"} tone="green" art="salary" />
+      <TitleBand title={incoming ? "Your earnings" : "Payments to freelancers"} tone="green" art="salary" />
       <div className="rap-co-tabs" role="group" aria-label="Which payments">
         <button type="button" aria-pressed={incoming} onClick={() => setSide("in")}>
           You earn

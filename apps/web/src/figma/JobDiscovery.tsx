@@ -20,6 +20,15 @@ export function savedFilters(params: Search["params"]) {
 }
 type Match = { job: ApiJob; status: string; overall_score: number; matching_skills: string[]; skill_score: number };
 
+/** Two grey lines where the links will be, so the card keeps its shape while it loads. */
+const Wait = ({ label }: { label: string }) => (
+  <div role="status" className="rap-lines-wait">
+    <span className="sr-only">{label}</span>
+    <i className="rap-skeleton" aria-hidden="true" />
+    <i className="rap-skeleton" aria-hidden="true" />
+  </div>
+);
+
 export function JobDiscovery({
   member,
   change,
@@ -52,7 +61,7 @@ export function JobDiscovery({
           <section>
             <h2>Recent job searches</h2>
             {loading ? (
-              "Loading saved searches…"
+              <Wait label="Loading saved searches…" />
             ) : error ? (
               <button onClick={retry}>Couldn’t load searches. Retry</button>
             ) : recent.length ? (
@@ -68,7 +77,7 @@ export function JobDiscovery({
           <section>
             <h2>Recommended for you</h2>
             {matches.loading ? (
-              "Finding matches…"
+              <Wait label="Finding matches…" />
             ) : matches.error ? (
               <button onClick={matches.reload}>Couldn’t load matches. Retry</button>
             ) : rows.length ? (
@@ -85,7 +94,10 @@ export function JobDiscovery({
             </section>
           )}
           {network.loading ? (
-            <section role="status">Checking your network…</section>
+            <section>
+              <h2>Hiring in your network</h2>
+              <Wait label="Checking your network…" />
+            </section>
           ) : network.error ? (
             <section>
               <button onClick={network.reload}>Couldn’t load network jobs. Retry</button>

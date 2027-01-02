@@ -159,6 +159,9 @@ export function Applications({ initial }: { initial?: string } = {}) {
   return (
     <Page
       title={tab === "Saved" ? "Saved jobs" : "Job tracker"}
+      tone={tab === "Saved" ? "orange" : "violet"}
+      art={tab === "Saved" ? "jobs" : "projects"}
+      act={<Btn onClick={() => visit("jobs")}>Find jobs</Btn>}
     >
       <div role="tablist" aria-label="Job tracker" className="rap-myjobs-tabs">
         {["Saved", ...Object.keys(TRACKER)].map((t) => (
@@ -235,6 +238,22 @@ export function Applications({ initial }: { initial?: string } = {}) {
                 </Btn>
               )}
               {x.status === "WITHDRAWN" && <Btn onClick={() => visit("jobdetail/" + encodeURIComponent(x.jobId))}>View job</Btn>}
+              {x.status === "INVITED" && expired(x) && <Tag t="gray">Invitation expired</Tag>}
+              {x.status === "INVITED" && !expired(x) && (
+                <>
+                  <Btn onClick={() => act(() => api.patch(`/applications/${x.id}/respond`, { accept: true }))}>
+                    Accept invitation
+                  </Btn>
+                  <Btn v="gray" onClick={() => setDeclining(x)}>
+                    Decline
+                  </Btn>
+                  {x.expires && (
+                    <span className="text-xs text-slate-500">
+                      Open until {new Date(x.expires).toLocaleDateString()}
+                    </span>
+                  )}
+                </>
+              )}
               {["OPENED", "EXTERNAL_APPLIED", "DECLINED"].includes(x.status) ?
                 <Btn v="gray" onClick={() => openJob(x.jobId)}>View job</Btn> :
               <Btn v="gray" onClick={() => setSelected(x)}>
@@ -255,22 +274,6 @@ export function Applications({ initial }: { initial?: string } = {}) {
                 >
                   Edit cover note
                 </Btn>
-              )}
-              {x.status === "INVITED" && expired(x) && <Tag t="gray">Invitation expired</Tag>}
-              {x.status === "INVITED" && !expired(x) && (
-                <>
-                  {x.expires && (
-                    <span className="text-xs text-slate-500">
-                      Open until {new Date(x.expires).toLocaleDateString()}
-                    </span>
-                  )}
-                  <Btn onClick={() => act(() => api.patch(`/applications/${x.id}/respond`, { accept: true }))}>
-                    Accept invitation
-                  </Btn>
-                  <Btn v="gray" onClick={() => setDeclining(x)}>
-                    Decline
-                  </Btn>
-                </>
               )}
             </div>
           </div>
