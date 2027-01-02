@@ -39,6 +39,7 @@ from app.domains.network.schemas import (
     MessageOut,
     SuggestionOut,
 )
+from app.domains.notifications.models import Notification
 from app.services.notifications import notify_user as send_notification
 
 router = APIRouter(tags=["Network"])
@@ -71,8 +72,11 @@ async def notify(
     kind: str,
     email_event_key: str | None = None,
     email_link: str | None = None,
+    link: str | None = None,
 ) -> None:
-    await send_notification(db, user_id, title, body, kind, email_event_key=email_event_key, email_link=email_link)
+    await send_notification(
+        db, user_id, title, body, kind, email_event_key=email_event_key, email_link=email_link, link=link
+    )
 
 
 async def user_summaries(db: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
@@ -251,6 +255,7 @@ async def send_connection(
         "New connection request",
         f"{current_user.full_name} wants to connect.",
         "connection_request",
+        link="invitations",
     )
     await db.flush()
     await db.flush()
@@ -287,6 +292,7 @@ async def update_connection(
         if data.status == "ACCEPTED"
         else f"{current_user.full_name} updated your connection request.",
         "connection_update",
+        link=f"member/{current_user.id}",
     )
     await db.flush()
     await db.flush()
@@ -554,13 +560,22 @@ async def send_message(
         if current_user.id == conversation.participant_one_id
         else conversation.participant_one_id
     )
-    await notify(
-        db,
-        recipient,
-        "New message",
-        f"{current_user.full_name} sent you a message.",
-        "message",
+    # Who and what in one line, so it can be answered from the notification. One unread
+    # notification per conversation: a new message refreshes it instead of adding another.
+    preview = f"{current_user.full_name}: {' '.join(data.content.split())[:140]}"
+    link = f"messenger/{conversation.id}"
+    unread = await db.scalar(
+        select(Notification).where(
+            Notification.user_id == recipient,
+            Notification.kind == "message",
+            Notification.link == link,
+            Notification.is_read.is_(False),
+        ).limit(1)
     )
+    if unread is not None:
+        unread.body, unread.created_at = preview, datetime.now(UTC)
+    else:
+        await notify(db, recipient, "New message", preview, "message", link=link)
     await db.flush()
     await db.refresh(message)
     await emit_analytics_event(db, "message_sent", current_user.id)

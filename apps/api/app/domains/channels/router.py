@@ -511,13 +511,13 @@ async def post_message(
     preview = f"{current_user.full_name or 'Someone'}: {payload.body[:140]}"
     for uid in mentioned:
         if prefs.get(uid, "MENTIONS") != "NOTHING":
-            await notify_user(db, uid, f"Mentioned in #{ch.name}", preview, "channel")
+            await notify_user(db, uid, f"Mentioned in #{ch.name}", preview, "channel", link=f"channels/{ch.id}")
     if payload.parent_id is None:
         for uid, level in prefs.items():
             if level == "ALL" and uid != current_user.id and uid not in mentioned:
                 member = await db.get(User, uid)
                 if member is not None and await _has_access(db, ch, member):
-                    await notify_user(db, uid, f"New in #{ch.name}", preview, "channel")
+                    await notify_user(db, uid, f"New in #{ch.name}", preview, "channel", link=f"channels/{ch.id}")
     return (await _messages_out(db, [msg], current_user.id))[0]
 
 

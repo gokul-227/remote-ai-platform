@@ -1305,6 +1305,7 @@ async def add_share(
         await notify_user(
             db, principal_id, "Shared with you",
             f"{user.full_name or 'Someone'} shared “{node.name}”.", "file_shared",
+            link=f"files?file={node.id}",
         )
     return (await _named_shares(db, [share]))[0]
 
@@ -1418,6 +1419,7 @@ async def add_file_comment(
         await notify_user(
             db, node.owner_id, f"New comment on “{node.name}”",
             f"{user.full_name or 'Someone'}: {text[:200]}", "file_shared",
+            link=f"files?file={node.id}",
         )
     return {"created": True}
 
@@ -1506,6 +1508,7 @@ async def request_file_review(
     await notify_user(
         db, reviewer.id, "A file needs your approval",
         f"{user.full_name or 'Someone'} asks you to check “{node.name}”.", "file_shared",
+        link=f"files?file={node.id}",
     )
     return {"id": str(row.id), **row.payload}
 
@@ -1567,5 +1570,6 @@ async def decide_file_review(
         await notify_user(
             db, row.actor_id, "Answer on your file",
             f"{user.full_name or 'Someone'} {answer} “{node.name}”.", "file_shared",
+            link=f"files?file={node.id}",
         )
     return {"decision": body.decision}

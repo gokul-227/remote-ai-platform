@@ -10,6 +10,7 @@ class NotificationOut(BaseModel):
     title: str
     body: str
     kind: str
+    link: str | None = None  # app address of the exact thing, without "#"
     is_read: bool
     created_at: str  # ISO-8601, as the web app has always received it
 

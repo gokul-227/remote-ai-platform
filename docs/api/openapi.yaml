@@ -27671,6 +27671,16 @@ components:
           type: integer
           title: Total Files
           default: 0
+        total_tasks:
+          type: integer
+          title: Total Tasks
+          default: 0
+        tasks:
+          items:
+            $ref: '#/components/schemas/SearchHit'
+          type: array
+          title: Tasks
+          default: []
         posts:
           items:
             $ref: '#/components/schemas/SearchHit'
@@ -31662,6 +31672,11 @@ components:
         kind:
           type: string
           title: Kind
+        link:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Link
         is_read:
           type: boolean
           title: Is Read
