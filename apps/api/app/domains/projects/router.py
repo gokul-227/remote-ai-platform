@@ -1049,7 +1049,7 @@ async def create_task(
     db.add(task)
     await db.flush()
     await _watch(db, task.id, current_user.id)
-    await record_activity(db, project.id, current_user.id, "TASK_CREATED", {"title": task.title})
+    await record_activity(db, project.id, current_user.id, "TASK_CREATED", {"task_id": str(task.id), "title": task.title})
     await _tell_assignee(db, task, project, current_user)
     return task
 

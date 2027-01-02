@@ -2296,7 +2296,3 @@
   }
 }
 /* Subscript and superscript tools: the x₂ / x² glyph is drawn by CSS so the button is named by its label only. */
-.rap-of-script::before { content: "x"; }
-.rap-of-script::after { content: "2"; font-size: .65em; position: relative; }
-.rap-of-script[data-script="sub"]::after { top: .35em; }
-.rap-of-script[data-script="sup"]::after { top: -.5em; }

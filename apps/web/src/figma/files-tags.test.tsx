@@ -71,7 +71,10 @@ const select = (name: string) => fireEvent.click(screen.getByRole("button", { na
 
 it("lets only the owner edit tags, and filters by a tag on the server", async () => {
   render(<Files />);
-  expect(await screen.findByRole("img", { name: "Tags: Client" })).toBeVisible();
+  expect(await screen.findByRole("button", { name: "Brief" })).toHaveAttribute(
+    "aria-description",
+    expect.stringContaining("Tags: Client"),
+  );
   expect(screen.getByRole("button", { name: "Edit tags" })).toBeDisabled();
   select("Shared brief");
   expect(screen.getByRole("button", { name: "Edit tags" })).toBeDisabled();
