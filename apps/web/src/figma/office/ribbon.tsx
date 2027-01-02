@@ -426,7 +426,7 @@ export function Zoom({ value, onChange }: { value: number; onChange: (v: number)
       <button type="button" aria-label="Zoom in" onClick={() => set(value + 10)} disabled={value >= 200}>
         +
       </button>
-      <button type="button" aria-label="Reset zoom" onClick={() => onChange(100)}>
+      <button type="button" aria-label={`${value}%, reset zoom`} title="Reset zoom" onClick={() => onChange(100)}>
         {value}%
       </button>
     </span>

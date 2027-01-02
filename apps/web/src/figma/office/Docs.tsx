@@ -848,21 +848,15 @@ function DocRibbon({
                     active={s.sub}
                     disabled={off}
                     on={run((c) => c.unsetSuperscript().toggleSubscript())}
-                  >
-                    <span>
-                      x<sub>2</sub>
-                    </span>
-                  </Tool>
+                    icon="subscript"
+                  />
                   <Tool
                     label="Superscript"
                     active={s.sup}
                     disabled={off}
                     on={run((c) => c.unsetSubscript().toggleSuperscript())}
-                  >
-                    <span>
-                      x<sup>2</sup>
-                    </span>
-                  </Tool>
+                    icon="superscript"
+                  />
                   <ColorPop
                     label="Highlight colour"
                     none="No highlight"

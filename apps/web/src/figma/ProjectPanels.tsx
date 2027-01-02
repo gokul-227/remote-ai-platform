@@ -195,11 +195,14 @@ export function ActivityPanel({
   people,
   items,
   onOpen,
+  bare = false,
 }: {
   projectId: string;
   people: People;
   items: Issue[];
   onOpen: (id: string) => void;
+  /** Shown as its own page: the page title already says Activity. */
+  bare?: boolean;
 }) {
   const { user } = useAuth();
   const [limit, setLimit] = useState(50);
@@ -216,7 +219,7 @@ export function ActivityPanel({
     <section className="rap-pg-panel" aria-label="Activity">
       <header>
         <div>
-          <h2>Activity</h2>
+          {!bare && <h2>Activity</h2>}
           <p>Everything that changed in this project, newest first.</p>
         </div>
         <select
@@ -242,10 +245,18 @@ export function ActivityPanel({
               .filter((a) => day(a.created_at) === d)
               .map((a) => {
                 const p = a.payload ?? {};
-                const item = items.find(
-                  (i) => i.id === p.task_id || (a.action === "TASK_CREATED" && i.title === p.title),
-                );
+                // Older creation events only carry a title. Never guess between namesakes.
+                const matches = p.task_id
+                  ? items.filter((i) => i.id === p.task_id)
+                  : items.filter((i) => a.action === "TASK_CREATED" && i.title === p.title);
+                const item = matches.length === 1 ? matches[0] : undefined;
                 const status = typeof p.status === "string" ? p.status : "";
+                // A member change names the person when they are known here.
+                const member = typeof p.user_id === "string" && p.user_id !== a.actor_id ? p.user_id : "";
+                const text =
+                  member && /^MEMBER_(ADDED|REMOVED)$/.test(a.action)
+                    ? activityText(a.action).replace("someone", member === user?.id ? "you" : people[member] ? displayName(people[member]) : "someone")
+                    : activityText(a.action);
                 const about = [p.name, item ? "" : p.title].find((x) => typeof x === "string" && x) as
                   string | undefined;
                 return (
@@ -253,7 +264,7 @@ export function ActivityPanel({
                     <Av name={who(a.actor_id)} s={40} src={a.actor_id ? people[a.actor_id]?.avatar_url : null} />
                     <div>
                       <p>
-                        <b>{who(a.actor_id)}</b> {activityText(a.action)}{" "}
+                        <b>{who(a.actor_id)}</b> {text}{" "}
                         {item && (
                           <button type="button" onClick={() => onOpen(item.id)}>
                             {item.key} {item.title}

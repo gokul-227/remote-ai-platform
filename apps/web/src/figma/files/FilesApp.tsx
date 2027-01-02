@@ -522,14 +522,28 @@ export function Files() {
           {inline(e)}
         </>
       ) : (
-        <button type="button" {...rowProps(e)}>
+        <button
+          type="button"
+          {...rowProps(e)}
+          // Named by its visible name (the picture and the size are hidden), so what is seen is what is said.
+          aria-label={undefined}
+          aria-description={[
+            e.size !== null ? fmtSize(e.size) : timeAgo(e.updated),
+            e.tags.length ? `Tags: ${e.tags.map((t) => t.name).join(", ")}` : "",
+          ]
+            .filter(Boolean)
+            .join(". ")}
+        >
           <Art e={e} />
           <span className="rap-fl-name">
-            <TagDots tags={e.tags} />
+            <span aria-hidden>
+              <TagDots tags={e.tags} />
+            </span>
             {e.name}
             {e.starred && <Ic n="star" s={13} c="rap-fl-star" />}
           </span>
-          <small>{e.size !== null ? fmtSize(e.size) : timeAgo(e.updated)}</small>
+          {/* The name is the label; size or age is read as the description. */}
+          <small aria-hidden>{e.size !== null ? fmtSize(e.size) : timeAgo(e.updated)}</small>
         </button>
       )}
       {more(e)}

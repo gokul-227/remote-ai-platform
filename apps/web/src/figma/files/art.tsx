@@ -81,7 +81,8 @@ function ImageArt({ e }: { e: Entry }) {
 /** The picture for any row: folder, image, document page or file. */
 export function Art({ e, big }: { e: Entry; big?: boolean }) {
   return (
-    <span className={cx("rap-fl-art", big && "is-big")}>
+    // A picture of the item: its name is said by the row it sits in.
+    <span className={cx("rap-fl-art", big && "is-big")} aria-hidden>
       {e.kind === "folder" ? (
         <FolderArt shared={!e.mine} />
       ) : e.doc ? (
