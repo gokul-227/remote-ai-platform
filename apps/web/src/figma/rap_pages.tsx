@@ -532,6 +532,7 @@ export function Search() {
           </label>
           <input
             id="rap-search-page-q"
+            onFocus={(event) => event.currentTarget.select()}
             type="search"
             value={draft}
             onChange={(e) => {
