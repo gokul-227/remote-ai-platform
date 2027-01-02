@@ -53,3 +53,16 @@ it("offers a job application's cover note for editing, not a freelance proposal 
   expect(await screen.findByRole("button", { name: "Edit cover note" })).toBeInTheDocument();
   expect(screen.queryByText(/proposal/i)).toBeNull();
 });
+
+it("shows a scheduled interview without losing the submitted note controls", async () => {
+  get.mockImplementation((path: string) => Promise.resolve({
+    headers: {},
+    data: path === "/applications/me" ? [{
+      ...app("1", "SUBMITTED"), next_interview_at: "2030-01-01T10:00:00Z",
+    }] : [],
+  }));
+  render(<Applications />);
+  expect(await screen.findByText("Role 1")).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "Interview 1" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByText("Edit cover note")).toBeInTheDocument();
+});

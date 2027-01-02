@@ -98,13 +98,16 @@ export function Applications({ initial }: { initial?: string } = {}) {
     jobId: a.job.id,
     title: a.job.title,
     company: a.job.company_name || "Company",
-    status: a.application.status,
+    status: a.next_interview_at && ["SUBMITTED", "APPLIED", "REVIEWING"].includes(a.application.status)
+      ? "SHORTLISTED" : a.application.status,
+    originalStatus: a.application.status,
+    interview: a.next_interview_at as string | null,
     note: a.application.cover_note || "",
     expires: a.application.invite_expires_at as string | null,
   }));
   const external = useApi<{ id: string; title: string; company: string; status: string }[]>("/applications/external");
   for (const item of external.data ?? []) {
-    if (item.status) rows.push({ ...item, jobId: item.id, note: "", expires: null });
+    if (item.status) rows.push({ ...item, originalStatus: item.status, interview: null, jobId: item.id, note: "", expires: null });
   }
   const [declining, setDeclining] = useState<any>(null);
   const [declineReason, setDeclineReason] = useState("NOT_INTERESTED");
@@ -187,12 +190,15 @@ export function Applications({ initial }: { initial?: string } = {}) {
               <span className={cx("rap-status-pill", statusTone(x.status))}>{statusLabel(x.status)}</span>
             </div>
             <Path status={x.status} />
-            <p className="rap-track-next">{nextStep(x.status, x.company)}</p>
+            <p className="rap-track-next">{x.interview && x.status === "SHORTLISTED" ?
+              <strong>Interview · <time dateTime={x.interview}>{new Date(x.interview).toLocaleString(undefined, {
+                dateStyle: "medium", timeStyle: "short",
+              })}</time></strong> : nextStep(x.status, x.company)}</p>
             <div className="rap-track-actions">
               {x.status === "WITHDRAWN" && <Btn onClick={() => visit("jobdetail/" + encodeURIComponent(x.jobId))}>View job</Btn>}
               {["OPENED", "EXTERNAL_APPLIED", "DECLINED"].includes(x.status) ?
                 <Btn v="gray" onClick={() => openJob(x.jobId)}>View job</Btn> :
-              <Btn v="gray" onClick={() => setSelected(x)}>
+              <Btn v={x.interview ? undefined : "gray"} onClick={() => setSelected(x)}>
                 View details
               </Btn>}
               {!["OPENED", "EXTERNAL_APPLIED", "DECLINED", "WITHDRAWN", "REJECTED", "ACCEPTED", "INVITED"].includes(x.status) && (
@@ -200,7 +206,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
                   Withdraw
                 </Btn>
               )}
-              {["SUBMITTED", "APPLIED"].includes(x.status) && (
+              {["SUBMITTED", "APPLIED"].includes(x.originalStatus) && (
                 <Btn
                   v="gray"
                   onClick={() => {
@@ -245,9 +251,9 @@ export function Applications({ initial }: { initial?: string } = {}) {
             <h2>{selected.title}</h2>
             <p className="my-2 text-slate-500">{selected.company}</p>
             <span className={cx("rap-status-pill", statusTone(selected.status))}>{statusLabel(selected.status)}</span>
+            <InterviewList applicationId={String(selected.id)} />
             <h3 className="mt-5">Your cover note</h3>
             <p className="my-3 text-slate-600">{selected.note || "No cover note attached."}</p>
-            <InterviewList applicationId={String(selected.id)} />
             {selected.status !== "WITHDRAWN" && <InterviewPrepPanel applicationId={String(selected.id)} />}
             {selected.status !== "WITHDRAWN" && <MockInterviewPanel applicationId={String(selected.id)} />}
             <p className="rounded-lg bg-brand-soft p-3 text-sm">

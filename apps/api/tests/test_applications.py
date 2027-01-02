@@ -51,7 +51,8 @@ async def test_application_status_lifecycle(client: AsyncClient):
 
     # A-15: My applications carries the public job, never its internal columns.
     [mine] = (await client.get("/api/v1/applications/me", headers=headers)).json()
-    assert set(mine) == {"application", "job"}
+    assert set(mine) == {"application", "job", "next_interview_at"}
+    assert mine["next_interview_at"] is None
     assert mine["application"]["id"] == application_id
     assert mine["job"]["title"] == "Python Engineer"
     assert not {"dedup_key", "is_deleted", "deleted_at", "last_seen_at"} & set(mine["job"])

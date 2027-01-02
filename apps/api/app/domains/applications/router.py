@@ -29,6 +29,7 @@ from app.domains.companies.models import HIRING_ROLES, CompanyProfile
 from app.domains.engineers.models import EngineerProfile
 from app.domains.jobs.models import JobPost
 from app.domains.matching.models import JobMatch
+from app.domains.meetings.models import Meeting, MeetingParticipant
 from app.domains.network.router import notify
 
 router = APIRouter(prefix="/applications", tags=["Applications"])
@@ -164,7 +165,25 @@ async def list_applications(
         .offset(skip)
         .limit(limit)
     )
-    return [{"application": application, "job": job} for application, job in result.all()]
+    rows = result.all()
+    if not rows:
+        return []
+    upcoming = await db.execute(
+        select(Meeting.application_id, func.min(Meeting.starts_at))
+        .join(MeetingParticipant, MeetingParticipant.meeting_id == Meeting.id)
+        .where(
+            Meeting.application_id.in_([application.id for application, _ in rows]),
+            MeetingParticipant.user_id == current_user.id,
+            Meeting.status == "SCHEDULED",
+            Meeting.ends_at > datetime.now(UTC),
+        )
+        .group_by(Meeting.application_id)
+    )
+    times = dict(upcoming.all())
+    return [
+        {"application": application, "job": job, "next_interview_at": times.get(application.id)}
+        for application, job in rows
+    ]
 
 
 @router.get("/me/allowance", response_model=ApplicationAllowanceOut)

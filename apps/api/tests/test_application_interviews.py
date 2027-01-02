@@ -89,11 +89,20 @@ async def test_schedule_without_a_connection_and_both_sides_see_it(client: Async
     assert all(len(line.encode()) <= 75 for line in text.split("\r\n"))
     assert (await client.get(f"/api/v1/meetings/{body['id']}/ics", headers=h(stranger))).status_code == 404
 
+    async def tracker_time():
+        response = await client.get("/api/v1/applications/me", headers=h(candidate))
+        # SQLite drops the UTC offset on aggregate timestamps.
+        value = response.json()[0]["next_interview_at"]
+        return value.removesuffix("Z") if value else None
+
+    assert await tracker_time() == body["starts_at"].removesuffix("Z")
     # Reschedule and cancel through the meeting routes.
     moved = await client.patch(f"/api/v1/meetings/{body['id']}", headers=h(owner), json=_when(48))
     assert moved.status_code == 200, moved.text
+    assert await tracker_time() == moved.json()["starts_at"].removesuffix("Z")
     cancelled = await client.post(f"/api/v1/meetings/{body['id']}/cancel", headers=h(owner))
     assert cancelled.json()["status"] == "CANCELLED"
+    assert await tracker_time() is None
     ics = await client.get(f"/api/v1/meetings/{body['id']}/ics", headers=h(candidate))
     assert "STATUS:CANCELLED" in ics.text
 
