@@ -1,0 +1,44 @@
+/* Empty and error states, one look everywhere: a drawing of the place in its colour, a 30px title, one
+   plain sentence, one button. Loaded last so it wins over the older per-screen empty styles. */
+:root:root :has(> .rap-empty-drawing) { --es-fg: var(--rap-cat-blue-fg, #0757e0); --es-soft: var(--rap-cat-blue-soft, #e6efff); }
+:root:root :has(> .rap-empty-drawing[data-cat="violet"]) { --es-fg: var(--rap-cat-violet-fg, #6d28d9); --es-soft: var(--rap-cat-violet-soft, #efe7ff); }
+:root:root :has(> .rap-empty-drawing[data-cat="emerald"]) { --es-fg: var(--rap-cat-emerald-fg, #047857); --es-soft: var(--rap-cat-emerald-soft, #dcf5ea); }
+:root:root :has(> .rap-empty-drawing[data-cat="amber"]) { --es-fg: var(--rap-cat-amber-fg, #b45309); --es-soft: var(--rap-cat-amber-soft, #fff1dc); }
+:root:root :has(> .rap-empty-drawing[data-cat="rose"]) { --es-fg: var(--rap-cat-rose-fg, #be123c); --es-soft: var(--rap-cat-rose-soft, #ffe4ec); }
+:root:root :has(> .rap-empty-drawing[data-cat="cyan"]) { --es-fg: var(--rap-cat-cyan-fg, #0e7490); --es-soft: var(--rap-cat-cyan-soft, #dcf6fb); }
+
+:root:root :has(> .rap-empty-drawing) {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; max-width: none; min-height: 0; margin: 0; padding: clamp(28px, 4vw, 48px) clamp(18px, 3vw, 40px);
+  border: 0; border-radius: 32px; text-align: center; color: var(--rap-text, #0a1c4a);
+  background: radial-gradient(70% 60% at 50% 0%, color-mix(in srgb, var(--es-soft) 90%, transparent), transparent), var(--rap-surface, #fff);
+  animation: rap-es-in .4s var(--rap-ease-glide, ease-out) both;
+}
+:root:root :has(> .rap-empty-drawing)::after { content: none; }
+:root:root .rap-card:has(> :is(.v2-empty, .rap-st-empty) > .rap-empty-drawing) { padding: 0; border: 0; background: none; box-shadow: none; }
+.rap-empty-drawing { display: grid; place-items: center; width: min(320px, 86%); margin: 0 auto 6px; padding: 14px; border-radius: 30px; background: linear-gradient(150deg, var(--es-soft), color-mix(in srgb, var(--es-soft) 40%, var(--rap-surface, #fff))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--es-fg) 12%, transparent); }
+.rap-empty-drawing > svg { display: block; width: 100%; height: auto; animation: rap-es-float 6s ease-in-out infinite; }
+:root:root :has(> .rap-empty-drawing) > :is(h1, h2, h3, .rap-st-title) { margin: 6px 0 0; max-width: 24ch; font-size: clamp(24px, 2.6vw, 30px); font-weight: 800; line-height: 1.12; letter-spacing: -.035em; text-wrap: balance; color: var(--rap-text, #0a1c4a); }
+:root:root :has(> .rap-empty-drawing) > :is(p, .rap-st-text) { margin: 0; max-width: 46ch; font-size: 17px; line-height: 1.5; color: var(--rap-text-2, #50607f); }
+:root:root :has(> .rap-empty-drawing) :is(> button, > .rap-st-actions > button, > div > button, > a) { min-height: 52px; padding-inline: 24px; border-radius: 16px; font-size: 17px; font-weight: 750; }
+:root:root :has(> .rap-empty-drawing) > :is(button, .mt-4, .rap-st-actions, div) { margin-top: 10px; }
+@keyframes rap-es-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes rap-es-float { 50% { transform: translateY(-5px); } }
+
+/* Errors: a clear card with what happened and one way on. */
+:root:root .rap-st-error { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 16px; padding: 18px 20px; border: 0; border-radius: 24px; background: color-mix(in srgb, #e11d48 9%, var(--rap-surface, #fff)); animation: rap-es-in .3s var(--rap-ease-glide, ease-out) both; }
+:root:root .rap-st-error .rap-st-icon-error { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 17px; color: #fff; background: linear-gradient(135deg, #e11d48, #f97316); }
+:root:root .rap-st-error .rap-st-title { font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: var(--rap-text, #0a1c4a); }
+:root:root .rap-st-error .rap-st-text { font-size: 16px; color: var(--rap-text-2, #50607f); }
+:root:root .rap-st-error > button { min-height: 46px; padding-inline: 18px; border-radius: 14px; font-size: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root :has(> .rap-empty-drawing), .rap-empty-drawing > svg, :root:root .rap-st-error { animation: none !important; }
+}
+:root:root :has(> .rap-empty-drawing) button { min-height: 52px; padding-inline: 24px; border-radius: 16px; font-size: 17px; font-weight: 750; }
+:root:root :has(> .rap-empty-drawing) :is(.rap-st-actions, .rap-friendly-empty-action, .flex) { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+:root[data-theme="dark"] .rap-empty-drawing { background: linear-gradient(150deg, color-mix(in srgb, var(--es-fg) 34%, #0b1733), #10204a); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--es-fg) 40%, transparent), 0 18px 40px -24px color-mix(in srgb, var(--es-fg) 70%, transparent); }
+@media (max-width: 640px) {
+  .rap-empty-drawing { width: min(210px, 62%); padding: 10px; border-radius: 24px; }
+  :root:root :has(> .rap-empty-drawing) { padding: 24px 16px; gap: 8px; }
+}

@@ -128,10 +128,24 @@ export function Companies() {
       {list.data && !list.error && !rows.length && (
         <EmptyState
           icon="building"
-          title={narrowed ? "No company matches" : "No companies yet"}
-          text={narrowed ? "Try another word, or look at all of them." : "Open roles are in Jobs."}
+          title={
+            only === "mine" && !term
+              ? "You don’t follow any company yet"
+              : narrowed
+                ? "No company matches"
+                : "No companies yet"
+          }
+          text={
+            only === "mine" && !term
+              ? "Follow a company to hear when it posts a job."
+              : narrowed
+                ? "Try another word, or look at all of them."
+                : "Open roles are in Jobs."
+          }
           action={
-            narrowed ? (
+            only === "mine" && !term ? (
+              <Btn onClick={() => setOnly("all")}>Find companies to follow</Btn>
+            ) : narrowed ? (
               <Btn
                 onClick={() => {
                   setQ("");

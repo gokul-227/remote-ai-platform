@@ -303,10 +303,15 @@ export function Art({ name, className }: { name: ArtName; className?: string }) 
       // eslint-disable-next-line @next/next/no-img-element -- pre-sized AVIF; the head has a fixed height, so no shift
       <img className="rap-head-photo" data-art={name} src={`${headPhoto(name)}-1280.avif`} srcSet={`${headPhoto(name)}-640.avif 640w, ${headPhoto(name)}-1280.avif 1200w`} sizes="(max-width: 720px) 100vw, 1100px" alt="" decoding="async" />
     );
+  // Empty screens draw their own place (a job card, a board, a chat) in the place's colour: a picture of
+  // the thing itself, never a stock photo.
   if (className?.includes("rap-empty-art"))
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- fills the empty state's card behind its words
-      <img className="rap-empty-photo" data-art={name} src={`${headPhoto(name)}-640.avif`} srcSet={`${headPhoto(name)}-640.avif 640w, ${headPhoto(name)}-1280.avif 1200w`} sizes="(max-width: 720px) 100vw, 900px" alt="" loading="lazy" decoding="async" />
+      <span className="rap-empty-drawing" data-art={name} data-cat={PLACE_CAT[name] ?? "blue"} aria-hidden="true">
+        <svg className="rap-art" viewBox="0 0 360 220" width="360" height="220" focusable="false">
+          {SCENES[name]()}
+        </svg>
+      </span>
     );
   return (
     <svg className={className ? `rap-art ${className}` : "rap-art"} viewBox="0 0 360 220" width="360" height="220"
