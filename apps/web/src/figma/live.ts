@@ -72,6 +72,18 @@ export function displayName(p: Named | string): string {
   return n && n !== PLACEHOLDER_NAME ? n : UNNAMED;
 }
 
+/** Someone's name in a sentence, or `fallback` ("the client") while they have no name. */
+export function nameOr(p: Named | string, fallback: string): string {
+  const n = displayName(p);
+  return n === UNNAMED ? fallback : n;
+}
+
+/** How to address someone in a button: their first name, or `fallback` while they have no name. */
+export function firstName(p: Named | string, fallback: string): string {
+  const n = displayName(p);
+  return n === UNNAMED ? fallback : n.split(" ")[0];
+}
+
 /** True while the signed-in member still has the placeholder name. */
 export function needsName(p: Named): boolean {
   return displayName(p) === UNNAMED;

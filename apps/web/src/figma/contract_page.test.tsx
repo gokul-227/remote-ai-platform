@@ -140,3 +140,34 @@ it("shows the day once for an event that ends the same day", () => {
   expect(same.match(/2026/g)).toHaveLength(1);
   expect(rangeLabel("2026-03-04T10:00:00", "2026-03-05T11:30:00").match(/2026/g)).toHaveLength(2);
 });
+
+it("reads the price and currency a proposal starts with", async () => {
+  const { priceOf } = await import("./ContractPages");
+  expect(priceOf("Fixed price: $1800\n\nHello")).toEqual({ type: "FIXED", amount: 1800, currency: "USD" });
+  expect(priceOf("Proposed rate: EUR 60.5/hr")).toEqual({ type: "HOURLY", amount: 60.5, currency: "EUR" });
+  expect(priceOf("Hello, I can help")).toBeNull();
+});
+
+it("answers a fresh proposal with an offer filled from it", () => {
+  window.location.hash = "#contracts?hire=w1";
+  lists["/applications/company"] = [
+    {
+      application: { status: "SUBMITTED", cover_note: "Fixed price: $1800\n\nI can start Monday." },
+      candidate: { id: "w1", full_name: "Rae Worker" },
+      job: { title: "Landing page", description: "Design and build" },
+    },
+  ];
+  render(<Contracts />);
+  expect(screen.getByRole("option", { name: "Rae Worker — Landing page" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Use their proposal" }));
+  expect(screen.getByLabelText("Contract title")).toHaveValue("Landing page");
+  expect(screen.getByLabelText("Scope of work")).toHaveValue("Design and build");
+  expect(screen.getByLabelText("Currency")).toHaveValue("USD");
+});
+
+it("names an unnamed partner by their part in the contract", async () => {
+  const { nextStep } = await import("./ContractPages");
+  const c = { id: "c", title: "T", status: "ACTIVE", client_id: "me", worker_id: "w", worker: { id: "w", full_name: "" },
+    milestones: [{ id: "m", title: "Build", amount: 1, status: "IN_PROGRESS" }] } as never;
+  expect(nextStep(c, "me").text).toBe("The professional is working on “Build”");
+});

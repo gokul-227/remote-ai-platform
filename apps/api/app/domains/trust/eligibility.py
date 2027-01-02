@@ -38,6 +38,29 @@ async def counting_review_ids(
     """The ids of `reviews` that count toward the trust score."""
     if not reviews:
         return set()
+    counting: set[uuid.UUID] = set()
+    # A review left on a finished contract counts when it is between that contract's two parties.
+    on_contracts = [r for r in reviews if r.contract_id is not None]
+    if on_contracts:
+        contracts_by_id = {
+            c.id: c
+            for c in (
+                await db.execute(
+                    select(Contract).where(
+                        Contract.id.in_({r.contract_id for r in on_contracts}),
+                        Contract.is_deleted.is_(False),
+                        Contract.status.in_(COUNTING_CONTRACT_STATUSES),
+                    )
+                )
+            ).scalars()
+        }
+        for r in on_contracts:
+            c = contracts_by_id.get(r.contract_id) if r.contract_id else None
+            if c and {r.reviewer_id, r.reviewee_id} == {c.client_id, c.worker_id}:
+                counting.add(r.id)
+    reviews = [r for r in reviews if r.project_id is not None]
+    if not reviews:
+        return counting
     project_ids = {r.project_id for r in reviews}
     projects = {
         p.id: p
@@ -86,9 +109,8 @@ async def counting_review_ids(
     ):
         hired.add((company_id, applicant))
 
-    counting: set[uuid.UUID] = set()
     for review in reviews:
-        found = projects.get(review.project_id)
+        found = projects.get(review.project_id) if review.project_id else None
         if found is None:
             continue
         project = found

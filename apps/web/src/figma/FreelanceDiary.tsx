@@ -129,12 +129,23 @@ function MemberDiary({ memberId }: { memberId?: string }) {
         <EmptyState
           icon="diary"
           title="No time logged yet"
-          text={tasks.length ? "Log the first hours on your task." : "Accept an offer first. Then log your hours here."}
+          text={
+            tasks.length
+              ? "Log the first hours on your task."
+              : "Hours are logged on project tasks. When a client gives you a task, log your time here. Contract steps are tracked on the contract."
+          }
           action={
             tasks.length ? (
               <Btn onClick={() => setLogging(true)}>Log time</Btn>
             ) : (
               <Btn onClick={() => goRoute("taskmarket")}>See your offers</Btn>
+            )
+          }
+          secondary={
+            !tasks.length && (
+              <Btn v="gray" onClick={() => goRoute("contracts")}>
+                Contracts
+              </Btn>
             )
           }
         />

@@ -124,6 +124,7 @@ async def get_user_reviews(
         ProjectReviewResponse(
             id=r.id,
             project_id=r.project_id,
+            contract_id=r.contract_id,
             reviewer_id=r.reviewer_id,
             reviewee_id=r.reviewee_id,
             reviewer=_reviewer_summary(reviewers[r.reviewer_id])

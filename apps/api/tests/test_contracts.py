@@ -221,3 +221,64 @@ async def test_the_client_hears_once_when_the_professional_signs_first(
         await client.post(f"/api/v1/contracts/{made.json()['id']}/sign", headers=worker_headers)
     titles = (await db.scalars(select(Notification.title).where(Notification.user_id == test_user.id))).all()
     assert titles.count("Your signature is needed") == 1
+
+
+@pytest.mark.asyncio
+async def test_parties_review_each_other_on_a_finished_contract(
+    client: AsyncClient, test_user: User, auth_headers: dict[str, str], db: AsyncSession
+):
+    test_user.role = UserRole.COMPANY
+    await db.commit()
+    worker = await client.post(
+        "/api/v1/auth/register",
+        json={"email": "worker_review@example.com", "password": "Password123!", "full_name": "Rae Worker", "role": "ENGINEER"},
+    )
+    worker_id = worker.json()["user"]["id"]
+    worker_headers = {"Authorization": f"Bearer {worker.json()['access_token']}"}
+    made = await client.post(
+        "/api/v1/contracts",
+        headers=auth_headers,
+        json={"worker_id": worker_id, "title": "Landing page", "scope_description": "Design and build",
+              "rate_type": "FIXED", "rate_amount": 900, "currency": "USD",
+              "milestones": [{"title": "Build", "amount": 900}]},
+    )
+    contract_id = made.json()["id"]
+    milestone_id = made.json()["milestones"][0]["id"]
+
+    # Not before the work is finished.
+    early = await client.post(f"/api/v1/contracts/{contract_id}/reviews", headers=auth_headers, json={"rating": 5, "comment": "Great"})
+    assert early.status_code == 409
+
+    for headers in (auth_headers, worker_headers):
+        assert (await client.post(f"/api/v1/contracts/{contract_id}/sign", headers=headers)).status_code == 200
+    for headers, state in ((worker_headers, "DELIVERED"), (auth_headers, "APPROVED")):
+        moved = await client.patch(f"/api/v1/contracts/{contract_id}/milestones/{milestone_id}/status", headers=headers, json={"status": state})
+        assert moved.status_code == 200, moved.text
+    assert (await client.post(f"/api/v1/contracts/{contract_id}/complete", headers=auth_headers)).status_code == 200
+
+    by_client = await client.post(f"/api/v1/contracts/{contract_id}/reviews", headers=auth_headers, json={"rating": 5, "comment": "On time"})
+    assert by_client.status_code == 201, by_client.text
+    assert (by_client.json()["reviewee_id"], by_client.json()["counts_toward_trust"]) == (worker_id, True)
+    twice = await client.post(f"/api/v1/contracts/{contract_id}/reviews", headers=auth_headers, json={"rating": 1, "comment": "Again"})
+    assert twice.status_code == 409
+    by_worker = await client.post(f"/api/v1/contracts/{contract_id}/reviews", headers=worker_headers, json={"rating": 4, "comment": "Clear brief"})
+    assert by_worker.status_code == 201
+    assert by_worker.json()["reviewee_id"] == str(test_user.id)
+
+    listed = (await client.get(f"/api/v1/contracts/{contract_id}/reviews", headers=worker_headers)).json()
+    assert sorted(r["rating"] for r in listed) == [4, 5]
+    # The review shows on the worker's reputation and counts toward their score.
+    reputation = (await client.get(f"/api/v1/projects/reputation/{worker_id}", headers=auth_headers)).json()
+    assert (reputation["average_rating"], reputation["rating_count"]) == (5, 1)
+    assert "contract_id" not in reputation["reviews"][0]  # only the person reviewed sees where it came from
+    own = (await client.get(f"/api/v1/projects/reputation/{worker_id}", headers=worker_headers)).json()
+    assert own["reviews"][0]["contract_id"] == contract_id
+
+    # Someone outside the contract can neither read nor write its reviews.
+    outsider = await client.post(
+        "/api/v1/auth/register",
+        json={"email": "outsider_review@example.com", "password": "Password123!", "full_name": "Out", "role": "ENGINEER"},
+    )
+    out_headers = {"Authorization": f"Bearer {outsider.json()['access_token']}"}
+    assert (await client.get(f"/api/v1/contracts/{contract_id}/reviews", headers=out_headers)).status_code == 404
+    assert (await client.post(f"/api/v1/contracts/{contract_id}/reviews", headers=out_headers, json={"rating": 1, "comment": "x"})).status_code == 404

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
-import { goRoute, splitRunInHeadings, displayName } from "./live";
+import { goRoute, splitRunInHeadings, displayName, nameOr } from "./live";
 import { Ic, Btn, Modal, cx, Field, inputCls } from "./rap_kit";
 
 /** Two-line card preview: skip a leading heading ("About Acme") so the snippet starts with prose. */
@@ -70,6 +70,7 @@ type ContractLite = {
   id: string;
   title: string;
   project_id?: string | null;
+  status?: string;
   client_id: string;
   worker_id: string;
   client?: Who | null;
@@ -78,6 +79,8 @@ type ContractLite = {
 export type FeedbackTarget = {
   key: string;
   projectId: string;
+  /** Set for a finished contract without a project: the review is left on the contract. */
+  contractId?: string;
   revieweeId: string;
   name: string;
   title: string;
@@ -90,6 +93,7 @@ export type FeedbackTarget = {
 export function useFeedbackTargets(userId: string | undefined) {
   const [snapshot, setSnapshot] = useState<{ userId: string; targets: FeedbackTarget[] } | null>(null);
   const [sent, setSent] = useState<string[]>([]);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     let active = true;
     if (!userId) return;
@@ -156,7 +160,31 @@ export function useFeedbackTargets(userId: string | undefined) {
             }
           }),
       );
-      if (active) setSnapshot({ userId, targets: groups.flat() });
+      // Finished contracts that have no project are reviewed on the contract itself.
+      const direct = await Promise.all(
+        contractsResponse.data
+          .filter((c) => c.status === "COMPLETED" && !c.project_id)
+          .map(async (c): Promise<FeedbackTarget[]> => {
+            try {
+              const left = await api.get<{ reviewer_id: string }[]>(`/contracts/${c.id}/reviews`);
+              if (left.data.some((r) => r.reviewer_id === userId)) return [];
+              const client = c.client_id === userId;
+              return [
+                {
+                  key: c.id,
+                  projectId: "",
+                  contractId: c.id,
+                  revieweeId: client ? c.worker_id : c.client_id,
+                  name: nameOr(client ? c.worker : c.client, client ? "the professional" : "the client"),
+                  title: c.title,
+                },
+              ];
+            } catch {
+              return [];
+            }
+          }),
+      );
+      if (active) setSnapshot({ userId, targets: [...groups.flat(), ...direct.flat()] });
     };
     void load().catch(() => {
       if (active) setSnapshot({ userId, targets: [] });
@@ -164,16 +192,18 @@ export function useFeedbackTargets(userId: string | undefined) {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, tick]);
   const targets =
     snapshot && snapshot.userId === userId
-      ? snapshot.targets.filter((t) => !sent.includes(`${userId}:${t.projectId}:${t.revieweeId}`))
+      ? snapshot.targets.filter((t) => !sent.includes(`${userId}:${t.contractId ?? t.projectId}:${t.revieweeId}`))
       : [];
   return {
     targets,
+    /** Look again, e.g. right after a contract is finished. */
+    reload: () => setTick((t) => t + 1),
     markSent: (key: string) => {
       const target = targets.find((t) => t.key === key);
-      if (target) setSent((s) => [...s, `${userId}:${target.projectId}:${target.revieweeId}`]);
+      if (target) setSent((s) => [...s, `${userId}:${target.contractId ?? target.projectId}:${target.revieweeId}`]);
     },
   };
 }
@@ -203,11 +233,13 @@ export function FeedbackModal({
     setBusy(true);
     setErr("");
     try {
-      await api.post(`/projects/${target.projectId}/reviews`, {
-        reviewee_id: target.revieweeId,
-        rating,
-        comment: comment.trim(),
-      });
+      if (target.contractId) await api.post(`/contracts/${target.contractId}/reviews`, { rating, comment: comment.trim() });
+      else
+        await api.post(`/projects/${target.projectId}/reviews`, {
+          reviewee_id: target.revieweeId,
+          rating,
+          comment: comment.trim(),
+        });
       setRating(0);
       setComment("");
       onSent(`Feedback sent to ${target.name}`);
@@ -239,6 +271,7 @@ export function FeedbackModal({
                 type="button"
                 role="radio"
                 aria-checked={rating === n}
+                data-on={rating >= n}
                 aria-label={`${n} star${n > 1 ? "s" : ""}`}
                 onClick={() => setRating(n)}
               >

@@ -713,6 +713,7 @@ def _reputation_review(review: ProjectReview, *, own: bool, counts: bool) -> dic
     }
     if own:
         item["project_id"] = review.project_id
+        item["contract_id"] = review.contract_id
         item["reviewer_id"] = review.reviewer_id
     return item
 

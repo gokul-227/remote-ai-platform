@@ -6,7 +6,7 @@ import { useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Contract } from "./ContractPages";
-import { displayName, goRoute, useApi } from "./live";
+import { goRoute, nameOr, useApi } from "./live";
 import { Av, Bars, Btn, Modal, Notice, TitleBand } from "./rap_kit";
 import { EmptyState, ErrorState, LoadingState } from "./States";
 
@@ -66,7 +66,7 @@ function Payments({ start }: { start: Side }) {
   const failed = [contractsQ, txQ].filter((q) => q.error && !q.data);
   return (
     <div className="rap-ct rap-gig">
-      <TitleBand title="Payments" tone="green" art="salary" />
+      <TitleBand title={incoming ? "Payment records" : "Payments to freelancers"} tone="green" art="salary" />
       <div className="rap-co-tabs" role="group" aria-label="Which payments">
         <button type="button" aria-pressed={incoming} onClick={() => setSide("in")}>
           You earn
@@ -105,7 +105,7 @@ function Payments({ start }: { start: Side }) {
           {steps.length + open.length > 0 && (
             <ul className="rap-gig-list">
               {steps.map(({ c, m, state, currency }) => {
-                const other = displayName(incoming ? c.client : c.worker);
+                const other = nameOr(incoming ? c.client : c.worker, incoming ? "The client" : "The professional");
                 return (
                   <li key={m.id} className={"rap-gig-item"}>
                     <Av name={other} s={56} />
@@ -129,7 +129,7 @@ function Payments({ start }: { start: Side }) {
                 );
               })}
               {open.map((c) => {
-                const other = displayName(incoming ? c.client : c.worker);
+                const other = nameOr(incoming ? c.client : c.worker, incoming ? "The client" : "The professional");
                 return (
                   <li key={c.id} className="rap-gig-item">
                     <Av name={other} s={56} />
@@ -231,7 +231,7 @@ function Transactions({ tx, incoming, onChange }: { tx: Tx[]; incoming: boolean;
       )}
       <ul className="rap-gig-list">
         {tx.map((t) => {
-          const other = displayName(incoming ? t.payer : t.payee);
+          const other = nameOr(incoming ? t.payer : t.payee, incoming ? "The client" : "The professional");
           return (
             <li key={t.id} className="rap-gig-item">
               <Av name={other} s={56} />

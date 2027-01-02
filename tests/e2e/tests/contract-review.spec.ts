@@ -45,7 +45,7 @@ test("the shortlisted professional can open an organisation's offer and review s
   await page.getByRole("button", { name: "Sign and send offer" }).click();
   await expect(page.getByRole("heading", { name: "Waiting for Example Illustrator to sign" })).toBeVisible();
   await worker.goto("/#contracts");
-  await worker.getByRole("button", { name: new RegExp("^Open contract: " + title) }).click();
+  await worker.getByRole("button", { name: new RegExp(title) }).click();
   await expect(worker).toHaveURL(/#contractsign\//);
   await expect(worker.getByText(scope, { exact: true })).toBeVisible();
   await worker.getByRole("button", { name: "Sign contract" }).click();
@@ -53,5 +53,11 @@ test("the shortlisted professional can open an organisation's offer and review s
   await page.reload();
   await page.getByRole("button", { name: "Finish contract" }).click();
   await expect(page.getByRole("heading", { name: "Finished" })).toBeVisible();
+  // A finished contract without a project is reviewed on the contract itself.
+  await page.getByRole("button", { name: "Leave feedback" }).click();
+  await page.getByRole("radio", { name: "5 stars" }).click();
+  await page.getByLabel("Share your experience").fill("Clear and on time.");
+  await page.getByRole("button", { name: "Submit feedback" }).click();
+  await expect(page.getByText("Feedback sent to Example Illustrator")).toBeVisible();
   await worker.close();
 });

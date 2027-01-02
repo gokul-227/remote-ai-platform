@@ -35,12 +35,13 @@ export function PostJob() {
   const [skills, setSkills] = useState<string[]>(kept("skills", []));
   const [skill, setSkill] = useState(kept("skill", ""));
   const [rate, setRate] = useState(kept("rate", ""));
-  const [hours, setHours] = useState(kept("hours", "40"));
+  // A fixed-price project is priced for the whole job, not by the hour or the week.
+  const [hours, setHours] = useState(asProject() ? "" : kept("hours", "40"));
   const [tz, setTz] = useState(kept("tz", "Europe (CET +/- 3h)"));
   // Where the job is done (flows.md broken #1): remote from a region, or a place for hybrid and on-site.
   const [workplace, setWorkplace] = useState<"remote" | "hybrid" | "onsite">(kept("workplace", "remote"));
   const [place, setPlace] = useState(kept("place", ""));
-  const [period, setPeriod] = useState(kept("period", "hour"));
+  const [period, setPeriod] = useState(asProject() ? "project" : kept("period", "hour"));
   const [currency, setCurrency] = useState(kept("currency", "USD"));
   const [orgName, setOrgName] = useState(kept("orgName", ""));
   // Up to 5 screening questions every applicant answers.
@@ -397,7 +398,15 @@ export function PostJob() {
               ])}
             </div>
             <div className="rap-pj-row three">
-              {pick("Engagement", kind, setKind, [["Contract"], ["Full-time"], ["Fixed price project"]])}
+              {pick(
+                "Engagement",
+                kind,
+                (v) => {
+                  setKind(v);
+                  if (v === "Fixed price project" && period === "hour") setPeriod("project");
+                },
+                [["Contract"], ["Full-time"], ["Fixed price project"]],
+              )}
               {pick("Seniority", level, setLevel, [["Mid"], ["Senior"], ["Staff"], ["Principal"]])}
               <div>
                 <label className={lbl} htmlFor="pj-hours-per-week">
@@ -492,7 +501,7 @@ export function PostJob() {
             </Btn>
           </div>
         </form>
-        <aside className="rap-pj-preview" data-open={seen} aria-label="Preview">
+        <aside className="rap-pj-preview" data-open={seen} aria-label="Preview" tabIndex={0}>
           <p className="rap-pj-eyebrow">This is what people see</p>
           {card}
         </aside>
