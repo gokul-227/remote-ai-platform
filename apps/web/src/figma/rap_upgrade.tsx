@@ -5,7 +5,7 @@
 // come from the billing catalogue (/billing/catalog); checkout is the existing
 // POST /billing/checkout. Events go to our own /analytics/events only.
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { extractErrorMessage } from "@/lib/api";
 import { priceLabel, slug, type Catalog } from "@/lib/billing";
 import { UPGRADE_EVENT, track, type UpgradeDetail, type UpgradeReason } from "@/lib/analytics";

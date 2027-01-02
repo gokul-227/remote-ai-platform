@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { Ic } from "@/figma/icons";
 import { PublicFrame } from "./PublicChrome";
 import { Art } from "@/components/Art";

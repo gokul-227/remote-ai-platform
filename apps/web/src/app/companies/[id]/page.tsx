@@ -6,7 +6,7 @@ import { safeHref } from "@/lib/href";
 import { Lg } from "@/figma/PublicMarks";
 import { ShareButtons } from "@/figma/ShareButtons";
 import { socialMetadata } from "@/lib/share";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { notFound } from "next/navigation";
 import { ActionLink, Breadcrumbs, PublicFrame } from "../../PublicChrome";
 import { breadcrumbJsonLd } from "@/lib/brand";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { plans, features, labels } from "@/lib/billing";
 import { useAuth } from "@/lib/auth";
 import { TrackedLink } from "@/components/TrackedLink";

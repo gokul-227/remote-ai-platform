@@ -2,7 +2,7 @@ import { PublicContact } from "./PublicContact";
 import { PublicFrame } from "./PublicChrome";
 import { LAST_UPDATED, isFact, type Section } from "@/figma/legal_content";
 import { PublicDiscoveryHero } from "./PublicDiscoveryHero";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 
 /** In-page anchor for a section heading ("Paid services" -> "paid-services"). */
 export const anchor = (heading: string) =>

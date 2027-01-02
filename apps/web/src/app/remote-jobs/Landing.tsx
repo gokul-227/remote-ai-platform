@@ -1,6 +1,6 @@
 import { AlertContext } from "@/components/SignupAlert";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { notFound } from "next/navigation";
 import { snapshot } from "@/lib/landingSnapshot";
 import { SITE_URL } from "@/lib/site";

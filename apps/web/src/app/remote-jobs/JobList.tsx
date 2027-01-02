@@ -2,7 +2,7 @@ import { jobPlace } from "@/lib/workStyle";
 import { JobSource } from "@/components/JobSource";
 import { TrackedLink } from "@/components/TrackedLink";
 import { Ic } from "@/figma/icons";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { API_URL, type PublicJob } from "@/lib/site";
 
 /** Server-rendered list of job links for landing pages (crawlable, no JavaScript needed). */

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { CONTACTS_CALLBACK, ContactResults, type ImportResult } from "@/figma/GoogleContacts";

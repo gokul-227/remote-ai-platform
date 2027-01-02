@@ -1,5 +1,5 @@
 import { LaunchPlans } from "../pricing/LaunchPlans";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { CheckoutButton } from "@/components/CheckoutButton";
 import { TrackedLink } from "@/components/TrackedLink";
 import { perWeek, plans, priceLabel, slug, type Catalog, type CatalogItem, type CatalogLimits } from "@/lib/billing";
