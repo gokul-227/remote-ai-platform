@@ -66,3 +66,17 @@ it("shows a scheduled interview without losing the submitted note controls", asy
   expect(screen.getByRole("tab", { name: "Interview 1" })).toHaveAttribute("aria-selected", "true");
   expect(screen.getByText("Edit cover note")).toBeInTheDocument();
 });
+
+it("opens on an offer with a way to reply and to turn it down", async () => {
+  get.mockImplementation((path: string) => Promise.resolve({
+    headers: {},
+    data: path === "/applications/me" ? [app("1", "SUBMITTED"), app("5", "ACCEPTED")] : [],
+  }));
+  render(<Applications />);
+  expect(await screen.findByText("Role 5")).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "Offer 1" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("button", { name: "Message Acme" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Turn down offer" }));
+  expect(await screen.findByText(/This can’t be undone/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Keep offer" })).toBeInTheDocument();
+});

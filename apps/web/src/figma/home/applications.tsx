@@ -20,7 +20,7 @@ const STATUS_LABEL: Record<string, string> = {
   SHORTLISTED: "Interviewing",
   WITHDRAWN: "Withdrawn",
   REJECTED: "Not selected",
-  ACCEPTED: "Accepted",
+  ACCEPTED: "Offer",
   CANCELLED: "Cancelled",
 };
 const statusLabel = (s: string) => STATUS_LABEL[s] ?? s.replaceAll("_", " ").toLowerCase();
@@ -39,10 +39,11 @@ const TRACKER: Record<string, string[]> = {
   "In progress": ["INVITED", "OPENED"],
   Applied: ["EXTERNAL_APPLIED", "SUBMITTED", "APPLIED", "REVIEWING"],
   Interview: ["SHORTLISTED"],
-  Archived: ["DECLINED", "WITHDRAWN", "REJECTED", "ACCEPTED", "CANCELLED"],
+  Offer: ["ACCEPTED"],
+  Archived: ["DECLINED", "WITHDRAWN", "REJECTED", "CANCELLED"],
 };
 /** The stages an application passes, in order. Ended applications show no path. */
-const PATH = ["Applied", "In review", "Interview", "Decision"];
+const PATH = ["Applied", "In review", "Interview", "Offer"];
 const PATH_AT: Record<string, number> = {
   EXTERNAL_APPLIED: 0,
   SUBMITTED: 0,
@@ -83,7 +84,7 @@ function nextStep(status: string, company: string): string {
     case "SHORTLISTED":
       return "You're shortlisted. Practise for the interview.";
     case "ACCEPTED":
-      return "Congratulations, they said yes.";
+      return `${company} wants to hire you. Reply to agree the next steps, or turn the offer down.`;
     default:
       return "";
   }
@@ -119,10 +120,27 @@ export function Applications({ initial }: { initial?: string } = {}) {
   const [selected, setSelected] = useState<any>(null);
   const [withdraw, setWithdraw] = useState<any>(null);
   const [err, setErr] = useState("");
+  const [turning, setTurning] = useState<any>(null);
+  const [turnReason, setTurnReason] = useState("NOT_INTERESTED");
+  const [opening, setOpening] = useState<string | null>(null);
+  // Write to the hiring team: the server finds who (interviewer or organisation owner), Messages opens the chat.
+  const contact = async (x: any) => {
+    setErr("");
+    setOpening(x.id);
+    try {
+      const r = await api.post<{ participant_id: string }>(`/applications/${x.id}/contact`);
+      sessionStorage.setItem("rap-contact-id", r.data.participant_id);
+      visit("messenger");
+    } catch (e) {
+      setErr(extractErrorMessage(e, "Couldn’t open the conversation. Please try again."));
+    } finally {
+      setOpening(null);
+    }
+  };
   // Open on the most urgent stage that has something in it (pending invitations first), so the next step is in front.
   const tab =
     picked ??
-    ["In progress", "Interview", "Applied"].find((t) => rows.some((x) => TRACKER[t].includes(x.status))) ??
+    ["In progress", "Offer", "Interview", "Applied", "Archived"].find((t) => rows.some((x) => TRACKER[t].includes(x.status))) ??
     "Applied";
   const shown = rows.filter((x) => (TRACKER[tab] ?? []).includes(x.status));
   const count = (t: string) =>
@@ -144,7 +162,14 @@ export function Applications({ initial }: { initial?: string } = {}) {
     >
       <div role="tablist" aria-label="Job tracker" className="rap-myjobs-tabs">
         {["Saved", ...Object.keys(TRACKER)].map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            // Phones show three stages at a time: keep the chosen one in sight.
+            ref={tab === t ? (el) => el?.scrollIntoView?.({ block: "nearest", inline: "nearest" }) : undefined}
+          >
             {t} <span className="rap-myjobs-count">{count(t)}</span>
           </button>
         ))}
@@ -178,7 +203,7 @@ export function Applications({ initial }: { initial?: string } = {}) {
         {apps.loading && <Loading text="Loading your applications…" />}
         {!apps.loading && !!apps.error && !apps.data && <LoadError what="your applications" onRetry={apps.reload} />}
         {shown.map((x) => (
-          <div key={x.id} className="rap-myjobs-row">
+          <div key={x.id} className={cx("rap-myjobs-row", x.status === "ACCEPTED" && "rap-track-offer")}>
             <div className="rap-track-top">
               <Lg name={x.company} s={56} r={16} />
               <div className="rap-myjobs-main">
@@ -195,10 +220,24 @@ export function Applications({ initial }: { initial?: string } = {}) {
                 dateStyle: "medium", timeStyle: "short",
               })}</time></strong> : nextStep(x.status, x.company)}</p>
             <div className="rap-track-actions">
+              {["REVIEWING", "SHORTLISTED", "ACCEPTED"].includes(x.status) && !!x.company && (
+                <Btn
+                  v={x.status === "ACCEPTED" || x.interview ? undefined : "gray"}
+                  disabled={opening === x.id}
+                  onClick={() => contact(x)}
+                >
+                  <Ic n="chat" s={16} /> {opening === x.id ? "Opening…" : `Message ${x.company}`}
+                </Btn>
+              )}
+              {x.status === "ACCEPTED" && (
+                <Btn v="outline" onClick={() => setTurning(x)}>
+                  Turn down offer
+                </Btn>
+              )}
               {x.status === "WITHDRAWN" && <Btn onClick={() => visit("jobdetail/" + encodeURIComponent(x.jobId))}>View job</Btn>}
               {["OPENED", "EXTERNAL_APPLIED", "DECLINED"].includes(x.status) ?
                 <Btn v="gray" onClick={() => openJob(x.jobId)}>View job</Btn> :
-              <Btn v={x.interview ? undefined : "gray"} onClick={() => setSelected(x)}>
+              <Btn v="gray" onClick={() => setSelected(x)}>
                 View details
               </Btn>}
               {!["OPENED", "EXTERNAL_APPLIED", "DECLINED", "WITHDRAWN", "REJECTED", "ACCEPTED", "INVITED"].includes(x.status) && (
@@ -319,6 +358,38 @@ export function Applications({ initial }: { initial?: string } = {}) {
             }}
           >
             Save cover note
+          </Btn>
+        </div>
+      </Modal>
+      <Modal open={!!turning} onClose={() => setTurning(null)} title="Turn down this offer?">
+        <p className="mb-4 text-slate-600">
+          {turning?.company} is told you turned it down, with the reason you pick. This can’t be undone.
+        </p>
+        <Field label="Reason (shared with the organisation)">
+          <select className={inputCls} value={turnReason} onChange={(e) => setTurnReason(e.target.value)}>
+            <option value="NOT_INTERESTED">I’ve chosen another role</option>
+            <option value="NOT_AVAILABLE">Not available right now</option>
+            <option value="RATE_TOO_LOW">The pay doesn’t fit</option>
+            <option value="NOT_A_FIT">The role isn’t a fit</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </Field>
+        <div className="mt-5 flex justify-end gap-2">
+          <Btn v="gray" onClick={() => setTurning(null)}>
+            Keep offer
+          </Btn>
+          <Btn
+            v="danger"
+            onClick={() => {
+              const t = turning;
+              setTurning(null);
+              act(async () => {
+                await api.patch(`/applications/${t.id}/withdraw`, { reason: turnReason });
+                setTab("Archived");
+              });
+            }}
+          >
+            Turn down offer
           </Btn>
         </div>
       </Modal>

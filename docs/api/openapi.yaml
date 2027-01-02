@@ -3643,13 +3643,23 @@ paths:
           type: string
           format: uuid
           title: Job Id
+      - name: optional
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Optional
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ResumeMatch'
+                anyOf:
+                - $ref: '#/components/schemas/ResumeMatch'
+                - type: 'null'
+                title: Response Saved Resume Match Api V1 Jobs  Job Id  Resume Match Get
         '422':
           description: Validation Error
           content:
@@ -3730,13 +3740,23 @@ paths:
           type: string
           format: uuid
           title: Job Id
+      - name: optional
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Optional
       responses:
         '200':
           description: Successful Response
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TailorReport'
+                anyOf:
+                - $ref: '#/components/schemas/TailorReport'
+                - type: 'null'
+                title: Response Latest For Job Api V1 Engineers Me Tailor  Job Id  Get
         '422':
           description: Validation Error
           content:
@@ -3888,6 +3908,13 @@ paths:
           type: string
           format: uuid
           title: Application Id
+      - name: allow_missing
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Allow Missing
       responses:
         '200':
           description: Successful Response
@@ -3895,6 +3922,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InterviewPrep'
+        '204':
+          description: No preparation yet
         '422':
           description: Validation Error
           content:
@@ -7429,6 +7458,14 @@ paths:
           type: string
           format: uuid
           title: Application Id
+      requestBody:
+        content:
+          application/json:
+            schema:
+              anyOf:
+              - $ref: '#/components/schemas/WithdrawIn'
+              - type: 'null'
+              title: Data
       responses:
         '200':
           description: Successful Response
@@ -7436,6 +7473,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApplicationOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/applications/{application_id}/contact:
+    post:
+      tags:
+      - Applications
+      summary: Contact Hiring Team
+      description: |-
+        Open (or reopen) a conversation with the hiring team of one of your applications.
+
+        Allowed once the organisation has acted on it: invited you, is reviewing, interviewing or made
+        an offer. The counterpart is the organiser of the latest interview, else the organisation's owner.
+      operationId: contact_hiring_team_api_v1_applications__application_id__contact_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Application Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactOut'
         '422':
           description: Validation Error
           content:
@@ -24353,6 +24424,21 @@ components:
       - display_name
       title: ContactMatchOut
       description: A Google contact who is already a member (never their email address).
+    ContactOut:
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+          title: Conversation Id
+        participant_id:
+          type: string
+          format: uuid
+          title: Participant Id
+      type: object
+      required:
+      - conversation_id
+      - participant_id
+      title: ContactOut
     ContractCreate:
       properties:
         project_id:
@@ -31017,6 +31103,12 @@ components:
           $ref: '#/components/schemas/ApplicationOut'
         job:
           $ref: '#/components/schemas/JobPostResponse'
+        next_interview_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Next Interview At
       type: object
       required:
       - application
@@ -38021,6 +38113,22 @@ components:
       type: object
       title: WipLimits
       description: Most items wanted in each board column, or null for no limit. Blocked items count as To do.
+    WithdrawIn:
+      properties:
+        reason:
+          anyOf:
+          - type: string
+            enum:
+            - NOT_INTERESTED
+            - NOT_AVAILABLE
+            - RATE_TOO_LOW
+            - NOT_A_FIT
+            - OTHER
+          - type: 'null'
+          title: Reason
+      type: object
+      title: WithdrawIn
+      description: Optional reason, shared with the organisation (used when turning down an offer).
     WorkLedgerEntryCreate:
       properties:
         duration_minutes:
