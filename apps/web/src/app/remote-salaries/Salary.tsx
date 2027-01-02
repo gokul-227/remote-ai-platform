@@ -57,19 +57,75 @@ export async function salaryMetadata(role?: string): Promise<Metadata> {
 }
 
 const amount = (n: number) => n.toLocaleString("en-GB", { maximumFractionDigits: 0 });
-function Figures({ group }: { group: Distribution }) {
+/** The middle half of the advertised pay as a bar on a shared scale, the median as its mark. */
+function Range({ group: g, top }: { group: Distribution; top: number }) {
+  const at = (n: number) => `${Math.min(100, (n / top) * 100).toFixed(1)}%`;
   return (
-    <dl className="grid gap-2 sm:grid-cols-3 tabular-nums">
-      {(["median", "p25", "p75"] as const).map((key, i) => (
-        <div key={key}>
-          <dt>{["Median", "25th percentile", "75th percentile"][i]}</dt>
-          <dd className="text-lg font-bold">{amount(group[key])}</dd>
-        </div>
+    <span className="salaryRange" aria-hidden="true">
+      <i style={{ left: at(g.p25), right: `calc(100% - ${at(g.p75)})` }} />
+      <b style={{ left: at(g.median) }} />
+    </span>
+  );
+}
+function Figures({ group, top }: { group: Distribution; top: number }) {
+  return (
+    <>
+      <Range group={group} top={top} />
+      <dl className="salaryFigures">
+        {(["p25", "median", "p75"] as const).map((key) => (
+          <div key={key} data-main={key === "median" || undefined}>
+            <dt>{{ median: "Median", p25: "25th percentile", p75: "75th percentile" }[key]}</dt>
+            <dd>{amount(group[key])}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
+}
+/** One card per role, the best documented currency and period first, highest median first. */
+function RoleCards({ data }: { data: Awaited<ReturnType<typeof read>> }) {
+  const rows = ROLES.map((r) => ({ r, g: published(data, r)[0] as PayGroup | undefined }));
+  const unit = (g?: PayGroup) => (g ? `${g.currency} per ${g.period}` : "");
+  const tally: Record<string, number> = {};
+  const top: Record<string, number> = {};
+  for (const { g } of rows) {
+    if (!g) continue;
+    tally[unit(g)] = (tally[unit(g)] ?? 0) + 1;
+    top[unit(g)] = Math.max(top[unit(g)] ?? 0, g.p75);
+  }
+  rows.sort(
+    (a, b) =>
+      (tally[unit(b.g)] ?? 0) - (tally[unit(a.g)] ?? 0) ||
+      unit(a.g).localeCompare(unit(b.g)) ||
+      (b.g?.median ?? 0) - (a.g?.median ?? 0),
+  );
+  return (
+    <ul className="salaryRoles">
+      {rows.map(({ r, g }) => (
+        <li key={r}>
+          <Link href={root + "/" + r}>
+            <strong>
+              {roleTopic(r).name} <span className="sr-only">salaries</span>
+            </strong>
+            {g ? (
+              <>
+                <em>{amount(g.median)}</em>
+                <span>
+                  {unit(g)} · {g.count.toLocaleString("en-GB")} jobs
+                </span>
+                <Range group={g} top={top[unit(g)]} />
+              </>
+            ) : (
+              <span>Not enough salary data yet</span>
+            )}
+          </Link>
+        </li>
       ))}
-    </dl>
+    </ul>
   );
 }
 function PayCard({ group: g, updated }: { group: PayGroup; updated: string }) {
+  const top = Math.max(g.p75, ...g.levels.map((l) => l.p75));
   return (
     <section className="salaryCard">
       <h2 className="text-xl font-bold">
@@ -79,7 +135,7 @@ function PayCard({ group: g, updated }: { group: PayGroup; updated: string }) {
         Based on {g.count.toLocaleString("en-GB")} salaries from jobs posted in the last 90 days, updated{" "}
         <time dateTime={updated}>{updated}</time>.
       </p>
-      <Figures group={g} />
+      <Figures group={g} top={top} />
       <h3 className="font-bold">By experience</h3>
       {g.levels.length ? (
         g.levels.map((level) => (
@@ -87,7 +143,7 @@ function PayCard({ group: g, updated }: { group: PayGroup; updated: string }) {
             <h4 className="font-semibold capitalize">
               {level.name} ({level.count} jobs)
             </h4>
-            <Figures group={level} />
+            <Figures group={level} top={top} />
           </div>
         ))
       ) : (
@@ -122,7 +178,7 @@ export async function Salary({ role }: { role?: string }) {
   if (topic) trail.push([title, `${root}/${role}`]);
   const available = ROLES.some((r) => published(data, r).length);
   return (
-    <PublicFrame>
+    <PublicFrame wide>
       <div className="salaryPage">
         <header className="rap-pub-tint" data-cat="emerald">
           <Art name="salary" className="rap-head-art" />
@@ -190,17 +246,14 @@ export async function Salary({ role }: { role?: string }) {
             )}
           </>
         ) : (
-          <nav className="salaryCard">
-            {data && available && <p>Median pay in the largest sample for each role, updated {data.updated}.</p>}
-            {ROLES.map((r) => {
-              const group = published(data, r)[0];
-              return (
-                <Link key={r} href={root + "/" + r}>
-                  {roleTopic(r).name} salaries
-                  {group && ` · ${amount(group.median)} ${group.currency} per ${group.period} (${group.count} jobs)`}
-                </Link>
-              );
-            })}
+          <nav aria-label="Salaries by role">
+            {data && available && (
+              <p className="salaryKey">
+                Typical pay per role, updated {data.updated}. The bar is the middle half of all offers, the mark is the
+                median.
+              </p>
+            )}
+            <RoleCards data={data} />
           </nav>
         )}
         <p>

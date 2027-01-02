@@ -107,6 +107,8 @@ const nextConfig: NextConfig = {
       to("terms-of-service|terms-and-conditions", "/terms"),
       to("imprint|legal-notice", "/impressum"),
       to("careers", "/jobs"),
+      // Public events are listed on the community page.
+      to("events", "/groups"),
       to("home|index.html", "/"),
     ];
   },

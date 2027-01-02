@@ -1,16 +1,19 @@
 import { render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { SiteNav } from "./PublicChrome";
+import { placeOf } from "./PublicTabs";
 import { fetchFilteredJobs, filterHref } from "./remote-jobs/PublicFilters";
 import { PublicLegalPage } from "./PublicLegalPage";
 
 vi.mock("./PubAuth", () => ({ PubAuth: () => null }));
 
-it("links to people and job discovery in public navigation", () => {
+it("offers the same five places as the app on every public page", () => {
   render(<SiteNav />);
   const nav = within(screen.getByRole("navigation", { name: "Main navigation" }));
   expect(nav.getByRole("link", { name: "People" })).toHaveAttribute("href", "/people");
-  expect(nav.getByRole("link", { name: "Remote jobs" })).toHaveAttribute("href", "/remote-jobs");
+  expect(nav.getAllByRole("listitem").map((x) => x.textContent)).toEqual(["Home", "People", "Jobs", "Freelance", "Workplace"]);
+  expect(nav.getByRole("link", { name: "Jobs" })).toHaveAttribute("href", "/remote-jobs");
+  expect(["/", "/remote-salaries/frontend", "/remote-jobs/freelance", "/people", "/help"].map(placeOf)).toEqual(["Home", "Jobs", "Freelance", "People", ""]);
   // The top bar's search pill is a plain form to the crawlable job list (works without JavaScript).
   const search = nav.getByRole("search", { name: "Search jobs" });
   expect(search).toHaveAttribute("action", "/remote-jobs");
