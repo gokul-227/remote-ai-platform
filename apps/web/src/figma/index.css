@@ -3026,7 +3026,7 @@ button.rap-rail-row:hover {
   padding: 2px;
   color: var(--rap-border-strong);
 }
-.rap-star-pick > button[aria-checked="true"] {
+.rap-star-pick > button[data-on="true"] {
   color: var(--rap-warning);
 }
 

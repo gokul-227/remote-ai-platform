@@ -271,6 +271,7 @@ export function FeedbackModal({
                 type="button"
                 role="radio"
                 aria-checked={rating === n}
+                data-on={rating >= n}
                 aria-label={`${n} star${n > 1 ? "s" : ""}`}
                 onClick={() => setRating(n)}
               >

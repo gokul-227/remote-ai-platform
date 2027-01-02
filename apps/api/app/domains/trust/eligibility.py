@@ -55,7 +55,7 @@ async def counting_review_ids(
             ).scalars()
         }
         for r in on_contracts:
-            c = contracts_by_id.get(r.contract_id)  # type: ignore[arg-type]
+            c = contracts_by_id.get(r.contract_id) if r.contract_id else None
             if c and {r.reviewer_id, r.reviewee_id} == {c.client_id, c.worker_id}:
                 counting.add(r.id)
     reviews = [r for r in reviews if r.project_id is not None]
@@ -110,7 +110,7 @@ async def counting_review_ids(
         hired.add((company_id, applicant))
 
     for review in reviews:
-        found = projects.get(review.project_id)
+        found = projects.get(review.project_id) if review.project_id else None
         if found is None:
             continue
         project = found
