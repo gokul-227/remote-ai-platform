@@ -18,6 +18,8 @@ test("setup asks what brings someone here, and the form can be deferred", async 
 test("cleared profile details stay empty after saving and reloading", async ({ page, request }) => {
   await signUp(page, { as: "professional", name: "Profile Edit", email: unique("clear-profile") });
   await page.getByRole("button", { name: /find work/i }).click();
+  // Folded away for a first profile; open by itself once a profile exists.
+  await page.getByText("Headline, bio and experience").click();
   const details = [
     ["Professional headline", "Developer"],
     ["Primary role", "Engineer"],
