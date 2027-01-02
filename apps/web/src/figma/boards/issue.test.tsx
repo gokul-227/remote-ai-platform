@@ -20,7 +20,7 @@ const detail: Detail = {
   people: { u: { full_name: "Ada" } },
   member_ids: ["u"],
 };
-const show = (activity: Parameters<typeof IssueDialog>[0]["activity"]) => {
+const show = (activity: Parameters<typeof IssueDialog>[0]["activity"], onPatch = vi.fn()) => {
   const rows = toIssues(detail);
   render(
     <IssueDialog
@@ -34,7 +34,7 @@ const show = (activity: Parameters<typeof IssueDialog>[0]["activity"]) => {
       subItems={null}
       onClose={vi.fn()}
       onOpen={vi.fn()}
-      onPatch={vi.fn()}
+      onPatch={onPatch}
       onComment={vi.fn()}
       onLink={vi.fn()}
       onWatch={vi.fn()}
@@ -63,4 +63,11 @@ it("says so when nobody is recorded as the reporter", () => {
   show([]);
   expect(screen.getByText("Not recorded")).toBeInTheDocument();
   expect(screen.queryByText(/Updated/)).not.toBeInTheDocument();
+});
+
+it("saves a chosen calendar date without waiting for focus to move", () => {
+  const patch = vi.fn();
+  show([], patch);
+  fireEvent.change(screen.getByLabelText("Due date"), { target: { value: "2027-01-08" } });
+  expect(patch).toHaveBeenCalledWith({ deadline: "2027-01-08T12:00:00Z" }, "Due date saved");
 });

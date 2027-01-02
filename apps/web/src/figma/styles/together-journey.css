@@ -1,0 +1,23 @@
+/* Working together (third list, item 2): a message becomes a task (MakeTask.tsx), and the small task action on
+   each direct message. Same card and button language as the rest of Workplace. */
+.rap-mk { padding: 6px 22px 22px; }
+.rap-mk form { display: grid; gap: 14px; }
+.rap-mk textarea { width: 100%; resize: vertical; margin: 0; padding: 12px 16px; border-left: 4px solid var(--rap-primary); border-radius: 12px; font-size: 16px; line-height: 1.45; color: var(--rap-text); background: var(--rap-surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rap-mk label { display: grid; gap: 6px; font-size: 15px; font-weight: 700; color: var(--rap-text); }
+:root:root .rap-mk input, :root:root .rap-mk select { min-height: 48px; padding: 0 14px; border: 1px solid var(--rap-border); border-radius: 14px; font-size: 16px; color: var(--rap-text); background: var(--rap-surface); }
+.rap-mk-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+.rap-mk-error { margin: 0; font-size: 15px; font-weight: 700; color: var(--rap-danger-text); }
+:root:root .rap-mk-go { min-height: 52px; font-size: 17px; }
+.rap-mk-done { display: grid; justify-items: start; gap: 12px; font-size: 17px; color: var(--rap-text); }
+.rap-mk-done > span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; color: #fff; background: linear-gradient(135deg, #16a884, #0b57a8); animation: rap-mk-pop .34s var(--rap-ease-glide, ease) both; }
+.rap-mk-done p { margin: 0; }
+.rap-mk-done > div { display: flex; flex-wrap: wrap; gap: 10px; }
+@keyframes rap-mk-pop { from { opacity: 0; transform: scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .rap-mk-done > span { animation: none; } }
+@media (max-width: 720px) { .rap-mk { padding: 4px 16px 18px; } .rap-mk-row { grid-template-columns: 1fr; } }
+
+/* The task action under a direct message: shown on hover and keyboard focus; always there on touch screens. */
+.rap-ib-task { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 8px; border: 0; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--rap-text-2, #475467); background: transparent; opacity: 0; transition: opacity .15s, background .15s; }
+.rap-ib-msg:hover .rap-ib-task, .rap-ib-task:focus-visible { opacity: 1; }
+.rap-ib-task:hover { background: var(--rap-surface-2); }
+@media (hover: none), (max-width: 720px) { .rap-ib-task { opacity: 1; min-height: 40px; font-size: 14px; } }

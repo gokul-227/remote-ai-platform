@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
+import { MakeTask } from "../MakeTask";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Av } from "../rap_kit";
@@ -56,6 +57,7 @@ export function Conversation({
   const other = conversation.other_participant;
   const name = displayName(other ?? "");
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
+  const [asTask, setAsTask] = useState<Msg | null>(null);
   const [failed, setFailed] = useState(false);
   const [draft, setDraftState] = useState(() => drafts.get(id) ?? "");
   const [files, setFiles] = useState<string[]>([]);
@@ -190,12 +192,24 @@ export function Conversation({
                   <time dateTime={m.created_at}>
                     {new Date(m.created_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
                   </time>
+                  {!!m.content?.trim() && (
+                    <button type="button" className="rap-ib-task" onClick={() => setAsTask(m)} aria-label="Make a task from this message">
+                      <Ic n="board" s={15} /> <span>Make a task</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </Fragment>
           );
         })}
       </div>
+      {asTask && (
+        <MakeTask
+          text={asTask.content || ""}
+          from={asTask.sender_id === user?.id ? undefined : name}
+          onClose={() => setAsTask(null)}
+        />
+      )}
       <footer className="rap-ib-compose">
         {err && (
           <p role="alert" className="rap-ib-error">
