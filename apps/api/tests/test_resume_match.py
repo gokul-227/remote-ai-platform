@@ -186,6 +186,9 @@ async def test_explains_once_then_reopens_for_free(
     job_id = await _setup(db, test_user, monkeypatch)
     url = f"/api/v1/jobs/{job_id}/resume-match"
     assert (await client.get(url, headers=auth_headers)).status_code == 404
+    empty = await client.get(url, headers=auth_headers, params={"optional": "true"})
+    assert empty.status_code == 200
+    assert empty.json() is None
     prompts = _model(monkeypatch, GOOD)
 
     res = await client.post(url, headers=auth_headers)

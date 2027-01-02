@@ -217,10 +217,11 @@ async def tailor_for_job(
     return _out(report)
 
 
-@router.get("/{job_id}", response_model=TailorReport)
+@router.get("/{job_id}", response_model=TailorReport | None)
 async def latest_for_job(
-    job_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-) -> TailorReport:
+    job_id: uuid.UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+    optional: bool = False,
+) -> TailorReport | None:
     report = await db.scalar(
         select(AIReport)
         .where(
@@ -232,6 +233,8 @@ async def latest_for_job(
         .limit(1)
     )
     if report is None:
+        if optional:
+            return None
         raise HTTPException(404, "No suggestions for this job yet.")
     return _out(report)
 

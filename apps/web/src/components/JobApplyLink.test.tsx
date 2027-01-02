@@ -19,3 +19,10 @@ it("keeps the member job application route", () => {
   render(<JobApplyLink id="job-123" />);
   expect(screen.getByRole("link", { name: "View and apply" })).toHaveAttribute("href", "/#jobdetail/job-123");
 });
+it("returns existing applicants to this job after sign in", () => {
+  render(<JobApplyLink id="job-123" />);
+  const link = screen.getByRole("link", { name: "Sign in" });
+  expect(link).toHaveAttribute("href", "/#login");
+  fireEvent.click(link);
+  expect(sessionStorage.getItem("rap-return-to")).toBe("jobdetail/job-123");
+});
