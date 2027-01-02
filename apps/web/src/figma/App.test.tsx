@@ -55,6 +55,12 @@ describe("Figma Make app", () => {
     },
   );
 
+  it("a shared document link keeps its own way in for a visitor", async () => {
+    window.location.hash = "#docs?link=abc123";
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Open your shared document" })).toBeInTheDocument();
+  });
+
   it("keys the signed-in banners apart, so React never sees two siblings with the same key", () => {
     const src = readFileSync(join(__dirname, "App.tsx"), "utf8");
     expect(src.match(/key=\{user\.id\}/g) ?? []).toHaveLength(0);

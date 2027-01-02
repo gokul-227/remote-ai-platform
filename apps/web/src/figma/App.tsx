@@ -134,8 +134,9 @@ export const MEMBER_ROUTES: Record<string, string> = {
 };
 
 const VisitorScreen = lazy(() => import("./VisitorScreen"));
-/** A link that names one document, board or meeting opens that screen, which has its own way in. */
-const ownLink = (route: string, id?: string | null) => route in WORK_TOOLS && !!id && id !== "new";
+/** A link that names or shares one document, board or meeting opens that screen, which has its own way in. */
+const ownLink = (route: string, id?: string | null) =>
+  route in WORK_TOOLS && ((!!id && id !== "new") || /[?&](link|token|invite|code)=/.test(window.location.hash));
 
 export const REG: Record<string, any> = {
   submissions: Deliveries,
