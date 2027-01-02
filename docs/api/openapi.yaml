@@ -31672,6 +31672,11 @@ components:
         kind:
           type: string
           title: Kind
+        link:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Link
         is_read:
           type: boolean
           title: Is Read

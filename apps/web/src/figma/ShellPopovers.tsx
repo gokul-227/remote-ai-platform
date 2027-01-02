@@ -130,7 +130,7 @@ export function MessagesPopover({ go }: { go: Go }) {
   );
 }
 
-type Notice = { id: string; kind?: string; title?: string; body?: string; is_read?: boolean; created_at?: string };
+type Notice = { id: string; kind?: string; link?: string | null; title?: string; body?: string; is_read?: boolean; created_at?: string };
 
 export function NotificationsPopover({ go, onRead }: { go: Go; onRead?: () => void }) {
   const [filter, setFilter] = useState<"All" | "Unread">("All");
@@ -139,7 +139,7 @@ export function NotificationsPopover({ go, onRead }: { go: Go; onRead?: () => vo
   const [failed, setFailed] = useState(false);
   const rows = (q.data ?? []).map((n) => ({ ...n, read: n.is_read || read[n.id] }));
   const open = async (n: Notice & { read?: boolean }) => {
-    const route = notificationTarget(n.kind).route;
+    const route = notificationTarget(n).route;
     if (!n.read) {
       setFailed(false);
       try {
@@ -187,7 +187,7 @@ export function NotificationsPopover({ go, onRead }: { go: Go; onRead?: () => vo
       {!!rows.length && (
         <ul className="rap-pop-list" aria-label="Recent notifications">
           {rows.map((n) => {
-            const t = notificationTarget(n.kind);
+            const t = notificationTarget(n);
             return (
               <li key={n.id}>
                 <button type="button" className={cx("rap-pop-row", !n.read && "unread")} onClick={() => open(n)}>

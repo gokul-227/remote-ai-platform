@@ -256,7 +256,7 @@ async def join_group(
         for admin_id in admins.all():
             await notify_user(
                 db, admin_id, f"{display_name(current_user.full_name)} asks to join {group.name}",
-                "Open your group and choose Manage to answer.", "group_request",
+                "Open your group and choose Manage to answer.", "group_request", link=f"group/{group.id}",
             )
 
     await db.commit()
@@ -410,7 +410,7 @@ async def update_member_status(
         target.role = "member"
         if was_pending and body.status == "active":
             await notify_user(
-                db, user_id, f"Welcome to {group.name}", "Your request was accepted. Say hello.", "group_welcome"
+                db, user_id, f"Welcome to {group.name}", "Your request was accepted. Say hello.", "group_welcome", link=f"group/{group.id}"
             )
     await db.commit()
     await db.refresh(target)

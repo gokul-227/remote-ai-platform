@@ -1,0 +1,11 @@
+/* Notifications: answer in place (reply to a message, accept a meeting) without leaving the list.
+   The row's open button covers the whole row, so these controls sit above it. */
+.rap-nt-answer, .rap-nt-reply, .rap-nt-said { position: relative; z-index: 1; margin-top: 8px; }
+.rap-nt-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.rap-nt-answer [role="alert"], .rap-nt-reply [role="alert"] { flex-basis: 100%; font-size: 15px; font-weight: 650; color: #b42318; }
+.rap-nt-reply { display: flex; flex-wrap: wrap; gap: 10px; }
+.rap-nt-reply input { flex: 1 1 220px; min-height: 50px; padding: 0 16px; border-radius: 16px; font-size: 17px; color: var(--jj-ink); background: var(--rap-bg, rgb(0 0 0 / .04)); border: 2px solid transparent; }
+.rap-nt-reply input:focus { border-color: var(--jj-accent); outline: 0; }
+.rap-nt-said { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 750; color: #0a7a45; }
+:root[data-theme="dark"] .rap-nt-said { color: #5fd69a; }
+:root[data-theme="dark"] :is(.rap-nt-answer, .rap-nt-reply) [role="alert"] { color: #ff9b8f; }

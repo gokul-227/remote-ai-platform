@@ -18,8 +18,10 @@ class InAppNotificationProvider:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def send(self, user_id: UUID, title: str, body: str, kind: str) -> None:
-        notification = Notification(user_id=user_id, title=title, body=body, kind=kind)
+    async def send(self, user_id: UUID, title: str, body: str, kind: str, link: str | None = None) -> None:
+        from app.domains.notifications.router import app_link
+
+        notification = Notification(user_id=user_id, title=title, body=body, kind=kind, link=app_link(link))
         self.db.add(notification)
         await self.db.flush()
 
@@ -30,6 +32,7 @@ class InAppNotificationProvider:
             "title": title,
             "body": body,
             "kind": kind,
+            "link": notification.link,
             "is_read": False,
         }
         await ws_manager.send_to_user(user_id, payload)
@@ -44,6 +47,7 @@ async def notify_user(
     email_event_key: str | None = None,
     email_link: str | None = None,
     email_items: list[tuple[str, str]] | None = None,
+    link: str | None = None,
 ) -> None:
     """In-app notification, plus an email when the call site opts in with a
     stable `email_event_key` (MAIL-01). The email is a durable outbox row in
@@ -56,7 +60,8 @@ async def notify_user(
     if decision.duplicate:
         return  # same event for the same user within the dedup window
     if decision.in_app:
-        await InAppNotificationProvider(db).send(user_id, title, body, kind)
+        # The exact place it is about; the email's link is the fallback.
+        await InAppNotificationProvider(db).send(user_id, title, body, kind, link or email_link)
     if email_event_key is None:
         return
     # Push only for email-worthy events (never for likes and other minor activity).

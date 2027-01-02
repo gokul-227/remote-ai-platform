@@ -3,6 +3,7 @@ Notifications Router — REST endpoints + WebSocket real-time delivery.
 """
 
 import asyncio
+import re
 import time
 import uuid
 
@@ -72,6 +73,7 @@ async def list_notifications(
             "title": n.title,
             "body": n.body,
             "kind": n.kind,
+            "link": n.link,
             "is_read": n.is_read,
             "created_at": n.created_at.isoformat(),
         }
@@ -442,22 +444,36 @@ async def notification_websocket(
 # ─── Utility: push notification and persist in DB ───────────────────────
 
 
+def app_link(link: str | None) -> str | None:
+    """An in-app address ("#docs/<id>" or "docs/<id>") stored without "#"; anything else is dropped."""
+    if not link:
+        return None
+    path = link[1:] if link.startswith("#") else link
+    # Only addresses inside the app: a route name, optionally followed by ids and a query.
+    if not re.fullmatch(r"[a-z][a-z-]*(/[A-Za-z0-9._~%-]+)*(\?[A-Za-z0-9._~%=&-]*)?", path) or len(path) > 300:
+        return None
+    return path
+
+
 async def notify_user(
     db: AsyncSession,
     user_id: uuid.UUID,
     title: str,
     body: str,
     kind: str = "system",
+    link: str | None = None,
 ) -> Notification:
     """
     Persist a notification and push it in real-time to all active WebSocket connections.
     Falls back gracefully when user has no active connections.
+    `link` is the app address of the exact thing it is about (see app_link).
     """
     notification = Notification(
         user_id=user_id,
         title=title,
         body=body,
         kind=kind,
+        link=app_link(link),
     )
     db.add(notification)
     await db.flush()
@@ -469,6 +485,7 @@ async def notify_user(
         "title": title,
         "body": body,
         "kind": kind,
+        "link": notification.link,
         "is_read": False,
         "created_at": notification.created_at.isoformat() if notification.created_at else None,
     }

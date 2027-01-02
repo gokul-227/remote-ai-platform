@@ -23,7 +23,8 @@ only when all of these hold:
 - the path is not a member, staff or app path (`/api`, `/_next`, `/auth`, `/admin`, `/invite`,
   `/contacts`, `/settings`, `/messages`, `/payments`, `/contracts`, `/projects`,
   `/notifications`, `/search`, ... see the snippet);
-- the answer is a `200` with `Content-Type: text/html`. Errors, redirects, JSON, RSC data and
+- the answer is a `200` with `Content-Type: text/html`, or the `304` of a page Next built in advance
+  (it says `s-maxage=31536000`; passed on, the edge would keep an old page for a year). Errors, redirects, JSON, RSC data and
   410 pages for closed jobs keep their own headers.
 
 Browsers always revalidate (`max-age=0`); only the edge keeps the copy (`s-maxage`, 5 minutes),

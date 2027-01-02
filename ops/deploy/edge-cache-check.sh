@@ -32,6 +32,13 @@ trap 'docker rm -f "${id:-}" >/dev/null 2>&1 || true; rm -rf "$dir"' EXIT
 	handle /_next/static/* {
 		respond "from next" 200
 	}
+	handle /unchanged {
+		header Cache-Control "s-maxage=31536000"
+		respond 304
+	}
+	handle /unchanged-private {
+		respond 304
+	}
 	handle {
 		header Content-Type "text/html; charset=utf-8"
 		respond "<html></html>" 200
@@ -49,7 +56,13 @@ cc() { headers "$@" | sed -n 's/^ *Cache-Control: //Ip' | sed -n 1p; }
 fail=0
 expect() { # expect <public|private|immutable> <description> <wget args...>
   local want=$1 what=$2; shift 2
-  local got; got=$(cc "$@")
+  local got
+  # BusyBox wget hides the headers of a 304: those are read straight from the socket.
+  if [[ $1 == raw ]]; then
+    got=$(docker exec "$id" sh -c "(printf 'GET $2 HTTP/1.1\\r\\nHost: x\\r\\nConnection: close\\r\\n\\r\\n'; sleep 1) | nc 127.0.0.1 8080" | tr -d '\r' | sed -n 's/^Cache-Control: //Ip' | sed -n 1p)
+  else
+    got=$(cc "$@")
+  fi
   local ok=0
   case $want in
     public) [[ $got == *"s-maxage=300"* && $got == *"stale-while-revalidate"* && $got == public* ]] && ok=1 ;;
@@ -60,6 +73,8 @@ expect() { # expect <public|private|immutable> <description> <wget args...>
 }
 expect public "signed-out public page" http://127.0.0.1:8080/remote-jobs/python
 expect public "signed-out job page" http://127.0.0.1:8080/jobs/8d1c2b9e-0c1d-4f8e-9a57-0c8d6a2b1f00
+expect public "unchanged public page (304)" raw /unchanged
+expect private "unchanged private page (304)" raw /unchanged-private
 expect private "same page with a session cookie" --header "Cookie: sb-access-token=x" http://127.0.0.1:8080/remote-jobs/python
 expect private "same page with any cookie" --header "Cookie: theme=dark" http://127.0.0.1:8080/remote-jobs/python
 expect private "same page with a bearer token" --header "Authorization: Bearer x" http://127.0.0.1:8080/remote-jobs/python

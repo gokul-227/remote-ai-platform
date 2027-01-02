@@ -5,7 +5,7 @@
 export type NotificationTarget = { route: string; icon: string; action: string };
 
 const EXACT: Record<string, NotificationTarget> = {
-  message: { route: "messenger", icon: "chat", action: "Reply" },
+  message: { route: "messenger", icon: "chat", action: "Open chat" },
   meeting: { route: "meetings", icon: "calendar", action: "Open meeting" },
   channel: { route: "channels", icon: "chat", action: "Open channel" },
   document: { route: "docs", icon: "file", action: "Open document" },
@@ -30,7 +30,17 @@ const EXACT: Record<string, NotificationTarget> = {
 
 const FEED: NotificationTarget = { route: "feed", icon: "bell", action: "" };
 
-export function notificationTarget(kind: string | null | undefined): NotificationTarget {
+/** Where a notification opens: the exact place when the server named one ("projects/<id>?item=<id>"), else its area. */
+export function notificationTarget(
+  notice: string | null | undefined | { kind?: string | null; link?: string | null },
+): NotificationTarget {
+  const n = typeof notice === "object" && notice ? notice : { kind: notice as string | null | undefined };
+  const area = areaOf(n.kind);
+  const link = n.link && /^[a-z][a-z-]*(\/|\?|$)/.test(n.link) ? n.link : "";
+  return link ? { ...area, route: link } : area;
+}
+
+function areaOf(kind: string | null | undefined): NotificationTarget {
   const k = kind ?? "";
   if (EXACT[k]) return EXACT[k];
   if (k === "connection_request") return { route: "invitations", icon: "users", action: "Answer" };

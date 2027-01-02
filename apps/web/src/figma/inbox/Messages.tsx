@@ -8,6 +8,7 @@ import { displayName, timeAgo, useApi, useWide } from "../live";
 import { Conversation, type ConversationRow } from "./Conversation";
 import { PeoplePicker } from "./PeoplePicker";
 import { useFitHeight } from "./useFitHeight";
+import { useHashId } from "../hash_id";
 
 /** Start (or reopen) a direct conversation with a person and return its id. */
 export async function startConversation(personId: string): Promise<string> {
@@ -25,6 +26,13 @@ export function Messages() {
   const wide = useWide();
   const pane = useFitHeight<HTMLDivElement>(wide ? 16 : 0);
   const [who, setWho] = useState<string | null>(null);
+  // "#messenger/<conversation id>" (a notification) opens that conversation.
+  const linked = useHashId(["messenger", "messages"]);
+  const [seenLink, setSeenLink] = useState<string | null>(null);
+  if (linked && linked !== seenLink) {
+    setSeenLink(linked);
+    setWho(linked);
+  }
   const [q, setQ] = useState("");
   const [only, setOnly] = useState<"all" | "unread">("all");
   // "#messenger/new" (a "Send a message" link) opens the person picker straight away.

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { goRoute, timeAgo, useApi } from "../live";
@@ -81,6 +81,25 @@ export function Files() {
   const navigation = useRef<HTMLElement>(null);
   useDialogFocus(navigation, side, () => setSide(false));
   const picker = useRef<HTMLInputElement>(null);
+  // "#files?file=<id>" (from a notification) opens the file's folder with the file chosen and its details shown.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.hash.split("?")[1] || "").get("file");
+    if (!user || !id) return;
+    let live = true;
+    api
+      .get<Node & { breadcrumb?: Crumb[] }>(`/files/${id}`)
+      .then(({ data }) => {
+        if (!live) return;
+        const mine = data.role === "owner" || data.owner_id === user.id;
+        setTrail({ all: [{ view: mine ? "mine" : "shared", path: mine ? (data.breadcrumb ?? []) : [] }], at: 0 });
+        setPicked([data.id]);
+        setInfo(true);
+      })
+      .catch(() => live && setMsg({ text: "That file is no longer available to you." }));
+    return () => {
+      live = false;
+    };
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const current = path[path.length - 1] ?? null;
   const list = useEntries(user, { view, folder: current?.id ?? null, sort, tag, reversed });

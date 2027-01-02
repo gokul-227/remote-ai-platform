@@ -97,3 +97,4 @@
   :root:root .rap-wp :is(.rap-wp-block > div:first-child > h2) { font-size: 26px; }
 }
 @media (prefers-reduced-motion: reduce) { .rap-wp * { animation: none !important; transition: none !important; } }
+.rap-wp { padding-top: 16px; }

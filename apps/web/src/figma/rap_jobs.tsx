@@ -306,8 +306,8 @@ export function Jobs() {
           {engineer && (
             <button
               type="button"
-              disabled={saving || recent.loading || !!recent.error}
-              onClick={() => saveSearch(true)}
+              disabled={saving || !!recent.error}
+              onClick={() => !recent.loading && saveSearch(true)}
               role="switch"
               aria-checked={!!alertSearch?.alerts}
               className="rap-pill-btn soft"
@@ -404,6 +404,20 @@ export function Jobs() {
                 </button>
               }
             />
+          )}
+          {jobsQ.loading && !list.length && (
+            <div className="rap-jobs-wait" aria-hidden="true">
+              {[0, 1, 2, 3].map((n) => (
+                <div key={n} className="rap-jobs-wait__row">
+                  <i className="rap-skeleton" />
+                  <span>
+                    <i className="rap-skeleton" />
+                    <i className="rap-skeleton" />
+                    <i className="rap-skeleton" />
+                  </span>
+                </div>
+              ))}
+            </div>
           )}
           <div role="list" aria-label="Available jobs">
             {list.map((j) => (

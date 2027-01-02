@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { goRoute } from "../live";
-import { cx, TitleBand } from "../rap_kit";
+import { cx, Ic, TitleBand } from "../rap_kit";
 import { ago, parseRepo, useGh } from "./api";
 import { Oi } from "./icons";
-import { PullFiles, ReviewPath } from "./review";
+import { PullFiles } from "./review";
 
 /* Code review: a pull request from GitHub (its changed files, line comments and an AI review of the changes)
  * or a pasted snippet with an AI quality report. #quality/owner/name/number opens a pull request. */
@@ -203,7 +203,26 @@ function PickPull() {
           </ul>
         </section>
       ) : (
-        !repo && <ReviewPath />
+        !repo && (
+          <ol className="rap-cj-tiles" aria-label="Review steps">
+            {(
+              [
+                ["code", "Open changes", "Every file side by side."],
+                ["chat", "Comment on lines", "Say what you mean, where it is."],
+                ["spark", "Let AI read it", "It points at risks. You decide."],
+                ["check", "Approve on GitHub", "Your answer goes to the author."],
+              ] as const
+            ).map(([icon, title, text]) => (
+              <li key={title}>
+                <span aria-hidden>
+                  <Ic n={icon} s={26} />
+                </span>
+                <b>{title}</b>
+                <small>{text}</small>
+              </li>
+            ))}
+          </ol>
+        )
       )}
     </div>
   );

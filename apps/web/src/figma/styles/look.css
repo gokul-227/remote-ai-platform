@@ -506,3 +506,21 @@ html:root .rap-public .rap-pub-discovery:has(> .rap-head-photo) nav.rap-pub-disc
 /* Side boxes support the page; their titles stay smaller than the page's own. */
 :root:root .rap-public .rap-rail h2 { font-size: 24px; line-height: 1.15; letter-spacing: -.03em; }
 :root:root .rap-public .rap-rail > section { border-radius: 24px; }
+
+/* Jobs: rows and lines in the shape of what is coming, instead of the word "Loading". */
+.rap-jobs-wait { display: grid; gap: 12px; }
+.rap-jobs-wait__row { display: flex; gap: 14px; padding: 18px; border-radius: 20px; background: var(--rap-surface, var(--color-card)); }
+.rap-jobs-wait__row > i { flex: none; width: 48px; height: 48px; border-radius: 14px; }
+.rap-jobs-wait__row > span { flex: 1; display: grid; gap: 10px; align-content: center; }
+.rap-jobs-wait__row > span > i, .rap-lines-wait > i { display: block; height: 14px; border-radius: 7px; }
+.rap-jobs-wait__row > span > i:nth-child(1) { width: 75%; height: 18px; }
+.rap-jobs-wait__row > span > i:nth-child(2) { width: 45%; }
+.rap-jobs-wait__row > span > i:nth-child(3) { width: 30%; }
+.rap-lines-wait { display: grid; gap: 12px; padding-block: 8px; }
+.rap-lines-wait > i:last-child { width: 60%; }
+
+/* Workplace: the head of a tool keeps its distance from the tool bar above it. */
+:root:root .rap-of-start > .rap-of-hero { margin-top: 16px; }
+@media (max-width: 720px) { :root:root .rap-of-start > .rap-of-hero { margin-top: 12px; } }
+/* Phone: the tool's icon sits beside its name, not below it. */
+@media (max-width: 720px) { :root:root .rap-of-start > .rap-of-hero > .rap-of-kind { align-self: flex-start; } }

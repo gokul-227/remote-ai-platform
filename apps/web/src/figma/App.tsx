@@ -128,7 +128,7 @@ export const MEMBER_ROUTES: Record<string, string> = {
   billing: "Billing & plans",
   profile: "Your profile",
   contracts: "Contracts",
-  earnings: "Payment records",
+  earnings: "Your earnings",
   copayments: "Payments to freelancers",
   ...WORK_TOOLS,
 };

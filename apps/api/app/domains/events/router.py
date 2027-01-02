@@ -152,7 +152,7 @@ async def _tell_guests(db: AsyncSession, event: Event, title: str, body: str) ->
         select(EventRsvp.user_id).where(EventRsvp.event_id == event.id, EventRsvp.user_id != event.organizer_id)
     )
     for user_id in guests.all():
-        await notify_user(db, user_id, title, body, "event_update")
+        await notify_user(db, user_id, title, body, "event_update", link=f"events/{event.id}")
 
 
 async def _out(db: AsyncSession, event: Event, user: User | None) -> EventOut:
