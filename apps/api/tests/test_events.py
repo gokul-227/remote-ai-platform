@@ -336,3 +336,16 @@ async def test_complete_ui_patch_and_offset_instants(client, auth_headers):
     assert response.json()["online_url"] == "https://example.com/meeting"
     assert response.json()["going"] == 1
     assert response.json()["organizer_name"] == event["organizer_name"]
+
+
+async def test_online_event_without_a_link_gets_a_video_room(client, auth_headers):
+    """A host who picks Online and has no link of their own still gets a place to meet."""
+    event = await create(client, auth_headers, location=None, video_room=True)
+    assert event["online_url"].startswith("https://")
+    other = await create(client, auth_headers, location=None, video_room=True)
+    assert other["online_url"] != event["online_url"]
+    # An own link is kept as given.
+    own = await create(client, auth_headers, location=None, video_room=True, online_url="https://example.com/room")
+    assert own["online_url"] == "https://example.com/room"
+    # Without the room or a place there is still nowhere to meet.
+    assert (await client.post(ROOT, headers=auth_headers, json=payload(location=None))).status_code == 422

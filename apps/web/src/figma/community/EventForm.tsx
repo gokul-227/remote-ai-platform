@@ -102,7 +102,10 @@ function Form({ old }: { old?: CommunityEvent }) {
     if (!old && new Date(d.starts_at) < new Date()) return setError("That time has passed. Choose a later one.");
     if (d.ends_at && new Date(d.ends_at) <= new Date(d.starts_at))
       return setError("The event must end after it starts.");
-    if (!location && !url) return setError(person ? "Add the place." : "Add the link people use to join.");
+    if (person && !location) return setError("Add the place.");
+    // A new online event without an own link gets a video room from the platform.
+    const room = !old && online && !url && !location;
+    if (!location && !url && !room) return setError("Add the link people use to join.");
     setBusy(true);
     setError("");
     const data = {
@@ -117,7 +120,12 @@ function Form({ old }: { old?: CommunityEvent }) {
     try {
       const r = old
         ? await api.patch<{ id: string }>(`/events/${old.id}`, data)
-        : await api.post<{ id: string }>("/events", { ...data, timezone: zone, group_id: d.group_id || null });
+        : await api.post<{ id: string }>("/events", {
+            ...data,
+            timezone: zone,
+            group_id: d.group_id || null,
+            video_room: room,
+          });
       goRoute(`events/${r.data.id}`);
     } catch (err) {
       setError(extractErrorMessage(err, "Couldn’t save the event. Please try again."));
@@ -223,11 +231,11 @@ function Form({ old }: { old?: CommunityEvent }) {
           )}
           {online && (
             <label>
-              Online link
+              {old ? "Online link" : "Your own link (optional)"}
               <input
                 type="url"
                 maxLength={1000}
-                placeholder="https://"
+                placeholder={old ? "https://" : "Leave empty: we make a video room"}
                 value={d.online_url}
                 onChange={(e) => set({ online_url: e.target.value })}
               />

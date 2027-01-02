@@ -1,5 +1,6 @@
 """Events: create, list upcoming, RSVP (going / interested), cancel."""
 
+import secrets
 import uuid
 from datetime import UTC, datetime
 from typing import Literal
@@ -18,6 +19,7 @@ from app.domains.auth.models import User
 from app.domains.events.models import Event, EventRsvp
 from app.domains.groups.models import Group, GroupMembership
 from app.domains.groups.visibility import public_group_ids
+from app.domains.meetings.router import JITSI_BASE
 from app.domains.network.members import listed_member
 from app.domains.network.models import UserBlock
 from app.services.notifications import notify_user
@@ -54,12 +56,14 @@ class EventIn(EventFields):
     online_url: HttpUrlIn = Field(default=None, max_length=1000)
     capacity: int | None = Field(default=None, ge=1, le=100000)
     group_id: uuid.UUID | None = None
+    # Online without an own link: the platform opens a video room for it, as it does for meetings.
+    video_room: bool = False
 
     @model_validator(mode="after")
     def _check(self) -> "EventIn":
         if self.ends_at and self.ends_at <= self.starts_at:
             raise ValueError("The event must end after it starts")
-        if not self.location and not self.online_url:
+        if not self.location and not self.online_url and not self.video_room:
             raise ValueError("Add a place or an online link")
         return self
 
@@ -241,7 +245,10 @@ async def create_event(
         )
         if not member:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Join the group to host an event in it")
-    event = Event(organizer_id=user.id, **data.model_dump())
+    fields = data.model_dump(exclude={"video_room"})
+    if data.video_room and not fields["online_url"]:
+        fields["online_url"] = f"{JITSI_BASE}RemoteAI-{secrets.token_hex(18)}"
+    event = Event(organizer_id=user.id, **fields)
     db.add(event)
     await db.flush()
     # The organiser is going to their own event.
@@ -305,7 +312,7 @@ async def update_event(
     changes = data.model_dump(exclude_unset=True)
     # Validate the complete resulting resource before mutating it. SQLite returns
     # naive stored datetimes; PostgreSQL preserves their UTC offset.
-    values = {key: getattr(event, key) for key in EventIn.model_fields}
+    values = {key: getattr(event, key) for key in EventIn.model_fields if key != "video_room"}
     for key in ("starts_at", "ends_at"):
         value = values[key]
         if value is not None and value.tzinfo is None:

@@ -181,7 +181,7 @@ it("assigns a ticket to a colleague picked by name", async () => {
   render(<Support writable meId="s" />);
   fireEvent.click(await screen.findByRole("button", { name: "Help" }));
   await screen.findByRole("option", { name: "Casey Lee (c@example.test)" });
-  fireEvent.change(screen.getByLabelText("Assign to"), { target: { value: "c" } });
+  fireEvent.change(screen.getByLabelText("Assign to someone else"), { target: { value: "c" } });
   const dialog = screen.getByRole("dialog", { name: "Assign ticket to Casey Lee (c@example.test)?" });
   fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "Knows billing" } });
   fireEvent.click(within(dialog).getByRole("button", { name: "Confirm" }));

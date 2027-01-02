@@ -26449,6 +26449,10 @@ components:
             format: uuid
           - type: 'null'
           title: Group Id
+        video_room:
+          type: boolean
+          title: Video Room
+          default: false
       additionalProperties: false
       type: object
       required:

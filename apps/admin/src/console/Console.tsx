@@ -8,7 +8,7 @@ import { CONSOLE_ENV, envLabel, envMatches } from "@/lib/env";
 import { AreasContext, EmptyDestination, State, errText, useCellLabels, useHeadActionSpace, useRailCounts } from "./kit";
 import { Ic } from "./icons";
 import { BrandLogo } from "./logo";
-import { PageHeadArt, RailShieldArt, SignInArt } from "./illustrations";
+import { type HeadScene, PageHeadArt, RailShieldArt, SignInArt } from "./illustrations";
 import { Incidents } from "./incidents";
 import { BillingEntitlements, BillingPrices, BillingPurchases, BillingRevenue, BillingSubscriptions } from "./billing";
 import { OperationsInventory } from "./inventory";
@@ -248,6 +248,20 @@ const SECTIONS: {
     ],
   },
 ];
+/** Each area's own page-head drawing. */
+export const HEAD_SCENES: Record<string, HeadScene> = {
+  Dashboard: "chart",
+  Growth: "growth",
+  "User Management": "people",
+  "Trust & Safety": "shield",
+  Marketplace: "briefcase",
+  "Delivery Operations": "board",
+  "Billing & Revenue": "coins",
+  "Customer Support": "chat",
+  "AI & Automation": "robot",
+  "Platform Configuration": "switches",
+  "Compliance & Audit": "scroll",
+};
 /** One line under each page title: what the screen is for. */
 export const DESCRIPTIONS: Record<string, string> = {
   overview: "Key figures, open queues, service health and the live deploy in one place.",
@@ -886,10 +900,27 @@ export default function Console() {
               </h1>
               <p className="page-desc">{DESCRIPTIONS[here.key]}</p>
             </div>
-            <PageHeadArt>
+            <PageHeadArt scene={HEAD_SCENES[section.name] ?? "chart"}>
               <Ic n={here.icon} s={22} />
             </PageHeadArt>
           </div>
+          <div className="page" key={screen} data-screen={screen}>
+            <EmptyDestination.Provider value={ALL.find((item) => item.key !== screen && can(item.key)) ?? null}>
+              {!permsReady ? (
+                <State loading />
+              ) : can(screen) ? (
+                view[screen]
+              ) : (
+                <State
+                  empty
+                  emptyIcon="shield"
+                  emptyTitle="Your staff role does not cover this screen"
+                  emptyHint="Ask a super administrator to change your roles under Staff & roles if you need it."
+                />
+              )}
+            </EmptyDestination.Provider>
+          </div>
+          {/* Tips come after the work: the next decision leads the dashboard. */}
           {showGuide && screen === "overview" && can(screen) && permsReady && (
             <section className="card first-steps" aria-label="First steps">
               <strong>First steps</strong>
@@ -915,22 +946,6 @@ export default function Console() {
               }}>Dismiss tips</button>
             </section>
           )}
-          <div className="page" key={screen} data-screen={screen}>
-            <EmptyDestination.Provider value={ALL.find((item) => item.key !== screen && can(item.key)) ?? null}>
-              {!permsReady ? (
-                <State loading />
-              ) : can(screen) ? (
-                view[screen]
-              ) : (
-                <State
-                  empty
-                  emptyIcon="shield"
-                  emptyTitle="Your staff role does not cover this screen"
-                  emptyHint="Ask a super administrator to change your roles under Staff & roles if you need it."
-                />
-              )}
-            </EmptyDestination.Provider>
-          </div>
           <footer className="foot">
             <span>Remote AI Platform · Operations</span>
             <nav aria-label="Footer links">

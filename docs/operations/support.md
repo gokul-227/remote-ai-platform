@@ -9,6 +9,7 @@ days; abuse reports and appeals within 1 business day.
 | Data export | Self-service: Settings → Privacy → Download my data | — |
 | Correct data | The member edits their profile; otherwise staff edit via Users | Staff console |
 | Moderation appeal | Read the report and decision (never reveal the reporter). Reverse if wrong: re-activate the member or un-hide the job; removed posts cannot be restored (say so) | Staff console → Reports |
+| Report about something already deleted | The queue offers only **Close report**; it closes every open report about that item and tells each reporter it is no longer on the platform | Staff console → Reports |
 | Suspended member asks why | Answer with the decision category, not the reporter | Staff console → Reports |
 | "Different sign-in method" (409) | Verify the person controls both identities (reply from both addresses), then link the identity in `user_identities`; record actor, reason and time | SQL on the VM, audited note |
 | Blocked by someone | Blocks are private; say only that they can't contact that member | — |
