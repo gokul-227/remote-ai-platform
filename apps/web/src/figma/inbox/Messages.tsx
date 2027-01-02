@@ -27,7 +27,8 @@ export function Messages() {
   const [who, setWho] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [only, setOnly] = useState<"all" | "unread">("all");
-  const [picking, setPicking] = useState(false);
+  // "#messenger/new" (a "Send a message" link) opens the person picker straight away.
+  const [picking, setPicking] = useState(() => /^#(messenger|messages)\/new\b/.test(window.location.hash));
   const [problem, setProblem] = useState("");
   const rows = convs.data ?? [];
   const term = q.trim().toLowerCase();
