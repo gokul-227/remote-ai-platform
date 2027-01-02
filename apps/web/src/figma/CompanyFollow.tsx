@@ -10,8 +10,25 @@ export type FollowState = { company_id: string; following: boolean; followers: n
 export function useFollowedCompanies(): Set<string> | null {
   const { user } = useAuth();
   const q = useApi<{ id: string }[]>(user ? "/companies/following" : null);
-  return q.data ? new Set(q.data.map((c) => c.id)) : null;
+  // Follows made on this page since the list loaded (id -> following), so counts and filters keep up.
+  const [changes, setChanges] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    const on = (e: Event) => {
+      const s = (e as CustomEvent<FollowState>).detail;
+      setChanges((c) => ({ ...c, [s.company_id]: s.following }));
+    };
+    window.addEventListener(FOLLOW_EVENT, on);
+    return () => window.removeEventListener(FOLLOW_EVENT, on);
+  }, []);
+  if (!q.data) return null;
+  const ids = new Set(q.data.map((c) => c.id));
+  for (const [id, following] of Object.entries(changes)) {
+    if (following) ids.add(id);
+    else ids.delete(id);
+  }
+  return ids;
 }
+const FOLLOW_EVENT = "rap-company-follow";
 
 export function followersLabel(n: number): string {
   return `${n.toLocaleString()} follower${n === 1 ? "" : "s"}`;
@@ -104,6 +121,7 @@ function FollowButtonState({
       const r = following
         ? await api.delete<FollowState>(`/companies/${companyId}/follow`)
         : await api.put<FollowState>(`/companies/${companyId}/follow`);
+      window.dispatchEvent(new CustomEvent<FollowState>(FOLLOW_EVENT, { detail: r.data }));
       if (!mounted.current) return;
       setFollowing(r.data.following);
       onChange?.(r.data);
