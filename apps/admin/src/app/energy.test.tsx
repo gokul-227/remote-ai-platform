@@ -2,6 +2,7 @@ import { cleanup, render } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { HEAD_SCENES } from "@/console/Console";
 import { EmptyStateArt, PageHeadArt } from "@/console/illustrations";
 import NotFound from "./not-found";
 
@@ -49,6 +50,18 @@ describe("pictures", () => {
     const art = container.querySelector(".page-head-art");
     expect(art?.getAttribute("aria-hidden")).toBe("true");
     expect(art?.querySelector(".pha-badge [data-icon]")).toBeTruthy();
+  });
+
+  it("each console area has its own page-head drawing", () => {
+    const scenes = Object.values(HEAD_SCENES);
+    expect(new Set(scenes).size).toBe(scenes.length);
+    const drawn = scenes.map((scene) => {
+      const { container } = render(<PageHeadArt scene={scene} />);
+      const art = container.querySelector(".page-head-art")!;
+      expect(art.getAttribute("data-scene")).toBe(scene);
+      return art.querySelector("g")!.innerHTML;
+    });
+    expect(new Set(drawn).size).toBe(drawn.length);
   });
 
   it("empty-state picture takes its colours from the theme, not fixed values", () => {

@@ -6,7 +6,12 @@ vi.mock("@/lib/api", () => ({
   extractErrorMessage: (_e: unknown, m: string) => m,
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "me" } }) }));
-import { FollowButton, followersLabel } from "./CompanyFollow";
+import { FollowButton, followersLabel, useFollowedCompanies } from "./CompanyFollow";
+
+function FollowingCount() {
+  const ids = useFollowedCompanies();
+  return <p>Following ({ids?.size ?? "…"})</p>;
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -62,4 +67,21 @@ it("does not publish an old company's late follow mutation", async () => {
   finish?.({ data: { company_id: "c1", following: true, followers: 5 } });
   await waitFor(() => expect(screen.getByRole("button", { name: "Follow New company" })).not.toBeDisabled());
   expect(onChange).not.toHaveBeenCalled();
+});
+
+it("keeps the Following count in step when a card follows or unfollows", async () => {
+  get.mockImplementation(async (path: string) =>
+    path === "/companies/following" ? { data: [] } : { data: { company_id: "c1", following: false, followers: 4 } },
+  );
+  render(
+    <>
+      <FollowingCount />
+      <FollowButton companyId="c1" name="Acme" initial={false} />
+    </>,
+  );
+  await screen.findByText("Following (0)");
+  fireEvent.click(screen.getByRole("button", { name: "Follow Acme" }));
+  await screen.findByText("Following (1)");
+  fireEvent.click(await screen.findByRole("button", { name: "Unfollow Acme" }));
+  await screen.findByText("Following (0)");
 });

@@ -113,3 +113,25 @@ async def test_a_dismissed_report_tells_the_reporter_it_stays_up(client: AsyncCl
     assert reports[theirs["id"]]["status"] == "OPEN"
     author_notes = [n for n in _items(await client.get("/api/v1/notifications", headers=_h(author))) if n["kind"] == "moderation"]
     assert author_notes == []
+
+
+@pytest.mark.asyncio
+async def test_a_report_about_a_deleted_post_closes_with_a_true_outcome(client: AsyncClient):
+    """When the author already deleted the post, closing the report settles every report about it and says so."""
+    author, first, second, admin = await _user(client), await _user(client), await _user(client), await _user(client, "ADMIN")
+    post = (await client.post("/api/v1/social/posts", headers=_h(author), json={"content": "spam spam"})).json()
+    one = (await client.post("/api/v1/moderation/reports", headers=_h(first),
+                             json={"target_type": "POST", "target_id": post["id"], "reason": "Spam link in a post"})).json()
+    two = (await client.post("/api/v1/moderation/reports", headers=_h(second),
+                             json={"target_type": "POST", "target_id": post["id"], "reason": "Same spam link again"})).json()
+    assert (await client.delete(f"/api/v1/social/posts/{post['id']}", headers=_h(author))).status_code in (200, 204)
+    closed = await client.patch(f"/api/v1/moderation/reports/{one['id']}", headers=_h(admin),
+                                json={"status": "RESOLVED", "decision": "REMOVE_POST"})
+    assert closed.status_code == 200
+    reports = {r["id"]: r for r in _items(await client.get("/api/v1/moderation/reports", headers=_h(admin)))}
+    assert reports[two["id"]]["status"] == "RESOLVED"
+    for reporter in (first, second):
+        notes = [n for n in _items(await client.get("/api/v1/notifications", headers=_h(reporter))) if n["kind"] == "moderation"]
+        assert "no longer on the platform" in notes[0]["body"]
+    assert [n for n in _items(await client.get("/api/v1/notifications", headers=_h(author))) if n["kind"] == "moderation"] == []
+

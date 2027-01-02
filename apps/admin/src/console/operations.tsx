@@ -21,15 +21,27 @@ interface Operations {
 
 export function PlatformOperations() {
   const q = useLoad<Operations>("/admin/operations/summary");
-  const metric = (label: string, value: number | undefined, accent: string, icon: string) => (
-    <div className={`card kpi metric accent-${accent}`} key={label}>
-      <span className="kpi-label">
-        <Ic n={icon} s={16} />
-        {label}
-      </span>
-      <strong>{value != null ? value.toLocaleString() : "—"}</strong>
-    </div>
-  );
+  // A figure that leads to a queue is a link to that queue.
+  const metric = (label: string, value: number | undefined, accent: string, icon: string, href?: string) => {
+    const body = (
+      <>
+        <span className="kpi-label">
+          <Ic n={icon} s={16} />
+          {label}
+        </span>
+        <strong>{value != null ? value.toLocaleString() : "—"}</strong>
+      </>
+    );
+    return href ? (
+      <a className={`card kpi metric accent-${accent}`} key={label} href={href}>
+        {body}
+      </a>
+    ) : (
+      <div className={`card kpi metric accent-${accent}`} key={label}>
+        {body}
+      </div>
+    );
+  };
   const projectRows = q.data
     ? Object.entries(q.data.projects_by_status).map(([status, count]) => ({
         name: human(status),
@@ -43,13 +55,6 @@ export function PlatformOperations() {
         value: count,
       }))
     : [];
-  const quickLinks: [string, string, string, string][] = [
-    ["tickets", "Open support queue", "inbox", "orange"],
-    ["integrations", "Review integrations", "link", "slate"],
-    ["status", "Service health", "zap", "green"],
-    ["sources", "Job source activity", "globe", "teal"],
-    ["audit", "Audit history", "list", "amber"],
-  ];
   return (
     <Section
       title="Platform operations"
@@ -59,11 +64,16 @@ export function PlatformOperations() {
         </button>
       }
     >
-      <p className="muted">Delivery, collaboration and service queues across the platform.</p>
       <State loading={q.loading && !q.data} error={q.error} retry={q.reload} />
       {/* After a refusal or failure there are no figures: show the message, not empty cards. */}
       {!q.error && (
         <>
+          <h3 className="section-label">Needs attention</h3>
+          <div className="kpi-grid">
+            {metric("Active support tickets", q.data?.support_active, "orange", "inbox", "#tickets")}
+            {metric("Emails awaiting delivery", q.data?.email_pending, "amber", "bell", "#background")}
+            {metric("Email delivery failures", q.data?.email_dead, q.data?.email_dead ? "red" : "green", "alert", "#background")}
+          </div>
           <h3 className="section-label">Delivery workload</h3>
           <div className="kpi-grid">
             {metric("Open work items", q.data?.open_tasks, "violet", "layers")}
@@ -97,27 +107,8 @@ export function PlatformOperations() {
               {docRows.length > 0 && <BarChart label="Documents by kind" rows={docRows} />}
             </div>
           </div>
-          <h3 className="section-label">Service queues</h3>
-          <div className="kpi-grid">
-            {metric("Active support tickets", q.data?.support_active, "orange", "inbox")}
-            {metric("Emails awaiting delivery", q.data?.email_pending, "amber", "bell")}
-            {metric("Email delivery failures", q.data?.email_dead, q.data?.email_dead ? "red" : "green", "alert")}
-          </div>
         </>
       )}
-      <div className="quick-tile-grid">
-        {quickLinks.map(([href, label, icon, accent]) => (
-          <a className={`card queue accent-${accent}`} key={href} href={`#${href}`}>
-            <span className="nav-icon" aria-hidden>
-              <Ic n={icon} s={18} />
-            </span>
-            <div>
-              <strong>{label}</strong>
-              <span>Open view</span>
-            </div>
-          </a>
-        ))}
-      </div>
       {q.data && <p className="muted">Measured {when(q.data.measured_at)}</p>}
     </Section>
   );

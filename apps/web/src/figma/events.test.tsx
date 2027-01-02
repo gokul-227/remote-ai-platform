@@ -65,8 +65,6 @@ describe("Events", () => {
     fireEvent.click(screen.getByRole("button", { name: "1 hour" }));
     fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "2030-06-01T17:00" } });
     expect(screen.getByLabelText("Ends (optional)")).toHaveValue("2030-06-01T18:00");
-    send();
-    expect(screen.getByRole("alert")).toHaveTextContent("Add the link people use to join.");
     fireEvent.click(screen.getByRole("button", { name: "In person" }));
     send();
     expect(screen.getByRole("alert")).toHaveTextContent("Add the place.");
@@ -84,6 +82,15 @@ describe("Events", () => {
         starts_at: new Date("2030-06-01T17:00").toISOString(),
         ends_at: new Date("2030-06-01T18:00").toISOString(),
       }),
+    );
+  });
+  it("makes a video room for an online event without an own link", async () => {
+    render(<Events id="new" />);
+    fireEvent.change(screen.getByLabelText("Event title"), { target: { value: "Online clinic" } });
+    fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "2030-06-01T15:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create event" }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith("/events", expect.objectContaining({ online_url: null, location: null, video_room: true })),
     );
   });
   it("lets only the host change an event, and asks before cancelling it", async () => {

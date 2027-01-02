@@ -89,6 +89,23 @@ it("dismisses a moderation report with the decision note", async () => {
     }),
   );
 });
+it("offers only Close report when the reported post no longer exists", async () => {
+  api.mockResolvedValue({
+    data: [{ id: "r", target_type: "POST", target_id: "post", target_label: null, reason: "Spam", status: "OPEN", created_at: now }],
+  });
+  render(<Moderation writable />);
+  fireEvent.click(await screen.findByRole("button", { name: "Close report" }));
+  expect(screen.queryByRole("button", { name: "Remove post" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
+  await confirm("Author deleted it", "Close report: post no longer exists");
+  await waitFor(() =>
+    expect(api).toHaveBeenCalledWith("/moderation/reports/r", {
+      method: "PATCH",
+      json: { status: "RESOLVED", decision: "REMOVE_POST", note: "Author deleted it" },
+    }),
+  );
+  expect(await screen.findByText(/told it is no longer on the platform/)).toBeTruthy();
+});
 it("updates projects with their expected state", async () => {
   api.mockResolvedValue({
     data: [{ id: "p", title: "Launch", organisation: "Example", status: "ACTIVE", task_count: 1, created_at: now }],
@@ -142,11 +159,15 @@ it("opens support from a keyboard-accessible button and versions status changes"
   render(<Support writable meId="staff" />);
   fireEvent.click(await screen.findByRole("button", { name: "Need help" }));
   // The value a ticket already has cannot be chosen: the API would answer "Nothing to change".
-  expect((await screen.findByRole<HTMLOptionElement>("option", { name: "Open (current)" })).disabled).toBe(true);
-  expect(screen.getByRole<HTMLOptionElement>("option", { name: "Normal (current)" }).disabled).toBe(true);
-  fireEvent.change(await screen.findByLabelText("Set status"), { target: { value: "RESOLVED" } });
+  expect((await screen.findByRole<HTMLOptionElement>("option", { name: "Open (now)" })).value).toBe("");
+  expect(screen.queryByRole("option", { name: "Open" })).toBeNull();
+  expect(screen.getByRole<HTMLOptionElement>("option", { name: "Normal (now)" }).value).toBe("");
+  // One main button: an unassigned ticket offers Assign to me; the rest waits in More.
+  expect(screen.getByRole("button", { name: "Assign to me" })).toBeTruthy();
+  expect(screen.getByText("More: status, severity, assignee")).toBeTruthy();
+  fireEvent.change(await screen.findByLabelText("Status"), { target: { value: "RESOLVED" } });
   await confirm(undefined, "Set status to Resolved?");
-  await screen.findByText("Ticket updated.");
+  await screen.findByText("Marked resolved. The member is told.");
   await waitFor(() =>
     expect(api).toHaveBeenCalledWith("/admin/support/tickets/t", {
       method: "PATCH",
@@ -294,7 +315,7 @@ it("distinguishes revoking a verified credential from rejecting a new request", 
   render(<Verifications writable />);
   fireEvent.click(await screen.findByRole("button", { name: "Revoke" }));
   await confirm("Evidence expired", "Revoke Education for member?");
-  expect(await screen.findByText("Decision saved — Education for member.")).toBeTruthy();
+  expect(await screen.findByText("Revoked: Education for member. The member is told.")).toBeTruthy();
   expect(api).toHaveBeenCalledWith("/trust/verifications/v/review", {
     method: "PATCH",
     json: { status: "REJECTED", verifier_notes: "Evidence expired" },

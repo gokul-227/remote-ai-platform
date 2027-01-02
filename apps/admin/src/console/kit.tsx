@@ -221,6 +221,20 @@ export function useSort<T>(rows: T[] | undefined, columns: Record<string, (row: 
 }
 
 /** Shown in place of a table when a filter hides every row. */
+/** The green bar that says a change went through, used after every staff decision. */
+export function DoneBar({ children, onClose }: { children: ReactNode; onClose?: () => void }) {
+  return (
+    <p className="decision-done" role="status">
+      <Ic n="check" s={18} /> <span>{children}</span>
+      {onClose && (
+        <button type="button" className="btn" onClick={onClose}>
+          OK
+        </button>
+      )}
+    </p>
+  );
+}
+
 export function NoMatches({ onClear }: { onClear: () => void }) {
   return (
     <div className="card module-state empty-state" role="status">

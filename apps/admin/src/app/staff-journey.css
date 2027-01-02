@@ -22,12 +22,25 @@
   .next-go { width: 100%; justify-content: center; }
   .next-sub { white-space: normal; }
 }
-.ticket-path { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; padding: 0; list-style: none; }
-.ticket-path li { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px 4px 4px; border-radius: 99px; font-size: 14px; font-weight: 700; color: var(--muted, #5b6478); background: var(--surface-2, #eef3fb); }
-.ticket-path li > span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-size: 13px; font-weight: 800; background: var(--surface, #fff); }
+/* Ticket progress: four steps on one line, a dot and a short word under it, joined by a line. */
+.ticket-path { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 6px 0 14px; padding: 0; list-style: none; }
+.ticket-path li { position: relative; display: grid; justify-items: center; gap: 6px; min-width: 0; font-size: 14px; font-weight: 700; line-height: 1.2; text-align: center; color: var(--muted, #5b6478); }
+.ticket-path li::before { content: ""; position: absolute; top: 15px; right: 50%; left: -50%; height: 3px; background: var(--line, #dfe5f0); }
+.ticket-path li:first-child::before { display: none; }
+.ticket-path li[data-done]::before, .ticket-path li[aria-current="step"]::before { background: #00795a; }
+.ticket-path li > span { position: relative; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 14px; font-weight: 800; background: var(--surface-2, #eef3fb); }
 .ticket-path li[data-done] { color: #00694d; }
 .ticket-path li[data-done] > span { color: #fff; background: #00795a; }
-.ticket-path li[aria-current="step"]:not([data-done]) { color: var(--text, #0a1c4a); box-shadow: inset 0 0 0 2px #c2361a; }
-.ticket-path li[aria-current="step"]:not([data-done]) > span { color: #fff; background: linear-gradient(135deg, #8c1d6b, #c2361a); }
+.ticket-path li[aria-current="step"]:not([data-done]) { color: var(--text, #0a1c4a); }
+.ticket-path li[aria-current="step"]:not([data-done]) > span { color: #fff; background: linear-gradient(135deg, #8c1d6b, #c2361a); box-shadow: 0 0 0 4px color-mix(in srgb, #c2361a 22%, transparent); }
+:root[data-theme="dark"] .ticket-path li[data-done], .dark .ticket-path li[data-done] { color: #7fe0bd; }
+/* Status, severity and handing over sit in one fold under the main button. */
+.ticket-more { margin: 0 0 12px; border-radius: 18px; background: var(--surface-2, #eef3fb); }
+.ticket-more > summary { min-height: 46px; padding: 12px 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.ticket-more[open] > summary { padding-bottom: 6px; }
+.ticket-more .ticket-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 6px 16px 16px; }
+.ticket-more .ticket-actions label { display: grid; gap: 4px; font-size: 14px; font-weight: 650; }
+.ticket-more .ticket-assign { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 8px; align-items: end; }
+.ticket-panel .decision-done { margin: 0 0 10px; }
 .ticket-next { width: 100%; min-height: 48px; margin-bottom: 10px; font-size: 16px; }
 .next-for-you { margin-bottom: 10px; }

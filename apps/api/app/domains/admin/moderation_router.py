@@ -184,14 +184,17 @@ async def decide_report(
     # moderator's internal note), with what happened and how to appeal.
     owner_id: uuid.UUID | None = None
     what = ""
+    # The item may already be gone (its author deleted it): closing the report is then all that is left.
+    gone = False
     if data.decision == "HIDE_JOB":
         if report.target_type != "JOB":
             raise HTTPException(status_code=422, detail="HIDE_JOB requires a job report")
         job_target = await db.get(JobPost, uuid.UUID(report.target_id))
         if not job_target:
-            raise HTTPException(status_code=404, detail="Reported job no longer exists")
-        job_target.is_active = False
-        if job_target.company_id:
+            gone = True
+        else:
+            job_target.is_active = False
+        if job_target and job_target.company_id:
             owner_id = await db.scalar(
                 select(CompanyProfile.user_id).where(CompanyProfile.id == job_target.company_id)
             )
@@ -203,17 +206,20 @@ async def decide_report(
         if post_target:
             owner_id, what = post_target.author_id, "Your post was removed"
             await db.delete(post_target)
+        else:
+            gone = True
     elif data.decision == "SUSPEND_USER":
         if report.target_type != "USER":
             raise HTTPException(status_code=422, detail="SUSPEND_USER requires a user report")
         user_target = await db.get(User, uuid.UUID(report.target_id))
         if not user_target:
-            raise HTTPException(status_code=404, detail="Reported user no longer exists")
-        if user_target.id == current_user.id:
-            raise HTTPException(status_code=400, detail="You cannot suspend your own account")
-        user_target.is_active = False
-        # Same as a suspension from the user directory: every session ends now.
-        user_target.sessions_revoked_at = datetime.now(UTC)
+            gone = True
+        else:
+            if user_target.id == current_user.id:
+                raise HTTPException(status_code=400, detail="You cannot suspend your own account")
+            user_target.is_active = False
+            # Same as a suspension from the user directory: every session ends now.
+            user_target.sessions_revoked_at = datetime.now(UTC)
     decided_at = datetime.now(UTC)
     # A removal also settles every other open report about the same item, so the next
     # moderator never meets a report about something that is already gone.
@@ -275,6 +281,8 @@ async def decide_report(
         "HIDE_JOB": "hid it",
         "SUSPEND_USER": "suspended it",
     }.get(data.decision, "found it within our rules, so it stays up")
+    if gone:
+        outcome = "found it is no longer on the platform"
     for reporter_id in {r.reporter_id for r in closing}:
         if reporter_id not in (current_user.id, owner_id):
             await notify_user(
