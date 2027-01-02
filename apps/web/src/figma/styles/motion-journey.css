@@ -1,0 +1,58 @@
+/* One calm motion everywhere (coordinator note 13:20, item 4). Loaded last, so every screen's cards, tabs and
+   sheets share it: cards rise 10px and fade in over 340ms, a few at a time (40ms apart, at most 160ms late);
+   anything pressed shrinks to 98%; sheets slide in 16px (side panels from the side). Transform and opacity
+   only, so nothing moves the layout; all of it stops under prefers-reduced-motion. */
+:root { --rap-enter-dur: 340ms; --rap-enter-ease: cubic-bezier(.2, .7, .2, 1); }
+@keyframes rap-enter { from { opacity: 0; transform: translate3d(0, 10px, 0); } }
+@keyframes rap-sheet-up { from { opacity: 0; transform: translate3d(0, 16px, 0) scale(.985); } }
+@keyframes rap-sheet-side { from { opacity: 0; transform: translate3d(24px, 0, 0); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Cards and rows: the same entrance on every screen. */
+  :root:root :is(
+    .rap-ac section, .rap-ac-chat li, .rap-ac-new,
+    .rap-cm-card, .rap-cm-posts > li, .rap-cm-people li,
+    .rap-gig-grid > li, .rap-gig-list > li, .rap-gig-now > button, .rap-gig-people > li, .rap-gig-pools > li,
+    .rap-fy-card, .rap-al-list > li, .rap-ci section, .rap-job-detail > *,
+    .rap-mt-card, .rap-mt-now, .rap-bento > *, .rap-steps li, .rap-fd-people > li, .rap-fl-empty,
+    .rap-posts > li, .rap-hire-card, .rap-pp-card, .rap-cj-list li, .rap-hh > section,
+    .rap-hpath, .rap-emp-card, .rap-emp-invite, .rap-team-row, .rap-st-error, :has(> .rap-empty-drawing)
+  ) {
+    animation: rap-enter var(--rap-enter-dur) var(--rap-enter-ease) both;
+  }
+  :root:root :is(
+    .rap-cm-posts, .rap-cm-people, .rap-gig-grid, .rap-gig-list, .rap-gig-people, .rap-gig-pools, .rap-al-list,
+    .rap-bento, .rap-steps, .rap-fd-people, .rap-posts, .rap-cj-list, .rap-team-list, .rap-hh
+  ) > :nth-child(2) { animation-delay: 40ms; }
+  :root:root :is(
+    .rap-cm-posts, .rap-cm-people, .rap-gig-grid, .rap-gig-list, .rap-gig-people, .rap-gig-pools, .rap-al-list,
+    .rap-bento, .rap-steps, .rap-fd-people, .rap-posts, .rap-cj-list, .rap-team-list, .rap-hh
+  ) > :nth-child(3) { animation-delay: 80ms; }
+  :root:root :is(
+    .rap-cm-posts, .rap-cm-people, .rap-gig-grid, .rap-gig-list, .rap-gig-people, .rap-gig-pools, .rap-al-list,
+    .rap-bento, .rap-steps, .rap-fd-people, .rap-posts, .rap-cj-list, .rap-team-list, .rap-hh
+  ) > :nth-child(4) { animation-delay: 120ms; }
+  :root:root :is(
+    .rap-cm-posts, .rap-cm-people, .rap-gig-grid, .rap-gig-list, .rap-gig-people, .rap-gig-pools, .rap-al-list,
+    .rap-bento, .rap-steps, .rap-fd-people, .rap-posts, .rap-cj-list, .rap-team-list, .rap-hh
+  ) > :nth-child(n + 5) { animation-delay: 160ms; }
+
+  /* Sheets: windows rise, side panels slide, the question window too. */
+  :root:root .rap-modal > [role="dialog"] { animation: rap-sheet-up var(--rap-enter-dur) var(--rap-enter-ease) both; }
+  :root:root .rap-modal > [role="dialog"].rap-hire-panel { animation: rap-sheet-side var(--rap-enter-dur) var(--rap-enter-ease) both; }
+  :root:root .rap-sure { animation: rap-sheet-up var(--rap-enter-dur) var(--rap-enter-ease) both; }
+
+  /* Press: anything you tap answers the same way. Tabs and pills included. */
+  :root:root :is(button, [role="button"], [role="tab"], a.rap-card-fx, .rap-press):not(:disabled):not([aria-disabled="true"]):active {
+    transform: scale(.98);
+    transition-duration: 90ms;
+  }
+  :root:root :is([role="tab"], [aria-pressed]):not(:disabled) {
+    transition: background-color .2s var(--rap-enter-ease), color .2s var(--rap-enter-ease), border-color .2s var(--rap-enter-ease), transform 90ms var(--rap-enter-ease);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:root *, :root:root *::before, :root:root *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; }
+  :root:root :is(button, [role="button"], [role="tab"], a, .rap-press):active { transform: none !important; }
+}
