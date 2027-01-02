@@ -5,7 +5,6 @@ import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/brand";
 import { socialMetadata } from "@/lib/share";
 import { buildDescription, buildTitle, enrichStats, salaryCoverage, titleMonth } from "@/lib/seoContent";
-import { GUIDES } from "@/lib/guides";
 import {
   countLabel,
   fetchLandingJobs,
@@ -16,10 +15,12 @@ import {
   totalLabel,
 } from "@/lib/landing";
 import { APPLY_FAQ, LOCATION_FAQ, landingFaq, livePlaces, liveTopics, type Faq } from "@/lib/hubs";
-import { Breadcrumbs, JsonLd, PublicFrame } from "./PublicChrome";
+import { JsonLd, PublicFrame } from "./PublicChrome";
 import { JobList, JoinCta } from "./remote-jobs/JobList";
 import { FaqSection } from "./Faq";
-import { Art } from "@/components/Art";
+import { PublicDiscoveryHero } from "./PublicDiscoveryHero";
+import { GuideCards } from "./guides/GuideCards";
+import { HubTiles, type HubTile } from "./HubTiles";
 
 /** The broad hubs: same live inventory (every remote listing), different angle. */
 export type HubKind = "remote-work" | "work-from-home" | "countries";
@@ -46,8 +47,6 @@ const HUBS: Record<HubKind, { path: string; heading: string; subject: string; le
     lead: "Remote roles grouped by the country or region their listing names, usually a residency or time-zone rule.",
   },
 };
-
-const chip = "rap-topic-chip rounded-full px-4 py-1.5 text-sm font-medium";
 
 export async function hubMetadata(kind: HubKind): Promise<Metadata> {
   const hub = HUBS[kind];
@@ -115,70 +114,42 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
     LOCATION_FAQ,
     APPLY_FAQ,
   ];
-  const placeLinks = (list: typeof places) => (
-    <ul className="flex flex-wrap gap-2">
-      {list.map(({ item: p, total, capped }) => (
-        <li key={p.slug}>
-          <Link href={`/remote-jobs/in/${p.slug}`} className={chip}>
-            Remote jobs in {p.name}
-            {count(total, capped)}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
+  const placeTiles = (list: typeof places): HubTile[] =>
+    list.map(({ item: p, total, capped }) => ({ href: `/remote-jobs/in/${p.slug}`, label: p.name, name: `Remote jobs in ${p.name}`, total, capped }));
+  const pay = salaryCoverage(viewStats);
+  const facts = landingIntro(hub.subject, viewStats);
   return (
     <PublicFrame wide>
-      <header className="rap-pub-hero rap-page-hero rap-page-hero-flat rap-pub-tint" data-cat="blue">
-        <Art name="jobs" className="rap-head-art" />
-        <Breadcrumbs trail={trail} />
-        <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{hub.heading}</h1>
-        <p className="mt-2 max-w-3xl">{hub.lead}</p>
-        {landingIntro(hub.subject, viewStats).map((p) => (
-          <p key={p} className="mt-2 max-w-3xl">
-            {p}
-          </p>
-        ))}
-      </header>
+      <PublicDiscoveryHero
+        art="jobs"
+        eyebrow="Live remote listings"
+        title={hub.heading}
+        breadcrumbs={trail}
+        description={hub.lead}
+        stats={[
+          ...(viewStats?.total ? [{ label: "Open now", value: totalLabel(viewStats), icon: "briefcase" }] : []),
+          ...(viewStats?.new_last_7_days ? [{ label: "New this week", value: newLabel(viewStats), icon: "zap", tone: "green" }] : []),
+          ...(pay ? [{ label: "List pay", value: `${pay.pct}%`, icon: "wallet", tone: "purple" }] : []),
+        ]}
+        links={[
+          { label: "Search all jobs", href: "/remote-jobs" },
+          { label: "Compare salaries", href: "/remote-salaries" },
+        ]}
+      />
       {kind === "countries" ? (
         <>
-          <section className="mt-8">
-            <h2 className="mb-3 text-lg font-bold">Countries</h2>
-            {placeLinks(countries)}
-          </section>
-          {regions.length > 0 && (
-            <section className="mt-8">
-              <h2 className="mb-3 text-lg font-bold">Regions and anywhere</h2>
-              {placeLinks(regions)}
-            </section>
-          )}
+          <HubTiles title="Countries" icon="pin" items={placeTiles(countries)} />
+          <HubTiles title="Regions and anywhere" icon="globe" items={placeTiles(regions)} />
         </>
       ) : (
         <>
-          <section className="mt-8">
-            <h2 className="mb-3 text-lg font-bold">
-              {kind === "work-from-home" ? "Work from home jobs by role" : "Remote work by role"}
-            </h2>
-            <ul className="flex flex-wrap gap-2">
-              {topics.map(({ item: t, total, capped }) => (
-                <li key={t.slug}>
-                  <Link href={`/remote-jobs/${t.slug}`} className={chip}>
-                    {topicHeading(t)}
-                    {count(total, capped)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section className="mt-8">
-            <h2 className="mb-3 text-lg font-bold">By country and region</h2>
-            {placeLinks(places.slice(0, 20))}
-            <p className="mt-3 text-sm">
-              <Link href="/remote-jobs/in" className="font-semibold text-brand underline">
-                All countries
-              </Link>
-            </p>
-          </section>
+          <HubTiles
+            title={kind === "work-from-home" ? "Work from home jobs by role" : "Remote work by role"}
+            icon="briefcase"
+            more="More roles"
+            items={topics.map(({ item: t, total, capped }) => ({ href: `/remote-jobs/${t.slug}`, label: t.name, name: topicHeading(t), total, capped }))}
+          />
+          <HubTiles title="By country and region" icon="pin" more="More places" items={placeTiles(places.slice(0, 20))} all={{ href: "/remote-jobs/in", label: "All countries" }} />
         </>
       )}
       <section className="mt-8">
@@ -191,18 +162,20 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
         </p>
       </section>
       <JoinCta />
+      {facts.length > 0 && (
+        <section className="mt-8">
+          <h2 className="mb-3 text-lg font-bold">These jobs in numbers</h2>
+          {facts.map((p) => (
+            <p key={p} className="mt-2 max-w-3xl">
+              {p}
+            </p>
+          ))}
+        </section>
+      )}
       <FaqSection faqs={faqs} />
       <section className="mt-8">
         <h2 className="mb-3 text-lg font-bold">Guides</h2>
-        <ul className="list-disc pl-5">
-          {GUIDES.map((g) => (
-            <li key={g.slug}>
-              <Link href={`/guides/${g.slug}`} className="text-brand underline">
-                {g.title}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <GuideCards />
       </section>
       <JsonLd data={breadcrumbJsonLd(site, trail)} />
     </PublicFrame>
