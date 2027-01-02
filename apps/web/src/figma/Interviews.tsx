@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
 import { Btn } from "./rap_kit";
 
-export type Interview = { id: string; title: string; starts_at: string; ends_at: string; status: string };
+export type Interview = { id: string; title: string; agenda?: string | null; starts_at: string; ends_at: string; status: string };
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -24,15 +24,24 @@ export async function downloadIcs(id: string) {
 export function InterviewList({ applicationId }: { applicationId: string }) {
   const [rows, setRows] = useState<Interview[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, retry] = useState(0);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
+    let current = true;
     api
       .get<Interview[]>(`/applications/${encodeURIComponent(applicationId)}/interviews`)
-      .then((r) => setRows(Array.isArray(r.data) ? r.data : []))
-      .catch(() => setRows([]));
-  }, [applicationId]);
+      .then((r) => { if (current) setRows(r.data); })
+      .catch(() => { if (current) setFailed(true); });
+    return () => { current = false; };
+  }, [applicationId, attempt]);
+  if (failed) return <div role="alert">Couldn’t load interviews. <Btn onClick={() => {
+    setFailed(false);
+    retry(attempt + 1);
+  }}>Try again</Btn></div>;
+  if (!rows) return <p role="status">Checking interviews…</p>;
   if (!rows?.length) return null;
   return (
-    <section className="mt-5" aria-labelledby="interviews-title">
+    <section className="mt-4 rounded-3xl bg-gradient-to-br from-blue-50 to-cyan-100 p-4 text-slate-950 dark:from-blue-950 dark:to-indigo-950 dark:text-white" aria-labelledby="interviews-title">
       <h3 id="interviews-title">Interviews</h3>
       {error && (
         <p role="alert" className="text-sm text-red-700">
@@ -42,15 +51,22 @@ export function InterviewList({ applicationId }: { applicationId: string }) {
       <ul className="mt-2 space-y-2 text-sm">
         {rows.map((m) => (
           <li key={m.id} className="flex flex-wrap items-center gap-2">
-            <span>
-              <b>{m.title}</b> · {fmt(m.starts_at)}
+            <span className="w-full break-words">
+              <b className="block">{m.title}</b>
+              {fmt(m.starts_at)} – {new Date(m.ends_at).toLocaleTimeString(undefined, {
+                hour: "numeric", minute: "2-digit", timeZoneName: "short",
+              })}
               {m.status === "CANCELLED" ? " · cancelled" : ""}
+              {m.agenda && <span className="mt-1 block">{m.agenda}</span>}
             </span>
+            {m.status !== "CANCELLED" && (
+              <a style={{ color: "inherit" }} className="font-semibold underline" href={`#meetings/${encodeURIComponent(m.id)}`}>Open meeting</a>
+            )}
             {m.status !== "CANCELLED" && (
               <Btn
                 type="button"
                 sm
-                v="outline"
+                v="gray"
                 onClick={() => downloadIcs(m.id).catch((e) => setError(extractErrorMessage(e, "We couldn’t create the calendar file.")))}
               >
                 Add to calendar
