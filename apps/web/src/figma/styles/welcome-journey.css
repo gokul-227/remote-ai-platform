@@ -1,0 +1,61 @@
+/* First visit on Home (FirstRun.tsx): what this place is, "What brings you here?", one next step per answer.
+   The same gradient family as the page heads (rap-ac-hero); the feed with real posts follows right below. */
+.rap-fr { position: relative; isolation: isolate; display: flex; align-items: center; gap: 24px; margin: 0 0 16px; padding: 30px 32px; overflow: hidden; border-radius: 32px; color: #fff;
+  background: radial-gradient(60% 120% at 100% 0, #7b3dff, transparent 62%), linear-gradient(120deg, #0a2f9c, #0b57e3 70%); box-shadow: 0 18px 40px -24px rgb(8 40 140 / .55); }
+.rap-fr[data-goal="work"] { background: radial-gradient(60% 120% at 100% 0, #19a8ff, transparent 62%), linear-gradient(120deg, #07257d, #0b57e3 70%); }
+.rap-fr[data-goal="team"] { background: radial-gradient(60% 120% at 100% 0, #16a884, transparent 62%), linear-gradient(120deg, #00594f, #0b57a8 75%); }
+.rap-fr[data-goal="meet"] { background: radial-gradient(60% 120% at 100% 0, #ff4f9a, transparent 60%), linear-gradient(120deg, #3a1391, #7a2ee0 75%); }
+.rap-fr-text { display: grid; gap: 12px; min-width: 0; flex: 1; }
+:root:root .rap-fr .rap-fr-kicker { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .01em; color: rgb(255 255 255 / .92); }
+:root:root .rap-fr h2 { margin: 0; font-size: clamp(28px, 3.2vw, 40px); font-weight: 800; line-height: 1.04; letter-spacing: -.045em; color: #fff; }
+:root:root .rap-fr .rap-fr-line { margin: 0; max-width: 46ch; font-size: 17px; line-height: 1.45; color: #fff; }
+.rap-fr-goals { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.rap-fr-goals button { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 2px solid rgb(255 255 255 / .5); border-radius: 999px; font-size: 16px; font-weight: 700; color: #fff; background: rgb(255 255 255 / .12); transition: transform .2s var(--rap-ease-glide, ease), background .2s; }
+.rap-fr-goals button:hover { background: rgb(255 255 255 / .22); }
+.rap-fr-goals button[aria-pressed="true"] { border-color: #fff; color: #0a2a78; background: #fff; }
+.rap-fr-goals button:focus-visible, .rap-fr a:focus-visible, .rap-fr button:focus-visible, .rap-fr input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.rap-fr-next { display: grid; gap: 14px; margin-top: 6px; animation: rap-fr-in .34s var(--rap-ease-glide, ease) both; }
+.rap-fr-go { display: inline-flex; align-items: center; justify-content: center; gap: 10px; justify-self: start; min-height: 54px; padding: 0 26px; border: 0; border-radius: 18px; font-size: 17px; font-weight: 800; color: #0a2a78; background: #fff; text-decoration: none; box-shadow: 0 10px 24px -12px rgb(0 0 0 / .45); }
+.rap-fr-go:disabled { opacity: .7; }
+.rap-fr-more { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; list-style: none; }
+.rap-fr-more a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-size: 16px; font-weight: 700; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.rap-fr-board { display: grid; gap: 8px; width: min(560px, 100%); }
+.rap-fr-board label { font-size: 15px; font-weight: 700; }
+.rap-fr-board > div { display: flex; gap: 8px; }
+:root:root .rap-fr-board input { flex: 1; min-width: 0; height: 54px; padding: 0 18px; border: 0; border-radius: 18px; font-size: 18px; font-weight: 600; color: #0b1a3a; background: #fff; }
+.rap-fr-board .rap-fr-go { flex: none; }
+.rap-fr-board [role="alert"] { margin: 0; padding: 8px 12px; border-radius: 12px; font-size: 15px; font-weight: 700; color: #0b1a3a; background: #fff; }
+.rap-fr-art { flex: none; width: min(240px, 26%); height: auto; animation: rap-fr-float 6s ease-in-out infinite; }
+.rap-fr-hide { position: absolute; top: 14px; right: 14px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; color: #fff; background: rgb(255 255 255 / .16); }
+.rap-fr-hide:hover { background: rgb(255 255 255 / .28); }
+@keyframes rap-fr-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes rap-fr-float { 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .rap-fr-art, .rap-fr-next { animation: none; } }
+@media (max-width: 720px) {
+  .rap-fr { display: block; margin: 0 10px 14px; padding: 22px 18px 20px; border-radius: 28px; }
+  .rap-fr-art { position: absolute; top: 18px; right: 60px; z-index: -1; width: 70px; }
+  :root:root .rap-fr .rap-fr-kicker { padding-right: 130px; font-size: 14px; }
+  :root:root .rap-fr h2 { font-size: 27px; }
+  :root:root .rap-fr .rap-fr-line { font-size: 16px; }
+  .rap-fr-goals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rap-fr-goals button { justify-content: flex-start; padding: 0 12px; font-size: 15px; border-radius: 16px; }
+  .rap-fr-go { justify-self: stretch; }
+  .rap-fr-board > div { flex-direction: column; }
+}
+/* Meet answer: three real people, Connect in one tap. Team answer: New document as a plain link-button. */
+/* On wide screens the right column already lists these people with Connect; the card does not repeat them. */
+@media (min-width: 1100px) { .rap-fr-people { display: none !important; } }
+.rap-fr-people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.rap-fr-people li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 10px; padding: 12px; border-radius: 20px; background: rgb(255 255 255 / .14); }
+.rap-fr-people span { display: grid; min-width: 0; }
+.rap-fr-people b { overflow: hidden; font-size: 16px; white-space: nowrap; text-overflow: ellipsis; }
+.rap-fr-people small { overflow: hidden; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; color: #fff; }
+.rap-fr-people button { grid-column: 1 / -1; min-height: 44px; margin-top: 6px; border: 0; border-radius: 14px; font-size: 16px; font-weight: 800; color: #3a1391; background: #fff; }
+.rap-fr-people button:disabled { color: #fff; background: rgb(255 255 255 / .2); }
+.rap-fr-more li > button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0; border: 0; font-size: 16px; font-weight: 700; color: #fff; background: none; text-decoration: underline; text-underline-offset: 4px; }
+.rap-fr-more li > [role="alert"] { margin-left: 8px; font-weight: 700; }
+@media (max-width: 720px) {
+  .rap-fr-people { grid-template-columns: minmax(0, 1fr); }
+  .rap-fr-people li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .rap-fr-people button { grid-column: auto; margin: 0; padding: 0 14px; }
+}

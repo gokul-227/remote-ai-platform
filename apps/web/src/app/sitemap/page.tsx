@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { parsePage, pageHref } from "@/lib/landing";
 import { connection } from "next/server";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { TOPICS } from "@/lib/seo";
 import { livePlaces } from "@/lib/hubs";
 import { MIN_INDEXABLE_JOBS, ROLES, SKILLS, fetchEmployers, topicHeading } from "@/lib/landing";

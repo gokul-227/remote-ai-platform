@@ -1,5 +1,5 @@
 import { LaunchPlans } from "../pricing/LaunchPlans";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import {
   contact,
   listNames,

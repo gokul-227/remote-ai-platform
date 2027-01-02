@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { useAuth } from "@/lib/auth";
 import { rememberReturnTo } from "@/lib/returnTo";
 

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import type { ReactNode } from "react";
 import { tools } from "./tools/catalogue";
 

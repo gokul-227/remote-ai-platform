@@ -1,6 +1,6 @@
 import { publicMetadata } from "@/lib/share";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { GUIDES } from "@/lib/guides";
 import { SITE_URL } from "@/lib/site";
 import { breadcrumbJsonLd } from "@/lib/brand";

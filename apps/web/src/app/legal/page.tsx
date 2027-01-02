@@ -1,7 +1,7 @@
 import { publicMetadata } from "@/lib/share";
 import { PublicContact } from "../PublicContact";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { PublicFrame } from "../PublicChrome";
 import { LAST_UPDATED, LEGAL_PAGES } from "@/figma/legal_content";
 

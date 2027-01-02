@@ -1451,12 +1451,8 @@ class JobRepository:
         return (remote + [{**e, "count": 0} for e in every if e["slug"] not in known])[:limit]
 
     async def _employer_stats_ready(self) -> bool:
-        return (
-            await self.stored_stat(
-                "employers:ready", timedelta(minutes=settings.JOB_STATS_REFRESH_MINUTES * 3)
-            )
-            is not None
-        )
+        # A table some hours old is far better than counting the whole catalogue on every company page.
+        return await self.stored_stat("employers:ready", timedelta(days=1)) is not None
 
     async def refresh_employer_stats(self) -> int:
         """Rebuild job_employer_stats from the live catalogue in one

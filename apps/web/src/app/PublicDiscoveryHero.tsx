@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { Ic } from "@/figma/icons";
 import { Art, PLACE_CAT, type ArtName } from "@/components/Art";
 

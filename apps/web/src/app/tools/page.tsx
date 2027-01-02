@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import type { Metadata } from "next";
 import { publicMetadata } from "@/lib/share";
 import { PublicFrame } from "../PublicChrome";

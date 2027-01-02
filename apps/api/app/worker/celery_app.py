@@ -21,6 +21,15 @@ from celery.signals import (
 
 from app.core.config import settings
 
+
+def every(minutes: int) -> crontab:
+    """Every `minutes` by the clock. A plain interval starts again with each release, so on a day with
+    releases closer together than the interval the task would never run."""
+    if minutes < 60:
+        return crontab(minute=f"*/{minutes}")
+    return crontab(hour=f"*/{min(minutes // 60, 24)}" if minutes >= 120 else "*", minute=10)
+
+
 celery_app = Celery("remote_ai_platform", broker=settings.redis_url, include=["app.worker.tasks"])
 
 celery_app.conf.update(
@@ -47,7 +56,7 @@ celery_app.conf.update(
     task_soft_time_limit=1800,
     task_time_limit=2100,
     beat_schedule={
-        "landing-snapshot": {"task": "jobs.refresh_landing_snapshot", "schedule": 21600.0},
+        "landing-snapshot": {"task": "jobs.refresh_landing_snapshot", "schedule": every(360)},
         "tick-schedule": {"task": "tasks.tick_schedule", "schedule": 60.0},
         "dispatch-outbox": {"task": "tasks.dispatch_outbox", "schedule": 10.0},
         "requeue-stale": {"task": "tasks.requeue_stale", "schedule": 300.0},
@@ -97,7 +106,7 @@ celery_app.conf.update(
         },
         "refresh-catalogue-stats": {
             "task": "jobs.refresh_catalogue_stats",
-            "schedule": settings.JOB_STATS_REFRESH_MINUTES * 60.0,
+            "schedule": every(settings.JOB_STATS_REFRESH_MINUTES),
         },
         "backfill-job-filters": {
             "task": "jobs.backfill_filters",

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { ShareSheet } from "@/components/ShareSheet";
 import { PLACES, topicBySlug } from "@/lib/seo";
 import type { Snapshot } from "@/lib/landingSnapshot";

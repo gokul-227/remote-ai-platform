@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ShareButtons } from "@/figma/ShareButtons";
 import { ViewBeacon } from "@/figma/Analytics";
 import { socialMetadata } from "@/lib/share";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { notFound } from "next/navigation";
 import { ActionLink, Breadcrumbs, PublicFrame } from "../../PublicChrome";
 import { breadcrumbJsonLd } from "@/lib/brand";

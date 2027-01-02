@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { MIN_INDEXABLE_JOBS, money, perPeriod, trendSentence, type LandingStats } from "@/lib/landing";
 import { formatPostingDate, salaryCoverage } from "@/lib/seoContent";
 import { PLACES, TOPICS, placeMatches } from "@/lib/seo";

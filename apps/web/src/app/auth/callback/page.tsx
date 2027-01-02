@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { useEffect, useState } from "react";
 import { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";

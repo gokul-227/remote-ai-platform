@@ -11,6 +11,11 @@ const eslintConfig = defineConfig([
     files: ["src/figma/**/*.{ts,tsx}"],
     rules: { "@typescript-eslint/no-explicit-any": "warn" },
   },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/components/QuietLink.tsx"],
+    rules: { "no-restricted-imports": ["error", { paths: [{ name: "next/link", message: "Use @/components/QuietLink: it does not preload every link on the page." }] }] },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

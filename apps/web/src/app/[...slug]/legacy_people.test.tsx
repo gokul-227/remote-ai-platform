@@ -16,3 +16,7 @@ it("leaves /people/[id] to its public page and preserves legacy profile links", 
     expect((await resolve(alias, "example")).props.route).toBe("engineer/example");
   }
 });
+
+it.each([["freelance", "work"], ["workplace", "workspace"], ["engineer/workspace", "workspace"]])("opens the menu place typed as /%s", async (path, route) => {
+  expect((await resolve(...path.split("/"))).props.route).toBe(route);
+});
