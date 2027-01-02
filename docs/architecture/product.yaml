@@ -73,7 +73,7 @@ features:
   - route: engineer
     label: Professional detail
   - route: engineers
-    label: Discover professionals
+    label: Discover people
   api:
   - domain: engineers
     prefix: /api/v1/engineers
@@ -109,7 +109,7 @@ features:
   - route: search
     label: Search
   - route: companies
-    label: Explore companies
+    label: Companies
   - route: company
     label: Company page
   api:
@@ -367,7 +367,7 @@ features:
   - organisation
   screens:
   - route: workspace
-    label: All tools
+    label: Workplace tools
   - route: project
     label: project
   - route: projects
