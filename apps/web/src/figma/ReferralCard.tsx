@@ -80,7 +80,7 @@ export function InvitePrompt() {
   }, [visible]);
   return visible ? (
     <aside
-      className="rap-invite-pop fixed right-4 bottom-24 z-50 max-h-[45vh] w-[min(360px,calc(100vw-32px))] overflow-auto rounded-2xl bg-surface px-3 shadow-xl"
+      className="rap-invite-pop fixed right-4 bottom-24 z-50 max-sm:top-20 max-sm:bottom-auto max-h-[45vh] w-[min(360px,calc(100vw-32px))] overflow-auto rounded-2xl bg-surface px-3 shadow-xl"
       aria-label="Invite colleagues"
     >
       <button className="float-right mt-5 mr-2 p-2 text-sm font-bold" onClick={() => setVisible(false)}>

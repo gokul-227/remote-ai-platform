@@ -591,25 +591,6 @@ function ChannelFeed({
                 ))}
               </div>
             )}
-            {user?.id === channel.owner_id && (
-              <button
-                type="button"
-                aria-label="Delete channel"
-                className="rap-chat-icon"
-                onClick={async () => {
-                  if (!(await sure("Delete this channel for everyone?", "Delete channel"))) return;
-                  try {
-                    await api.delete(`/channels/${channel.id}`);
-                    onBack?.();
-                    onRead();
-                  } catch (e) {
-                    setErr(extractErrorMessage(e, "Could not delete this channel."));
-                  }
-                }}
-              >
-                <Ic n="trash" />
-              </button>
-            )}
             <ChannelPeople key={members.data?.length ?? 0} channel={channel} onChange={members.reload} onLeft={() => { onBack?.(); onRead(); }} />
             <button
               className="rap-chat-icon"
@@ -620,8 +601,8 @@ function ChannelFeed({
               <Ic n="search" s={18} />
             </button>
             <details className="rap-chat-settings">
-              <summary className="rap-chat-icon" aria-label="Notification settings">
-                <Ic n="bell" s={18} />
+              <summary className="rap-chat-icon" aria-label="Channel settings">
+                <Ic n="settings" s={18} />
               </summary>
               <div className="rap-chat-pop">
                 <label>
@@ -646,6 +627,26 @@ function ChannelFeed({
                 <Btn sm v="gray" onClick={mute}>
                   {channel.muted ? "Unmute channel" : "Mute channel"}
                 </Btn>
+                {/* Deleting sits with the channel's settings, away from its name. */}
+                {user?.id === channel.owner_id && (
+                  <Btn
+                    sm
+                    v="danger"
+                    icon="trash"
+                    onClick={async () => {
+                      if (!(await sure("Delete this channel for everyone?", "Delete channel"))) return;
+                      try {
+                        await api.delete(`/channels/${channel.id}`);
+                        onBack?.();
+                        onRead();
+                      } catch (e) {
+                        setErr(extractErrorMessage(e, "Could not delete this channel."));
+                      }
+                    }}
+                  >
+                    Delete channel
+                  </Btn>
+                )}
               </div>
             </details>
             <ChannelHuddle key={channel.id} channelId={channel.id} />

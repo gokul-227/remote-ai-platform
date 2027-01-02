@@ -14,6 +14,7 @@ vi.mock("./live", () => ({
   useApi: (path: string) => mocks.resources[path] ?? { loading: false, reload: vi.fn() },
   goRoute: mocks.goRoute,
   displayName: () => "Member",
+  needsName: (u?: { full_name?: string | null }) => !u?.full_name || u.full_name === "Member",
   timeAgo: () => "just now",
   statusOf: (error?: { response?: { status?: number } }) => error?.response?.status,
 }));

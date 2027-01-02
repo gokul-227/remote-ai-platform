@@ -38,6 +38,24 @@ describe("Home and Account polish", () => {
       expect.objectContaining({ params: expect.objectContaining({ q: "data" }) }),
     );
   });
+  it("search finds members without a public profile under People and opens their page", async () => {
+    get.mockResolvedValue({
+      data: {
+        jobs: [],
+        engineers: [],
+        companies: [],
+        members: [{ id: "m1", title: "Blake Rivera", subtitle: null, route: "#member/m1" }],
+        signed_in: true,
+      },
+      headers: {},
+    });
+    render(<Search />);
+    fireEvent.change(screen.getByLabelText(/Search people, jobs, companies/), { target: { value: "blake" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Blake Rivera/ }));
+    expect(window.location.hash).toBe("#member/m1");
+    expect(screen.queryByText(/No results for/)).not.toBeInTheDocument();
+  });
   it("search offers new jobs and companies before a query, then only results", async () => {
     get.mockImplementation(async (path: string) => ({
       data:

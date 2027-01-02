@@ -3,7 +3,7 @@ import { Photo, photoFor, type PhotoName } from "@/components/Photo";
 import { ReferralCard } from "./ReferralCard";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
-import { useApi, goRoute, timeAgo, displayName, statusOf } from "./live";
+import { useApi, goRoute, timeAgo, displayName, needsName, statusOf } from "./live";
 import { Ic, Av, Btn, Card, Lg, cx } from "./rap_kit";
 import { catalog } from "./rap_shell";
 
@@ -162,7 +162,7 @@ export function Home() {
   const accepted = all.filter((c) => c.status === "ACCEPTED").length;
   const invites = all.filter((c) => c.status === "PENDING" && c.receiver_id === user?.id).length;
   const unread = (convs.data ?? []).reduce((n, c) => n + (c.unread_count || 0), 0);
-  const first = (user?.full_name || "").split(" ")[0];
+  const first = user && !needsName(user) ? (user.full_name || "").split(" ")[0] : "";
 
   const steps: [done: boolean, label: string, route: string][] = [
     [!!profile.data, "Create your professional profile", "onboarding"],

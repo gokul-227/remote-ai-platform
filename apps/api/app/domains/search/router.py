@@ -14,6 +14,8 @@ One query, typed result groups, every group filtered by what the caller may see:
 - groups         public communities, plus private ones the caller belongs to
 - events         not cancelled; standalone, in a public community, or in one the caller belongs to
 - files          the caller's own files and folders, not in the trash
+- members        signed-in only: the member list (same rule as /members: listed, named, not
+                 blocked), minus anyone already found by their public professional profile
 
 Matching is case-insensitive substring (`ILIKE`); on PostgreSQL the trigram GIN
 indexes from migration 060 make those scans cheap. Signed-out callers only get
@@ -39,6 +41,7 @@ from app.domains.channels.models import Channel, ChannelMember
 from app.domains.companies.models import CompanyProfile
 from app.domains.companies.schemas import CompanyProfileResponse
 from app.domains.documents.models import Document, DocumentShare
+from app.domains.engineers.models import EngineerProfile
 from app.domains.engineers.repository import EngineerRepository
 from app.domains.engineers.schemas import EngineerPublicProfileResponse, EngineerSearchQuery
 from app.domains.events.models import Event
@@ -49,6 +52,7 @@ from app.domains.jobs.repository import JobRepository
 from app.domains.jobs.router import job_for_viewer, job_read_headers
 from app.domains.jobs.schemas import JobPostResponse
 from app.domains.marketplace.models import ProjectTask
+from app.domains.network.members import visible_members
 from app.domains.projects.models import Project, ProjectMember
 from app.domains.social.models import Post
 
@@ -89,6 +93,8 @@ class GlobalSearchResponse(BaseModel):
     groups: list[SearchHit] = []
     events: list[SearchHit] = []
     files: list[SearchHit] = []
+    total_members: int = 0
+    members: list[SearchHit] = []
     signed_in: bool = False
 
 
@@ -322,6 +328,36 @@ async def _documents(db: AsyncSession, user: User, pattern: str, limit: int) -> 
     ]
 
 
+async def _members(
+    db: AsyncSession, user: User, pattern: str, limit: int, skip_users: set[uuid.UUID]
+) -> list[SearchHit]:
+    """Members People lists to this caller, by name or headline."""
+    rows = (
+        await db.execute(
+            visible_members(user.id)
+            .where(
+                User.id.not_in(skip_users),
+                or_(
+                    User.full_name.ilike(pattern, escape="\\"),
+                    EngineerProfile.headline.ilike(pattern, escape="\\"),
+                    EngineerProfile.primary_role.ilike(pattern, escape="\\"),
+                ),
+            )
+            .order_by(User.full_name)
+            .limit(limit)
+        )
+    ).all()
+    return [
+        SearchHit(
+            id=member.id,
+            title=member.full_name.strip(),
+            subtitle=(profile.headline or profile.primary_role) if profile else None,
+            route=f"#member/{member.id}",
+        )
+        for member, profile in rows
+    ]
+
+
 async def _channels(db: AsyncSession, user: User, pattern: str, limit: int) -> list[SearchHit]:
     rows = (
         (
@@ -416,6 +452,9 @@ async def _search(
         private["documents"] = await _documents(db, user, pattern, limit)
         private["channels"] = await _channels(db, user, pattern, limit)
         private["files"] = await _files(db, user, pattern, limit)
+    members: list[SearchHit] = []
+    if user is not None and skip == 0:
+        members = await _members(db, user, pattern, limit, {e.user_id for e in engineers} | {user.id})
     public = {
         "posts": await _posts(db, pattern, limit),
         "groups": await _groups(db, user, pattern, limit),
@@ -431,6 +470,8 @@ async def _search(
         "engineers": [EngineerPublicProfileResponse.model_validate(e) for e in engineers],
         "companies": [CompanyProfileResponse.model_validate(c) for c in companies],
         "signed_in": user is not None,
+        "members": members,
+        "total_members": len(members),
     }
     for group in PRIVATE_GROUPS:
         payload[group] = private[group]

@@ -811,3 +811,5 @@
     background: transparent;
   }
 }
+/* Picture text (type badge, preview lines, sheet cells, size) is drawn from data-t: see files/art.tsx. */
+.rap-fl-art [data-t]::after, .rap-fl-meta[data-t]::after { content: attr(data-t); }
