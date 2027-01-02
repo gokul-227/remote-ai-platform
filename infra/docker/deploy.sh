@@ -9,7 +9,7 @@
 # previous set is kept in $STATE_DIR/previous.env. Database migrations run
 # forward only (alembic upgrade head) and are NOT reverted on rollback, so
 # migrations must stay backward compatible with the previous release.
-# Before migrating, an encrypted database backup goes to Object Storage
+# When the release brings a migration, an encrypted database backup first goes to Object Storage
 # (ops/backup/vm/pre-migrate.sh); if it fails, nothing is migrated and the
 # deploy rolls back. PRE_MIGRATE_BACKUP=skip in the env file skips it (emergency
 # only; the deploy log says so).
@@ -52,9 +52,22 @@ set_tag() {
   env_set WEB_IMAGE "$REGISTRY-web:$1" || return $?
   env_set ADMIN_IMAGE "$REGISTRY-admin:$1" || return $?
 }
+# True only when the database already has every migration of the new image. Dumping the whole database takes minutes
+# of the cores that serve the sites, so it runs only when a migration follows. Any doubt (no answer, an unknown
+# revision, several heads) counts as "not up to date", and the backup runs.
+schema_up_to_date() {
+  local heads current
+  heads=$(compose run --rm --no-deps -T api alembic heads 2>/dev/null | awk '/\(head\)/{print $1}') || return 1
+  current=$(compose run --rm --no-deps -T api alembic current 2>/dev/null | awk '/\(head\)/{print $1}') || return 1
+  [ -n "$heads" ] && [ "$heads" = "$current" ]
+}
 pre_migrate_backup() { # sha: encrypted database backup before any migration, or fail
   if [ "$(env_get PRE_MIGRATE_BACKUP)" = "skip" ]; then
     echo "WARNING: pre-migrate backup skipped (PRE_MIGRATE_BACKUP=skip)" >&2
+    return 0
+  fi
+  if schema_up_to_date; then
+    echo "pre-migrate backup: not needed, this release changes no tables (the nightly backup is separate)"
     return 0
   fi
   echo "pre-migrate backup: starting"

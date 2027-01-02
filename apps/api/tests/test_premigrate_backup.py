@@ -27,14 +27,17 @@ def _exe(path: Path, body: str) -> None:
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
 
 
-def _deploy(tmp_path: Path, backup_body: str, env_lines: str = "") -> tuple[subprocess.CompletedProcess, list[str]]:
+def _deploy(
+    tmp_path: Path, backup_body: str, env_lines: str = "", heads: str = "", current: str = ""
+) -> tuple[subprocess.CompletedProcess, list[str]]:
     bin_dir, log = tmp_path / "bin", tmp_path / "calls.log"
     bin_dir.mkdir()
     # docker: record the call; answer the API version check with the deployed SHA.
     _exe(
         bin_dir / "docker",
         f'echo "docker $*" >> {log}\n'
-        f'case "$*" in *health/version*) echo \'{{"git_sha":"{SHA}"}}\';; *"ps -q"*) echo cid;; esac\n',
+        f'case "$*" in *health/version*) echo \'{{"git_sha":"{SHA}"}}\';; *"ps -q"*) echo cid;; '
+        f'*"alembic heads"*) echo "{heads}";; *"alembic current"*) echo "{current}";; esac\n',
     )
     _exe(bin_dir / "sudo", f'echo "sudo $*" >> {log}\n[ "$1" = -n ] && shift\nexec "$@"\n')
     _exe(
@@ -74,8 +77,33 @@ def test_failed_backup_stops_the_deploy_before_any_migration(tmp_path):
     result, calls = _deploy(tmp_path, "echo 'pg_dump: connection refused' >&2\nexit 3\n")
     assert result.returncode != 0
     assert "pre-migrate backup FAILED: not migrating" in result.stderr
-    assert not any("alembic" in c for c in calls)
+    assert not any("alembic upgrade" in c for c in calls)
     assert not (tmp_path / "state" / "current").exists()
+
+
+def test_no_backup_when_the_release_changes_no_tables(tmp_path):
+    result, calls = _deploy(tmp_path, "exit 1\n", heads="0137_x (head)", current="0137_x (head)")
+    assert result.returncode == 0, result.stderr
+    assert "this release changes no tables" in result.stdout
+    assert not any(c.startswith("backup ") for c in calls)
+    assert any("alembic upgrade head" in c for c in calls)
+
+
+@pytest.mark.parametrize(
+    ("heads", "current"),
+    [("0138_y (head)", "0137_x"), ("0138_y (head)", ""), ("", ""), ("0138_y (head)", "0137_x (head)"), ("", "0137_x (head)")],
+)
+def test_any_doubt_about_the_tables_means_a_backup(tmp_path, heads, current):
+    result, calls = _deploy(tmp_path, "true\n", heads=heads, current=current)
+    assert result.returncode == 0, result.stderr
+    assert _index(calls, "backup ") < _index(calls, "alembic upgrade head")
+
+
+@pytest.mark.skipif(not OPS.is_dir(), reason="ops/ not in this build context")
+def test_database_password_never_reaches_a_command_line():
+    for line in (OPS / "backup.sh").read_text().splitlines():
+        if line.lstrip().startswith(("pg ", "docker run", "server_major")):
+            assert "SOURCE_DATABASE_URL" not in line
 
 
 def test_skip_is_explicit_and_logged(tmp_path):
