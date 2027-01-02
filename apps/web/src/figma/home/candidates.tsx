@@ -211,6 +211,10 @@ export function Candidates() {
   const other: string[] = (cur?.sk ?? []).filter(
     (k: string) => !(cur?.m?.matching_skills ?? []).some((x: string) => x.toLowerCase() === k.toLowerCase()),
   );
+  // The one next step for the open person: the stage after theirs on this job's path.
+  const path = (stages ?? []).filter((t) => t.key !== "rejected");
+  const nextStage = cur && stages ? path[path.findIndex((t) => t.key === stageKey(cur)) + 1] : undefined;
+  const offerTime = !!cur && (cur.status === "ACCEPTED" || (!!stages && stageKey(cur) === "offer"));
   const after = cur && order[(order.findIndex((c) => c.id === cur.id) + 1) % order.length];
   const jobs = [...new Map(list.filter((c) => c.jobId).map((c) => [c.jobId, c.job])).entries()];
   // A job nobody applied to yet still shows which job this is.
@@ -250,9 +254,11 @@ export function Candidates() {
       w="max-w-none"
       act={
         <>
-          <Btn v="outline" icon="download" onClick={exportCsv}>
-            Export
-          </Btn>
+          {list.length > 0 && (
+            <Btn v="outline" icon="download" onClick={exportCsv}>
+              Export
+            </Btn>
+          )}
           <Btn v="primary" icon="users" onClick={() => visit("engineers")}>
             Invite candidates
           </Btn>
@@ -326,8 +332,8 @@ export function Candidates() {
         </p>
       )}
       {done && !cur && (
-        <p role="status" className="mt-3 text-sm text-green-700">
-          {done}
+        <p role="status" className="rap-hire-done">
+          <Ic n="check" s={16} /> {done}
         </p>
       )}
       {(appsQ.loading || waiting) && <Loading text="Loading candidates…" />}
@@ -365,19 +371,16 @@ export function Candidates() {
         </div>
       )}
       {compare.length > 0 && (
-        <p className="mt-3 flex items-center gap-3 text-sm" role="status">
-          {compare.length} of {MAX_COMPARE} selected to compare
-          <button
-            type="button"
-            className="font-semibold text-link disabled:text-slate-400"
-            disabled={compare.length < 2}
-            onClick={() => setComparing(true)}
-          >
+        <p className="rap-emp-compare" role="status">
+          <Ic n="layers" s={20} />
+          <span>
+            {compare.length < 2 ? "Pick one more person to compare" : `${compare.length} of ${MAX_COMPARE} picked`}
+          </span>
+          <button type="button" disabled={compare.length < 2} onClick={() => setComparing(true)}>
             Compare side by side
           </button>
           <button
             type="button"
-            className="text-slate-600"
             onClick={() => {
               setCompare([]);
               setComparing(false);
@@ -504,6 +507,18 @@ export function Candidates() {
               </Btn>
             ) : stages ? (
               ["SUBMITTED", "APPLIED", "REVIEWING", "SHORTLISTED"].includes(cur.status) && (
+                <>
+                {nextStage && (
+                  <Btn
+                    v={offerTime ? "outline" : "primary"}
+                    c="rap-hire-nextstep"
+                    icon={nextStage.key === "hired" ? "check" : "right"}
+                    disabled={busy}
+                    onClick={() => void setStage(cur.id, nextStage.key, cur.n)}
+                  >
+                    {nextStage.key === "hired" ? "Hire" : `Move to ${nextStage.label}`}
+                  </Btn>
+                )}
                 <select
                   className="rap-hire-move"
                   aria-label={`Move ${cur.n} to`}
@@ -511,15 +526,16 @@ export function Candidates() {
                   disabled={busy}
                   onChange={(e) => e.target.value && void setStage(cur.id, e.target.value, cur.n)}
                 >
-                  <option value="">Move to…</option>
+                  <option value="">Another step…</option>
                   {stages
-                    .filter((t) => t.key !== stageKey(cur) && t.key !== "rejected")
+                    .filter((t) => t.key !== stageKey(cur) && t.key !== "rejected" && t.key !== nextStage?.key)
                     .map((t) => (
                       <option key={t.key} value={t.key}>
                         {t.label}
                       </option>
                     ))}
                 </select>
+                </>
               )
             ) : (
               NEXT[cur.status] && (
@@ -532,8 +548,8 @@ export function Candidates() {
                 </Btn>
               )
             )}
-            {cur.status === "ACCEPTED" && (
-              <Btn v="primary" onClick={() => visit(`contracts?hire=${encodeURIComponent(cur.userId)}`)}>
+            {offerTime && (
+              <Btn v="primary" icon="send" c="rap-hire-offer" onClick={() => visit(`contracts?hire=${encodeURIComponent(cur.userId)}`)}>
                 Send offer
               </Btn>
             )}
@@ -588,6 +604,11 @@ export function Candidates() {
               name={cur.n}
               onDone={(m) => {
                 setBooking(false);
+                appsQ.reload();
+                if (jobId) {
+                  jobQ.reload();
+                  pipe.reload();
+                }
                 setDone(
                   `Invitation sent for ${new Date(m.starts_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`,
                 );
@@ -656,7 +677,9 @@ export function Candidates() {
             <Fold key={`past-${cur.id}-${stageKey(cur)}`} label="History">
               <StageHistory id={cur.id} labels={Object.fromEntries((stages ?? []).map((t) => [t.key, t.label]))} />
             </Fold>
-            <AddToPool key={cur.userId} userId={cur.userId} name={cur.n} />
+            <Fold key={`pool-${cur.userId}`} label="Save to a talent pool">
+              <AddToPool userId={cur.userId} name={cur.n} />
+            </Fold>
             <OfferTask key={`offer-${cur.userId}`} userId={cur.userId} name={cur.n} />
           </section>
         </Modal>

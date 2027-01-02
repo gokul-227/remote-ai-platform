@@ -379,6 +379,12 @@ async def apply_to_job(
     from app.domains.applications.status_emails import send_status_email
 
     await send_status_email(db, application, job, "received")
+    # The organisation sees how the applicant fits straight away, not "not calculated yet".
+    from app.domains.matching.service import MatchingService
+
+    profile = await db.scalar(select(EngineerProfile).where(EngineerProfile.user_id == current_user.id))
+    if profile is not None:
+        await MatchingService(db).calculate_match(profile, job)
     await db.flush()
     await db.refresh(application)  # server-set columns (updated_at) are expired after a write
     return application

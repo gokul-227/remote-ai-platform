@@ -72,7 +72,7 @@ describe("Applicants of one job", () => {
     render(<Candidates />);
     fireEvent.click(await screen.findByRole("button", { name: /^Ada, Writer, Applied/ }));
     fireEvent.change(screen.getByLabelText("Note for Ada"), { target: { value: "Good" } });
-    fireEvent.change(screen.getAllByLabelText("Move Ada to").at(-1)!, { target: { value: "screen" } });
+    fireEvent.click(screen.getByRole("button", { name: "Move to Screening" }));
     await waitFor(() =>
       expect(m.patch).toHaveBeenCalledWith("/applications/a1/stage", { stage: "screen", note: "Good" }),
     );

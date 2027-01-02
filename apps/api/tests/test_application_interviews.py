@@ -132,3 +132,39 @@ def test_ics_escapes_and_folds():
     unfolded = text.replace("\r\n ", "")
     assert "DESCRIPTION:Line 1\\nLine 2 " + "é" * 60 in unfolded
     assert all(len(line.encode()) <= 75 for line in _fold("x" * 300).split("\r\n"))
+
+
+@pytest.mark.asyncio
+async def test_scheduling_moves_an_earlier_applicant_to_the_interview_step(client: AsyncClient, db: AsyncSession):
+    owner, _mate, _candidate, application = await _setup(db, status="SUBMITTED")
+    res = await client.post(f"/api/v1/applications/{application.id}/interviews", headers=h(owner), json=_when())
+    assert res.status_code == 201, res.text
+    board = (await client.get(f"/api/v1/applications/jobs/{application.job_id}/pipeline", headers=h(owner))).json()
+    assert [c["stage"] for c in board["cards"] if c["application_id"] == str(application.id)] == ["interview"]
+    await db.refresh(application)
+    assert application.status == "SHORTLISTED"
+    # Someone already further along (an offer) stays where they are.
+    application.stage = "offer"
+    await db.commit()
+    again = await client.post(f"/api/v1/applications/{application.id}/interviews", headers=h(owner), json=_when(48))
+    assert again.status_code == 201
+    await db.refresh(application)
+    assert application.stage == "offer"
+
+
+@pytest.mark.asyncio
+async def test_applying_gives_the_organisation_the_match_at_once(client: AsyncClient, db: AsyncSession):
+    from app.domains.engineers.models import EngineerProfile
+    from app.domains.matching.models import JobMatch
+
+    owner, _mate, _c, application = await _setup(db)
+    job = await db.get(JobPost, application.job_id)
+    job.skills = ["Python"]
+    pro = await _user(db, name="Pia Pro")
+    db.add(EngineerProfile(user_id=pro.id, headline="Python writer", primary_role="Writer", skills=["Python"]))
+    await db.commit()
+    res = await client.post(f"/api/v1/applications/jobs/{job.id}", headers=h(pro), json={"cover_note": "Hello"})
+    assert res.status_code == 201, res.text
+    assert await db.scalar(select(JobMatch).where(JobMatch.job_id == job.id)) is not None
+    rows = (await client.get("/api/v1/applications/company", headers=h(owner), params={"job_id": str(job.id)})).json()
+    assert [r["match"] is not None for r in rows if r["candidate"]["full_name"] == "Pia Pro"] == [True]

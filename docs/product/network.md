@@ -75,6 +75,9 @@ logo address and description. Posting a job without one sets up the page from th
 members from the company page; extra seats beyond the free allowance come with Max (2) and Ultra (5).
 Owners and admins can open **View team activity** for a history of invitations, role changes and removals,
 and of company page edits, jobs posted or closed and contract offers sent by team members.
+The owner and admins edit the page; recruiters and members see it as it is, with their role and what it allows.
+Someone invited to a team sees the invitation at the top of **Your company page**; after **Accept** the page
+shows that organisation straight away.
 
 With Max or Ultra you can also add a cover video and testimonials.
 
