@@ -352,6 +352,7 @@ const SEARCH_KIND_ICON: Record<string, string> = {
   Communities: "globe",
   Events: "calendar",
   Projects: "board",
+  Tasks: "check",
   Documents: "file",
   Files: "inbox",
   Channels: "chat",
@@ -435,6 +436,7 @@ export function Search() {
     ["Communities", "Community", d.groups || []],
     ["Events", "Event", d.events || []],
     ["Projects", "Project", d.projects || []],
+    ["Tasks", "Task", d.tasks || []],
     ["Documents", "Document", d.documents || []],
     ["Files", "File", d.files || []],
     ["Channels", "Channel", d.channels || []],
@@ -447,7 +449,7 @@ export function Search() {
     "Posts",
     "Communities",
     "Events",
-    ...(d.signed_in ? ["Projects", "Documents", "Files", "Channels"] : []),
+    ...(d.signed_in ? ["Projects", "Tasks", "Documents", "Files", "Channels"] : []),
   ];
   type Hit = { key: string; name: string; sub?: string | null; logo?: "av" | "lg"; kind: string; open: () => void };
   const groups: [string, Hit[]][] = [
@@ -530,6 +532,7 @@ export function Search() {
           </label>
           <input
             id="rap-search-page-q"
+            onFocus={(event) => event.currentTarget.select()}
             type="search"
             value={draft}
             onChange={(e) => {

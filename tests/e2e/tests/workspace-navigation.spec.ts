@@ -45,3 +45,36 @@ test("planning destinations and Office libraries open distinct views after editi
   await page.goto("/#projects");
   await expect(page.getByRole("heading", { level: 1, name: "Board", exact: true })).toBeVisible();
 });
+
+test("a task search link opens the exact work item and survives reload", async ({ page, request }) => {
+  await signUp(page, { as: "professional", name: "Board Reviewer", email: unique("task-search") });
+  const board = await apiAs(request, page, "post", "/projects", {
+    title: "Delivery plan",
+    description: "Navigation verification",
+  });
+  expect(board.ok()).toBeTruthy();
+  const project = await board.json();
+  const title = "Reconcile shipment manifest";
+  const today = new Date();
+  const deadline = new Date(today.getFullYear(), today.getMonth(), 15, 12).toISOString();
+  const created = await apiAs(request, page, "post", "/projects/tasks", { project_id: project.id, title, deadline });
+  expect(created.ok()).toBeTruthy();
+  const task = await created.json();
+  const results = await apiAs(request, page, "get", "/search?q=manifest");
+  expect(results.ok()).toBeTruthy();
+  const hit = (await results.json()).tasks.find((row: { id: string }) => row.id === task.id);
+  expect(hit.route).toBe(`#projects/${project.id}?item=${task.id}`);
+  await page.goto("/" + hit.route);
+  const dialog = page.getByRole("dialog", { name: title });
+  await expect(dialog).toBeVisible();
+  await page.reload();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).not.toHaveURL(/item=/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("navigation", { name: "Project views" }).getByRole("button", { name: /Calendar/ }).click();
+  const agenda = page.getByRole("list", { name: "Tasks due this month" });
+  await agenda.getByRole("button", { name: new RegExp(title) }).click();
+  await expect(dialog).toBeVisible();
+});

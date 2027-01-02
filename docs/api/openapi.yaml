@@ -12332,6 +12332,77 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/contracts/{contract_id}/reviews:
+    get:
+      tags:
+      - Contracts
+      summary: List Contract Reviews
+      description: The reviews the two parties left each other on this contract.
+      operationId: list_contract_reviews_api_v1_contracts__contract_id__reviews_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: contract_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Contract Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectReviewOut'
+                title: Response List Contract Reviews Api V1 Contracts  Contract Id  Reviews Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Contracts
+      summary: Review Contract
+      description: |-
+        Each party reviews the other once the contract is finished.
+
+        A contract linked to a project is reviewed on that project instead, so nobody reviews twice.
+      operationId: review_contract_api_v1_contracts__contract_id__reviews_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: contract_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Contract Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractReviewIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectReviewOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/contracts/{contract_id}/deliverables:
     get:
       tags:
@@ -24686,6 +24757,23 @@ components:
       - created_at
       - updated_at
       title: ContractResponse
+    ContractReviewIn:
+      properties:
+        rating:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Rating
+        comment:
+          type: string
+          maxLength: 10000
+          minLength: 1
+          title: Comment
+      type: object
+      required:
+      - rating
+      - comment
+      title: ContractReviewIn
     ContractUpdate:
       properties:
         title:
@@ -33057,6 +33145,12 @@ components:
             format: uuid
           - type: 'null'
           title: Project Id
+        contract_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Contract Id
         reviewer_id:
           anyOf:
           - type: string
@@ -33098,9 +33192,17 @@ components:
           format: uuid
           title: Id
         project_id:
-          type: string
-          format: uuid
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
           title: Project Id
+        contract_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Contract Id
         reviewer_id:
           type: string
           format: uuid
@@ -33130,7 +33232,6 @@ components:
       type: object
       required:
       - id
-      - project_id
       - reviewer_id
       - reviewee_id
       - rating

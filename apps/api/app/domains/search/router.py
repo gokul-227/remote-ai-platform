@@ -36,7 +36,6 @@ from app.core.database import get_db
 from app.domains.auth.dependencies import get_optional_user
 from app.domains.auth.models import User
 from app.domains.channels.models import Channel, ChannelMember
-from app.domains.companies.access import companies_for
 from app.domains.companies.models import CompanyProfile
 from app.domains.companies.schemas import CompanyProfileResponse
 from app.domains.documents.models import Document, DocumentShare
@@ -49,12 +48,13 @@ from app.domains.jobs import list_cache
 from app.domains.jobs.repository import JobRepository
 from app.domains.jobs.router import job_for_viewer, job_read_headers
 from app.domains.jobs.schemas import JobPostResponse
+from app.domains.marketplace.models import ProjectTask
 from app.domains.projects.models import Project, ProjectMember
 from app.domains.social.models import Post
 
 router = APIRouter(prefix="/search", tags=["Global Search"])
 
-PRIVATE_GROUPS = ("projects", "documents", "channels", "files")
+PRIVATE_GROUPS = ("projects", "tasks", "documents", "channels", "files")
 PUBLIC_GROUPS = ("posts", "groups", "events")
 
 
@@ -83,6 +83,8 @@ class GlobalSearchResponse(BaseModel):
     total_groups: int = 0
     total_events: int = 0
     total_files: int = 0
+    total_tasks: int = 0
+    tasks: list[SearchHit] = []
     posts: list[SearchHit] = []
     groups: list[SearchHit] = []
     events: list[SearchHit] = []
@@ -224,13 +226,16 @@ async def _files(db: AsyncSession, user: User, pattern: str, limit: int) -> list
     ]
 
 
+def _board_access(user: User) -> list[Any]:
+    """Only direct board membership or ownership grants personal search access."""
+    return [
+        Project.id.in_(select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)),
+        Project.company_id.in_(select(CompanyProfile.id).where(CompanyProfile.user_id == user.id)),
+    ]
+
+
 async def _projects(db: AsyncSession, user: User, pattern: str, limit: int) -> list[SearchHit]:
-    orgs = await companies_for(db, user)
-    org_ids = [c.id for c in orgs]
-    member_ids = select(ProjectMember.project_id).where(ProjectMember.user_id == user.id)
-    access = [Project.id.in_(member_ids)]
-    if org_ids:
-        access.append(Project.company_id.in_(org_ids))
+    access = _board_access(user)
     rows = (
         (
             await db.execute(
@@ -252,6 +257,32 @@ async def _projects(db: AsyncSession, user: User, pattern: str, limit: int) -> l
     )
     return [
         SearchHit(id=p.id, title=p.title, subtitle=p.status, route=f"#project/{p.id}") for p in rows
+    ]
+
+
+async def _tasks(db: AsyncSession, user: User, pattern: str, limit: int) -> list[SearchHit]:
+    """Work items on boards the caller can open (member or owner), by title or description."""
+    access = _board_access(user)
+    rows = (
+        await db.execute(
+            select(ProjectTask, Project.title)
+            .join(Project, Project.id == ProjectTask.project_id)
+            .where(
+                Project.is_deleted.is_(False),
+                ProjectTask.deleted_at.is_(None),
+                or_(*access),
+                or_(
+                    ProjectTask.title.ilike(pattern, escape="\\"),
+                    ProjectTask.description.ilike(pattern, escape="\\"),
+                ),
+            )
+            .order_by(ProjectTask.created_at.desc())
+            .limit(limit)
+        )
+    ).all()
+    return [
+        SearchHit(id=t.id, title=t.title, subtitle=board, route=f"#projects/{t.project_id}?item={t.id}")
+        for t, board in rows
     ]
 
 
@@ -381,6 +412,7 @@ async def _search(
     private: dict[str, list[SearchHit]] = {g: [] for g in PRIVATE_GROUPS}
     if user is not None:
         private["projects"] = await _projects(db, user, pattern, limit)
+        private["tasks"] = await _tasks(db, user, pattern, limit)
         private["documents"] = await _documents(db, user, pattern, limit)
         private["channels"] = await _channels(db, user, pattern, limit)
         private["files"] = await _files(db, user, pattern, limit)

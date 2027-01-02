@@ -1,6 +1,8 @@
 import { dateTime, useApi } from "../live";
 import { useRef, useState } from "react";
 import { Av, Btn, Ic, cx, useDialogFocus } from "../rap_kit";
+import { PeoplePicker } from "../inbox/PeoplePicker";
+import { addProjectMember } from "../ProjectPanels";
 import {
   type Activity,
   type Detail,
@@ -77,6 +79,9 @@ export function IssueDialog({
   const [text, setText] = useState("");
   const [edit, setEdit] = useState<string | null>(null);
   const [linking, setLinking] = useState(false);
+  // "Someone else…" in the assignee list: add a connection to the board and give them the item in one go.
+  const [picking, setPicking] = useState(false);
+  const [pickError, setPickError] = useState("");
   const saved = useApi<{ watching: boolean }>(`/projects/tasks/${i.id}/watch`);
   const [watch, setWatch] = useState<boolean | null>(null);
   const watching = watch ?? saved.data?.watching ?? false;
@@ -315,7 +320,11 @@ export function IssueDialog({
                       <select
                         aria-label="Assignee"
                         value={i.assigneeId ?? ""}
-                        onChange={(e) => onPatch({ assigned_user_id: e.target.value || null })}
+                        onChange={(e) =>
+                          e.target.value === "__add"
+                            ? setPicking(true)
+                            : onPatch({ assigned_user_id: e.target.value || null })
+                        }
                       >
                         <option value="">Unassigned</option>
                         {[...new Set([...(detail.member_ids ?? []), ...(i.assigneeId ? [i.assigneeId] : [])])].map(
@@ -325,11 +334,36 @@ export function IssueDialog({
                             </option>
                           ),
                         )}
+                        {detail.project?.id && <option value="__add">Someone else…</option>}
                       </select>
                     ) : (
                       <b>{i.assignee}</b>
                     )}
                   </label>
+                  {pickError && (
+                    <p role="alert" className="rap-pg-muted">
+                      {pickError}
+                    </p>
+                  )}
+                  {picking && detail.project?.id && (
+                    <PeoplePicker
+                      title="Add to this board and assign?"
+                      action="Add & Assign"
+                      connectedOnly
+                      exclude={detail.member_ids ?? []}
+                      onClose={() => setPicking(false)}
+                      onPick={async (p) => {
+                        setPicking(false);
+                        setPickError("");
+                        try {
+                          await addProjectMember(detail.project!.id, p.id);
+                          onPatch({ assigned_user_id: p.id }, `${p.name} joined the board and has this item.`);
+                        } catch {
+                          setPickError(`Couldn’t add ${p.name} to the board. Try again from People on this project.`);
+                        }
+                      }}
+                    />
+                  )}
                   <div className="rap-pg-field">
                     <span>Reporter</span>
                     {created?.actor_id ? (
@@ -422,7 +456,7 @@ export function IssueDialog({
                       key={`d${i.id}${i.version}`}
                       aria-label="Due date"
                       defaultValue={i.due?.slice(0, 10) ?? ""}
-                      onBlur={(e) => {
+                      onChange={(e) => {
                         if (e.target.value !== (i.due?.slice(0, 10) ?? ""))
                           onPatch(
                             { deadline: e.target.value ? `${e.target.value}T12:00:00Z` : null },

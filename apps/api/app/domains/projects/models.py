@@ -288,14 +288,23 @@ class ProjectReview(Base):
         UniqueConstraint(
             "project_id", "reviewer_id", "reviewee_id", name="uq_project_reviewer_reviewee"
         ),
+        # A contract has two parties: each reviews the other once.
+        UniqueConstraint("contract_id", "reviewer_id", name="uq_contract_review_reviewer"),
         CheckConstraint("rating >= 1 AND rating <= 5", name="ck_project_review_rating"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    project_id: Mapped[uuid.UUID] = mapped_column(
+    # A review belongs to a finished project, or to a finished contract that has no project.
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("projects.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
+        index=True,
+    )
+    contract_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("contracts.id", ondelete="CASCADE"),
+        nullable=True,
         index=True,
     )
     reviewer_id: Mapped[uuid.UUID] = mapped_column(

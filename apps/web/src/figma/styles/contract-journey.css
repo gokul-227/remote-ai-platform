@@ -79,3 +79,7 @@
   :root:root .rap-ct-send > button { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .rap-ct-list button { transition: none; } }
+/* The proposal being answered, right above the offer it fills. */
+.rap-ct-proposal { display: grid; gap: 10px; justify-items: start; padding: 20px 22px; border-radius: 22px; background: linear-gradient(135deg, rgb(124 58 237 / .12), rgb(7 87 224 / .08)), var(--rap-surface, #fff); }
+.rap-ct-proposal h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.rap-ct-proposal p { margin: 0; white-space: pre-line; color: inherit; }

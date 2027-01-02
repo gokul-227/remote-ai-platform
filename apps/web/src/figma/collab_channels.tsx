@@ -16,6 +16,7 @@ import { startConversation } from "./inbox/Messages";
 import { PeoplePicker } from "./inbox/PeoplePicker";
 import { useFitHeight } from "./inbox/useFitHeight";
 import { sure } from "./sure";
+import { MakeTask } from "./MakeTask";
 
 /* ---------------- Channels (Slack-style workspace with Facebook visuals) ---------------- */
 
@@ -429,6 +430,7 @@ function ChannelFeed({
   const { user } = useAuth();
   const [mentions, setMentions] = useState<Record<string, string>>({});
   const [menu, setMenu] = useState<{ id: string; kind: "react" | "more" } | null>(null);
+  const [asTask, setAsTask] = useState<{ text: string; from: string } | null>(null);
   const [searching, setSearching] = useState(false);
   const [attachmentIds, setAttachmentIds] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
@@ -552,6 +554,9 @@ function ChannelFeed({
   const showList = section !== "Canvas" && section !== "Threads" && section !== "Pinned";
   return (
     <section className={cx("rap-chat-pane", thread && "rap-chat-thread")} aria-label={thread ? "Thread" : channel.name}>
+      {asTask && (
+        <MakeTask text={asTask.text} from={asTask.from} where={`#${channel.name}`} onClose={() => setAsTask(null)} />
+      )}
       {thread ? (
         <header className="rap-chat-heading">
           <div className="rap-chat-title">
@@ -886,6 +891,16 @@ function ChannelFeed({
                             >
                               <Ic n="bookmark" s={16} /> {m.saved ? "Remove from saved" : "Save for later"}
                             </button>
+                            {!!m.body?.trim() && (
+                              <button
+                                onClick={() => {
+                                  setAsTask({ text: m.body || "", from: name });
+                                  setMenu(null);
+                                }}
+                              >
+                                <Ic n="board" s={16} /> Make a task
+                              </button>
+                            )}
                             {canEdit && (
                               <button
                                 onClick={() => {

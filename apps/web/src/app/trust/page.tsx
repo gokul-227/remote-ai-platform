@@ -10,5 +10,5 @@ export const metadata: Metadata = publicMetadata({
 });
 
 export default function Page() {
-  return <PublicLegalPage title="Trust and Security" sections={SECURITY} />;
+  return <PublicLegalPage title="Trust and Security" lead="How we protect your account, and how to spot a fake offer." sections={SECURITY} />;
 }

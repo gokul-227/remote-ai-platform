@@ -434,9 +434,11 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
     role === "GUEST"
       ? {
           Explore: [
-            ["jobs", "Discover jobs", "briefcase"],
-            ["engineers", "Discover professionals", "search"],
-            ["companies", "Explore companies", "building"],
+            ["engineers", "Discover people", "users"],
+            ["companies", "Companies", "building"],
+            ["jobs", "Find a job", "briefcase"],
+            ["work", "Find projects", "dollar"],
+            ["workspace", "Workplace tools", "board"],
             ["explore", "Everything you can do", "compass"],
             ["help", "Help center", "question"],
           ],
@@ -477,9 +479,11 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   const tabs: [route: string, label: string, icon: string, area: string][] =
     role === "GUEST"
       ? [
-          ["jobs", "Jobs", "briefcase", "Explore"],
-          ["engineers", "People", "users", "Explore"],
-          ["companies", "Companies", "building", "Explore"],
+          ["", "Home", "home", "Home"],
+          ["engineers", "People", "users", "People"],
+          ["jobs", "Jobs", "briefcase", "Jobs"],
+          ["work", "Freelance", "dollar", "Freelance"],
+          ["workspace", "Workplace", "board", "Workplace"],
         ]
       : [
           ["feed", "Home", "home", "Home"],
@@ -538,9 +542,16 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
   useEffect(() => {
     if (screen) document.title = `${screen} | Remote AI Platform`;
   }, [screen]);
-  const isActive = (route: string, area: string) => (role === "GUEST" ? r === route : activeTab === area);
+  // Visitors have one side list, so their place comes from where members find the same screen.
+  const place =
+    role === "GUEST"
+      ? (HOME_OF[r] ?? Object.keys(sections).find((name) => sections[name].some((x) => x[0] === r)))
+      : activeTab;
+  const isActive = (_route: string, area: string) => place === area;
   const toggle = (name: string) => setMenu(menu === name ? "" : name);
   const openTab = (p: string, area: string) => {
+    // A visitor's home is the public front page, served outside the app.
+    if (!p) return window.location.assign("/");
     choose(area);
     setDrawer(false);
     go(p);
@@ -555,7 +566,7 @@ export function AppShell({ r, go, children }: { r: string; go: (route: string) =
           <button
             className="rap-top-logo"
             aria-label="Remote AI Platform home"
-            onClick={() => go(user ? "feed" : "jobs")}
+            onClick={() => (user ? go("feed") : openTab("", "Home"))}
           >
             <Brand s={40} decorative />
           </button>

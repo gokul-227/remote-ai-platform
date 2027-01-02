@@ -623,6 +623,9 @@ export function CalendarView({
   const weeks = cells[35].getMonth() === month.getMonth() ? cells : cells.slice(0, 35);
   const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
   const on = (d: Date) => rows.filter((i) => i.due && dayKey(new Date(i.due)) === dayKey(d));
+  const scheduled = rows
+    .filter((i) => i.due && dayKey(new Date(i.due)).slice(0, 7) === dayKey(month).slice(0, 7))
+    .sort((a, b) => a.due!.localeCompare(b.due!));
   const loose = rows.filter((i) => !i.due && i.column !== "done");
   const today = dayKey(new Date());
   return (
@@ -690,6 +693,7 @@ export function CalendarView({
                     onDragStart={() => setDrag(i.id)}
                     onClick={() => onOpen(i.id)}
                     className={cx("rap-bd-cal-item", i.column === "done" && "is-done", isLate(i) && "is-late")}
+                    aria-label={i.title}
                     title={`${i.key} ${i.title}`}
                   >
                     <TypeIcon type={i.type} />
@@ -700,6 +704,20 @@ export function CalendarView({
             );
           })}
         </div>
+        {scheduled.length > 0 && (
+          <ul className="rap-calendar-agenda" aria-label="Tasks due this month">
+            {scheduled.map((i) => (
+              <li key={i.id}>
+                <button type="button" onClick={() => onOpen(i.id)}>
+                  <time dateTime={dayKey(new Date(i.due!))}>
+                    {new Date(i.due!).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                  </time>
+                  <span>{i.title}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <aside aria-label="Unscheduled work">
         <h2>Unscheduled</h2>

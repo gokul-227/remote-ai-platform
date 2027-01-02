@@ -7,6 +7,7 @@ import { LINKEDIN_URL } from "@/lib/brand";
 import { STATUS_PAGE_URL } from "@/lib/statusPage";
 import type { ReactNode } from "react";
 import { PubAuth } from "./PubAuth";
+import { PublicTabs } from "./PublicTabs";
 
 const LEGAL_EXTRA: [string, string][] = [
   ["/employer-terms", "Employer terms"],
@@ -27,16 +28,6 @@ export function BrandLockup({ size = 36, variant = "compact" }: { size?: number;
   );
 }
 
-/** The site's main sections: one consistent list in the header of every public page (sitelinks). */
-export const MAIN_SECTIONS: [string, string, string][] = [
-  ["AI training", "/ai-training-jobs", "briefcase"],
-  ["Remote jobs", "/remote-jobs", "briefcase"],
-  ["Work from home", "/work-from-home-jobs", "home"],
-  ["Companies", "/remote-jobs/at", "building"],
-  ["People", "/people", "users"],
-  ["Guides", "/guides", "file"],
-];
-
 /** Header for public, crawlable pages: the 56px top bar (logo, job search, the main sections, sign-in). */
 export function SiteNav({ home = false }: { home?: boolean }) {
   return (
@@ -50,16 +41,7 @@ export function SiteNav({ home = false }: { home?: boolean }) {
           <Ic n="search" s={16} />
           <input name="q" type="search" placeholder="Search jobs" aria-label="Search jobs" />
         </form>
-        <ul className="rap-pub-sections">
-          {MAIN_SECTIONS.map(([label, href, icon]) => (
-            <li key={href}>
-              <Link href={href} className={focus}>
-                <Ic n={icon} s={20} />
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <PublicTabs />
         <PubAuth />
       </nav>
     </header>
@@ -94,6 +76,11 @@ export function PublicFooter() {
             <li>
               <Link className={linkClass} href="/remote-jobs">
                 All remote jobs
+              </Link>
+            </li>
+            <li>
+              <Link className={linkClass} href="/ai-training-jobs">
+                AI training jobs
               </Link>
             </li>
             <li>

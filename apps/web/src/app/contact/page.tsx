@@ -10,5 +10,5 @@ export const metadata: Metadata = publicMetadata({
 });
 
 export default function Page() {
-  return <PublicLegalPage title="Contact us" sections={CONTACT} />;
+  return <PublicLegalPage title="Contact us" lead="Write to us about your account, your data or something that is not right." sections={CONTACT} />;
 }

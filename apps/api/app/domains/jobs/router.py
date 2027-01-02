@@ -320,6 +320,8 @@ async def job_facets(
 # and crawlers fetch thousands of them; aggregate queries over the whole catalogue
 # are shared through Redis so crawls can't exhaust the database pool.
 SEO_CACHE_TTL = 1800
+# Pay ranges, top skills and top employers of a page move slowly and read thousands of jobs.
+LANDING_STATS_FRESH = 6 * 3600
 
 
 def _landing_key(
@@ -362,13 +364,16 @@ _heavy = HeavyReads(_seo_cache, fresh=SEO_CACHE_TTL)
 
 
 async def _heavy_read(
-    key: str, db: AsyncSession, read: Callable[[JobRepository], Awaitable[Any]]
+    key: str,
+    db: AsyncSession,
+    read: Callable[[JobRepository], Awaitable[Any]],
+    fresh: int | None = None,
 ) -> Any:
     async def renew() -> Any:
         async with AsyncSessionFactory() as own:
             return await read(JobRepository(own))
 
-    return await _heavy.get(key, lambda: read(JobRepository(db)), renew)
+    return await _heavy.get(key, lambda: read(JobRepository(db)), renew, fresh)
 
 
 @router.get("/training-groups")
@@ -507,7 +512,9 @@ async def landing_stats(
         stats["remote_total_capped"] = repo.is_capped(stats["remote_total"], **remote)
         return stats
 
-    return JobLandingStats.model_validate(await _heavy_read(key, db, read))
+    return JobLandingStats.model_validate(
+        await _heavy_read(key, db, read, fresh=LANDING_STATS_FRESH)
+    )
 
 
 @router.get("/employers", response_model=list[JobEmployer])
