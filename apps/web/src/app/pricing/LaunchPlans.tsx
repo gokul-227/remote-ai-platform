@@ -35,7 +35,8 @@ export function LaunchPlans({
   const shown = account ? [plans.find((p) => p.name === current) ?? plans[0]] : plans;
   return (
     <article className="launch-plans">
-      <Heading>{account ? "Plans" : compare ? "Compare plans" : "Pricing"}</Heading>
+      {/* Under the public hero the heading is for screen readers only: the hero already says it. */}
+      <Heading className={underHero ? "sr-only" : undefined}>{account ? "Plans" : compare ? "Compare plans" : "Pricing"}</Heading>
       {offline && <p role="alert">Live billing details are unavailable. You can still compare launch plans.</p>}
       <p role="status">{account ? faq : `${faq} Nothing can be bought or charged now.`}</p>
       {!account && (

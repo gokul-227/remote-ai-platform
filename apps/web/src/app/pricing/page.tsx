@@ -1,7 +1,7 @@
 import { publicMetadata } from "@/lib/share";
 import type { Metadata } from "next";
 import { PublicFrame } from "../PublicChrome";
-import { fetchCatalog, listNames, planNames, plans } from "@/lib/billing";
+import { fetchCatalog, listNames, planNames } from "@/lib/billing";
 import { PricingView } from "./PricingView";
 import { PublicDiscoveryHero } from "../PublicDiscoveryHero";
 
@@ -46,14 +46,8 @@ export default async function Page() {
           eyebrow="Clear plans for every stage"
           title="Choose the tools your work needs."
           description="Explore available plans for your career, projects and team. Paid plans are free during launch."
-          stats={[
-            { label: "Plans listed", value: plans.length, icon: "layers" },
-            { label: "Launch offer", value: "Free", icon: "spark", tone: "green" },
-          ]}
-          links={[
-            { label: "Browse remote jobs", href: "/remote-jobs" },
-            { label: "Read the guides", href: "/guides" },
-          ]}
+          // The plans are the page: a short head, and the first plan starts on a phone's first screen.
+          stats={[]}
         />
       )}
       <PricingView catalog={catalog} />

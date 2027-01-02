@@ -127,6 +127,17 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
       ))}
     </ul>
   );
+  const latestJobs = (
+      <section className="mt-8">
+        <h2 className="mb-3 text-xl font-bold">Latest {hub.subject}</h2>
+        <JobList retryHref={latest.unavailable ? hub.path : undefined} jobs={latest.jobs.slice(0, kind === "work-from-home" ? 30 : 15)} />
+        <p className="mt-3 text-sm">
+          <Link href="/remote-jobs" className="font-semibold text-brand underline">
+            Browse all remote jobs
+          </Link>
+        </p>
+      </section>
+  );
   return (
     <PublicFrame wide>
       <header className="rap-pub-hero rap-page-hero rap-page-hero-flat rap-pub-tint" data-cat="blue">
@@ -134,18 +145,15 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
         <Breadcrumbs trail={trail} />
         <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{hub.heading}</h1>
         <p className="mt-2 max-w-3xl">{hub.lead}</p>
-        {landingIntro(hub.subject, viewStats).map((p) => (
-          <p key={p} className="mt-2 max-w-3xl">
-            {p}
-          </p>
-        ))}
       </header>
       {kind === "countries" ? (
         <>
-          <section className="mt-8">
-            <h2 className="mb-3 text-lg font-bold">Countries</h2>
-            {placeLinks(countries)}
-          </section>
+          {countries.length > 0 && (
+            <section className="mt-8">
+              <h2 className="mb-3 text-lg font-bold">Countries</h2>
+              {placeLinks(countries)}
+            </section>
+          )}
           {regions.length > 0 && (
             <section className="mt-8">
               <h2 className="mb-3 text-lg font-bold">Regions and anywhere</h2>
@@ -155,6 +163,8 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
         </>
       ) : (
         <>
+          {/* The jobs come first: a visitor from a search sees listings on the first screen. */}
+          {latestJobs}
           <section className="mt-8">
             <h2 className="mb-3 text-lg font-bold">
               {kind === "work-from-home" ? "Work from home jobs by role" : "Remote work by role"}
@@ -181,14 +191,16 @@ export async function RemoteHub({ kind }: { kind: HubKind }) {
           </section>
         </>
       )}
-      <section className="mt-8">
-        <h2 className="mb-3 text-xl font-bold">Latest {hub.subject}</h2>
-        <JobList retryHref={latest.unavailable ? hub.path : undefined} jobs={latest.jobs.slice(0, kind === "work-from-home" ? 30 : 15)} />
-        <p className="mt-3 text-sm">
-          <Link href="/remote-jobs" className="font-semibold text-brand underline">
-            Browse all remote jobs
-          </Link>
-        </p>
+      {kind === "countries" && latestJobs}
+      <section className="mt-8" aria-labelledby="hub-about">
+        <h2 id="hub-about" className="mb-3 text-lg font-bold">
+          About these jobs
+        </h2>
+        {landingIntro(hub.subject, viewStats).map((p) => (
+          <p key={p} className="mt-2 max-w-3xl">
+            {p}
+          </p>
+        ))}
       </section>
       <JoinCta />
       <FaqSection faqs={faqs} />
