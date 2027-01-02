@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { OPERATOR } from "@/figma/legal_content";
 import { AppEntry } from "./AppEntry";
 import { SITE_URL } from "@/lib/site";

@@ -1,5 +1,5 @@
 import { tools } from "./tools/catalogue";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { Brand, Logo } from "@/components/Brand";
 import { Ic } from "@/figma/icons";
 import { OPERATOR } from "@/figma/legal_content";

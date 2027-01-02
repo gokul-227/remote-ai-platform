@@ -1,6 +1,6 @@
 import { PublicWithRail } from "../PublicRail";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { permanentRedirect } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
 import {

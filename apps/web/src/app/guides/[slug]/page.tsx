@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { GUIDES, guideBySlug, guideJsonLd, type Guide } from "@/lib/guides";

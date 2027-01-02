@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { AlertContext } from "@/components/SignupAlert";
 import { API_URL, SITE_URL } from "@/lib/site";
 import { parsePage } from "@/lib/landing";

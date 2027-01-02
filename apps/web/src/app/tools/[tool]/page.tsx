@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { notFound } from "next/navigation";
 import { snapshot } from "@/lib/landingSnapshot";
 import { socialMetadata } from "@/lib/share";

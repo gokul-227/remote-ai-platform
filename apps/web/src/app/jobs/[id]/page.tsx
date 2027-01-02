@@ -5,7 +5,7 @@ import { JobApplyLink } from "@/components/JobApplyLink";
 import { JobSignupBenefits } from "@/components/JobSignupBenefits";
 import { ShareButtons } from "@/figma/ShareButtons";
 import { socialMetadata } from "@/lib/share";
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { notFound } from "next/navigation";
 import { RichText } from "@/figma/richtext";
 import { SITE_URL, fetchPublicJob, jobHighlights, jobPostingJsonLd, summary } from "@/lib/site";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { AssistantDock } from "./assistant/Assistant";
 import { TwoStepPrompt } from "./TwoStep";

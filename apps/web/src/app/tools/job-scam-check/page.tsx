@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/QuietLink";
 import type { Metadata } from "next";
 import { PageHero } from "@/components/PageHero";
 import { socialMetadata } from "@/lib/share";
