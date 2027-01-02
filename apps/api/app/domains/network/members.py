@@ -39,7 +39,7 @@ def listed_member() -> ColumnElement[bool]:
     )
 
 
-def _visible_to(me: uuid.UUID) -> Select[User, EngineerProfile]:
+def visible_members(me: uuid.UUID) -> Select[User, EngineerProfile]:
     blocked = select(UserBlock.blocked_id).where(UserBlock.blocker_id == me)
     blocked_by = select(UserBlock.blocker_id).where(UserBlock.blocked_id == me)
     return (
@@ -101,7 +101,7 @@ async def list_members(
     db: AsyncSession = Depends(get_db),
 ) -> list[MemberCardOut]:
     me = current_user.id
-    stmt = _visible_to(me)
+    stmt = visible_members(me)
     if joined_before:
         stmt = stmt.where(User.created_at <= joined_before)
     if exclude_connected:
@@ -133,7 +133,7 @@ async def get_member(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> MemberCardOut:
-    row = (await db.execute(_visible_to(current_user.id).where(User.id == user_id))).first()
+    row = (await db.execute(visible_members(current_user.id).where(User.id == user_id))).first()
     # Hidden, blocked and unknown members all answer the same way.
     if row is None:
         raise HTTPException(status_code=404, detail="Member not found")

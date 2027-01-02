@@ -40,6 +40,8 @@ export function Av({
   /** Photo URL (https or the API's photo route); initials show when absent or it fails to load. */
   src?: string | null;
 }) {
+  // Someone who has not added a name yet gets a person, not the letters of "Name not set".
+  const unnamed = !name.trim() || name === "Name not set" || name === "Member";
   const ini = name
     .split(" ")
     .map((p) => p[0])
@@ -78,7 +80,7 @@ export function Av({
           // holds no text node that would differ from its name (WCAG 2.5.3, axe label-content-name-mismatch).
           aria-hidden="true"
         >
-          <span className="rap-av-ini" data-ini={ini} />
+          {unnamed ? <Ic n="user" s={Math.round(s * 0.48)} /> : <span className="rap-av-ini" data-ini={ini} />}
         </div>
       )}
       {dot && (

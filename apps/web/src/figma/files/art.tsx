@@ -18,20 +18,33 @@ export function FolderArt({ shared }: { shared?: boolean }) {
 }
 
 /** A small drawing of the start of a Docs, Sheets or Slides file. */
-export function DocArt({ kind, preview, name }: { kind: string; preview?: DocPreview | null; name: string }) {
+export function DocArt({
+  kind,
+  preview,
+  name,
+  readable,
+}: {
+  kind: string;
+  preview?: DocPreview | null;
+  name: string;
+  /** In a preview dialog the page is the content itself: real text, read aloud. */
+  readable?: boolean;
+}) {
+  // In a tile the text is drawn from data-t (see below); in a preview it is real text.
+  const t = (text: string) => (readable ? { children: text } : { "data-t": text });
   if (kind === "SHEET")
     return (
-      <span className="rap-fl-page" data-kind="SHEET" aria-hidden>
+      <span className="rap-fl-page" data-kind="SHEET" aria-hidden={!readable}>
         <span className="grid">
           {(preview?.rows ?? Array.from({ length: 9 }, () => ["", "", "", "", ""])).flatMap((r, y) =>
-            r.map((v, x) => <i key={`${x}-${y}`}>{v}</i>),
+            r.map((v, x) => <i key={`${x}-${y}`} {...t(v)} />),
           )}
         </span>
       </span>
     );
   if (kind === "SLIDES")
     return (
-      <span className="rap-fl-page" data-kind="SLIDES" aria-hidden>
+      <span className="rap-fl-page" data-kind="SLIDES" aria-hidden={!readable}>
         <SlideView
           theme={preview?.theme}
           slide={{
@@ -45,9 +58,9 @@ export function DocArt({ kind, preview, name }: { kind: string; preview?: DocPre
       </span>
     );
   return (
-    <span className="rap-fl-page" data-kind="DOC" aria-hidden>
-      {!preview?.lines?.length && <b>{name}</b>}
-      {(preview?.lines ?? []).map((l, i) => (l.heading ? <b key={i}>{l.text}</b> : <i key={i}>{l.text}</i>))}
+    <span className="rap-fl-page" data-kind="DOC" aria-hidden={!readable}>
+      {!preview?.lines?.length && <b {...t(name)} />}
+      {(preview?.lines ?? []).map((l, i) => (l.heading ? <b key={i} {...t(l.text)} /> : <i key={i} {...t(l.text)} />))}
     </span>
   );
 }
@@ -65,7 +78,7 @@ function FileArt({ e }: { e: Entry }) {
   const ext = dot > 0 && e.name.length - dot <= 6 ? e.name.slice(dot + 1) : e.type;
   return (
     <span className="rap-fl-file" data-tone={EXT_TONE[e.type] ?? "grey"} aria-hidden>
-      <b>{ext}</b>
+      <b data-t={ext} />
     </span>
   );
 }
@@ -78,10 +91,13 @@ function ImageArt({ e }: { e: Entry }) {
   return <img className="rap-fl-photo" src={src} alt="" draggable={false} onError={() => setBroken(true)} />;
 }
 
+// Text inside these pictures is drawn from data-t by CSS (files.css), so a file's button is named by
+// its file name alone (WCAG 2.5.3, axe label-content-name-mismatch), as avatars do with initials.
+
 /** The picture for any row: folder, image, document page or file. */
 export function Art({ e, big }: { e: Entry; big?: boolean }) {
   return (
-    <span className={cx("rap-fl-art", big && "is-big")}>
+    <span className={cx("rap-fl-art", big && "is-big")} aria-hidden="true">
       {e.kind === "folder" ? (
         <FolderArt shared={!e.mine} />
       ) : e.doc ? (

@@ -27705,6 +27705,16 @@ components:
           type: array
           title: Files
           default: []
+        total_members:
+          type: integer
+          title: Total Members
+          default: 0
+        members:
+          items:
+            $ref: '#/components/schemas/SearchHit'
+          type: array
+          title: Members
+          default: []
         signed_in:
           type: boolean
           title: Signed In

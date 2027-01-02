@@ -6,7 +6,7 @@ import { FindGoogleContacts } from "../GoogleContacts";
 import { MemberListSetting } from "../MemberListing";
 import { ErrorState } from "../States";
 import { WORKSPACE_APPS } from "../WorkspaceBar";
-import { displayName, goRoute, isMember, safeHref, statusOf } from "../live";
+import { displayName, goRoute, isMember, needsName, safeHref, statusOf } from "../live";
 import { BillingPanel } from "../rap_billing";
 import { GithubConnect } from "../rap_collab";
 import { Av, Btn, Ic, Modal, Notice, inputCls } from "../rap_kit";
@@ -53,9 +53,11 @@ const THEMES: [ThemeChoice, string][] = [
 function Account({ onNotice }: { onNotice: (m: string) => void }) {
   const { user, updateUser } = useAuth();
   const [theme, setTheme] = useTheme();
-  const [name, setName] = useState(user?.full_name || "");
+  // The placeholder name ("Member") is not theirs: the field starts empty and ready to type in.
+  const saved = user && !needsName(user) ? (user.full_name ?? "") : "";
+  const [name, setName] = useState(saved);
   const [busy, setBusy] = useState(false);
-  const changed = name.trim() !== (user?.full_name || "").trim();
+  const changed = name.trim() !== saved.trim();
   const save = async () => {
     const next = name.trim();
     if (!next) return onNotice("Enter your full name.");
@@ -84,7 +86,15 @@ function Account({ onNotice }: { onNotice: (m: string) => void }) {
           >
             <label htmlFor="ac-name">Your name</label>
             <div>
-              <input id="ac-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+              <input
+                id="ac-name"
+                autoComplete="name"
+                placeholder="First and last name"
+                // Arriving from "Add name": the cursor is already in the field.
+                autoFocus={!saved}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
               {changed && <Btn disabled={busy}>{busy ? "Saving…" : "Save name"}</Btn>}
             </div>
           </form>

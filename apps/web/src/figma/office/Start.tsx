@@ -1,3 +1,4 @@
+import VisitorScreen from "../VisitorScreen";
 import { Photo } from "@/components/Photo";
 import { useEffect, useRef, useState } from "react";
 import api, { extractErrorMessage } from "@/lib/api";
@@ -77,22 +78,16 @@ export function Office({ initial }: { initial?: Kind }) {
 }
 
 function SignIn() {
-  const to = (route: string) => () => {
-    rememberReturnTo("docs");
-    goRoute(route);
-  };
   return (
-    <div className="rap-of-missing">
-      <KindIcon kind="DOC" s={30} />
-      <h1>Open your shared document</h1>
-      <p>Sign in to use Docs, Sheets and Slides.</p>
-      <div className="rap-of-row">
-        <Btn onClick={to("login")}>Sign in</Btn>
-        <Btn v="gray" onClick={to("register")}>
-          Create an account
-        </Btn>
-      </div>
-    </div>
+    <VisitorScreen
+      route="docs"
+      title="Open your shared document"
+      help="Someone shared a file with you. Sign in and it opens."
+      onGo={(route) => {
+        rememberReturnTo("docs");
+        goRoute(route);
+      }}
+    />
   );
 }
 
@@ -237,13 +232,12 @@ function Start({
                 type="button"
                 data-kind={k}
                 disabled={busy}
-                aria-label={`New ${KIND_LABEL[k].toLowerCase()}`}
                 onClick={() => create(k)}
               >
-                <span className="rap-of-thumb is-blank">
+                <span className="rap-of-thumb is-blank" aria-hidden="true">
                   <Gi n="plus" s={40} />
                 </span>
-                <b>Blank {KIND_LABEL[k].toLowerCase()}</b>
+                <b>New {KIND_LABEL[k].toLowerCase()}</b>
               </button>
             </li>
           ))}
@@ -253,11 +247,10 @@ function Start({
                 type="button"
                 data-kind={t.kind}
                 disabled={busy}
-                aria-label={`New ${t.title.toLowerCase()} from template`}
                 title={t.blurb}
                 onClick={() => create(t.kind, t.title, t.content)}
               >
-                <span className="rap-of-thumb">
+                <span className="rap-of-thumb" aria-hidden="true">
                   {t.kind === "SLIDES" ? (
                     <SlideView slide={(t.content as any).slides[0]} theme={(t.content as any).theme} />
                   ) : (

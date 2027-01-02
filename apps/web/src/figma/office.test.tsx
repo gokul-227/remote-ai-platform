@@ -232,8 +232,8 @@ it("starts a document from a template with its starter content", async () => {
   );
   mocks.post.mockResolvedValue({ data: makeDoc("DOC", {}) });
   render(<Office initial="DOC" />);
-  expect(screen.queryByRole("button", { name: /budget from template/i })).not.toBeInTheDocument();
-  fireEvent.click(await screen.findByRole("button", { name: "New meeting notes from template" }));
+  expect(screen.queryByRole("button", { name: /^budget/i })).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: /^Meeting notes/ }));
   await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/documents", expect.anything()));
   const body = mocks.post.mock.calls[0][1];
   expect(body).toMatchObject({ kind: "DOC", title: "Meeting notes" });

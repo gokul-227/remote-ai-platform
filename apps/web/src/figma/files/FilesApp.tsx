@@ -3,7 +3,7 @@ import api, { extractErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { goRoute, timeAgo, useApi } from "../live";
 import { Btn, Card, Ic, Modal, cx, useDialogFocus } from "../rap_kit";
-import { Art, Glyph, TagDots } from "./art";
+import { Art, DocArt, Glyph, TagDots } from "./art";
 import { FileTagsEditor, Preview } from "./dialogs";
 import { Details } from "./ShareDialog";
 import {
@@ -529,7 +529,8 @@ export function Files() {
             {e.name}
             {e.starred && <Ic n="star" s={13} c="rap-fl-star" />}
           </span>
-          <small>{e.size !== null ? fmtSize(e.size) : timeAgo(e.updated)}</small>
+          {/* The size is also in Info; the tile's name stays the file name. */}
+          <small className="rap-fl-meta" data-t={e.size !== null ? fmtSize(e.size) : timeAgo(e.updated)} />
         </button>
       )}
       {more(e)}
@@ -973,7 +974,13 @@ export function Files() {
       {docLook && (
         <Modal open title={docLook.name} onClose={() => setDocLook(null)}>
           <div className="rap-fl-look">
-            {docLook.doc?.preview ? <Art e={docLook} /> : <p>No preview available.</p>}
+            {docLook.doc?.preview ? (
+              <span className="rap-fl-art">
+                <DocArt kind={docLook.doc.kind} preview={docLook.doc.preview} name={docLook.name} readable />
+              </span>
+            ) : (
+              <p>No preview available.</p>
+            )}
             <Btn onClick={() => open(docLook)}>Open {docLook.type.toLowerCase()}</Btn>
           </div>
         </Modal>
