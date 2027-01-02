@@ -369,13 +369,16 @@ html:root .rap-public .rap-pub-discovery:has(> .rap-head-photo) nav.rap-pub-disc
 .salaryRange { position: relative; display: block; height: 12px; margin-top: 12px; border-radius: 99px; background: var(--rap-surface-3); }
 .salaryRange i { position: absolute; inset-block: 0; border-radius: 99px; background: linear-gradient(90deg, #e07b00, #ffb02e); transform-origin: left; }
 .salaryRange b { position: absolute; inset-block: -4px; width: 4px; margin-left: -2px; border-radius: 4px; background: var(--rap-text); box-shadow: 0 0 0 2px var(--rap-surface); }
-.salaryFigures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 18px; font-variant-numeric: tabular-nums; }
+.salaryFigures { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); align-items: end; gap: 8px; margin: 10px 0 18px; font-variant-numeric: tabular-nums; }
 .salaryFigures dt { color: var(--rap-text-2); font-size: 13px; }
 .salaryFigures dd { margin: 0; font-size: 18px; font-weight: 700; }
-.salaryFigures [data-main] dd { font-size: 28px; font-weight: 800; line-height: 1.1; }
+.salaryFigures [data-main] dd { font-size: clamp(24px, 6vw, 30px); font-weight: 800; line-height: 1.1; }
 :root:root .rap-public .rap-pub-tint :is(.rap-pub-cta, .bg-brand) { color: #0a1c4a; background: #fff; }
 @media (prefers-reduced-motion: no-preference) {
   .salaryRoles a:hover { transform: translateY(-3px); }
   .salaryRange i { animation: salary-grow .8s var(--rap-ease-glide) both; }
   @keyframes salary-grow { from { transform: scaleX(0); } }
 }
+.salaryGo { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 18px; }
+.salaryGo a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 16px; font-weight: 700; color: var(--rap-primary-text); background: var(--rap-surface); box-shadow: var(--rap-shadow-1); }
+.salaryGo a:first-child { color: #fff; background: var(--rap-primary); }

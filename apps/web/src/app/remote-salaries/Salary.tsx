@@ -193,7 +193,7 @@ export async function Salary({ role }: { role?: string }) {
         )}
         {topic ? (
           <>
-            <nav className="salaryCard">
+            <nav className="salaryGo" aria-label="Jobs">
               <Link href={`/remote-jobs/${role}`}>All remote {topic.name} jobs</Link>
               <Link
                 href={`/remote-jobs?q=${encodeURIComponent(topic.query!)}&workplace=remote&has_salary=true&posted_within=90d`}
