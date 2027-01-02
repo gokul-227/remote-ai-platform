@@ -518,3 +518,9 @@ html:root .rap-public .rap-pub-discovery:has(> .rap-head-photo) nav.rap-pub-disc
 .rap-jobs-wait__row > span > i:nth-child(3) { width: 30%; }
 .rap-lines-wait { display: grid; gap: 12px; padding-block: 8px; }
 .rap-lines-wait > i:last-child { width: 60%; }
+
+/* Workplace: the head of a tool keeps its distance from the tool bar above it. */
+:root:root .rap-of-start > .rap-of-hero { margin-top: 16px; }
+@media (max-width: 720px) { :root:root .rap-of-start > .rap-of-hero { margin-top: 12px; } }
+/* Phone: the tool's icon sits beside its name, not below it. */
+@media (max-width: 720px) { :root:root .rap-of-start > .rap-of-hero > .rap-of-kind { align-self: flex-start; } }

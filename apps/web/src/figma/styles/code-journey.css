@@ -128,3 +128,16 @@
   .rap-browser-main .rap-bw-toolbar > button[aria-label="Vertical tabs"] { display: none; }
 }
 :root[data-theme="dark"] :is(.rap-gh, .rap-cr) { --gh-del-text: #ff8a80; }
+
+/* Code review with nothing open yet: the four steps as coloured tiles, so the page shows what it is for. */
+.rap-cj-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.rap-cj-tiles li { --tile: linear-gradient(140deg, #3a1391, #7a2ee0); counter-increment: step; position: relative; display: grid; align-content: end; gap: 6px; min-height: 210px; padding: 20px; overflow: hidden; border-radius: 26px; color: #fff; background: radial-gradient(80% 70% at 100% 0, rgb(255 255 255 / .22), transparent 70%), var(--tile); transition: transform .3s var(--rap-ease-glide); }
+.rap-cj-tiles li:nth-child(2) { --tile: linear-gradient(140deg, #0a3aa8, #0b57e3); }
+.rap-cj-tiles li:nth-child(3) { --tile: linear-gradient(140deg, #8c1d6b, #b8195f); }
+.rap-cj-tiles li:nth-child(4) { --tile: linear-gradient(140deg, #00594f, #00795a); }
+.rap-cj-tiles li::after { content: counter(step); position: absolute; top: 6px; right: 18px; font-size: 84px; font-weight: 800; line-height: 1; letter-spacing: -.06em; opacity: .18; }
+.rap-cj-tiles span { display: grid; place-items: center; width: 54px; height: 54px; margin-bottom: auto; border-radius: 17px; color: #2a0f6b; background: #fff; }
+.rap-cj-tiles b { font-size: 21px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+.rap-cj-tiles small { font-size: 16px; line-height: 1.35; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .rap-cj-tiles li:hover { transform: translateY(-5px); } }
+@media (max-width: 1000px) { .rap-cj-tiles { grid-template-columns: 1fr 1fr; gap: 10px; } .rap-cj-tiles li { min-height: 180px; padding: 16px; } .rap-cj-tiles b { font-size: 18px; } .rap-cj-tiles small { font-size: 15px; } }

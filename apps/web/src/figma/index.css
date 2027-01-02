@@ -739,10 +739,7 @@ p {
 
 /* Shell polish from the reference spec: one-line composer actions on phones (M1),
    quiet rail scrollbars (L2), a safe zone so the assistant button never covers
-   content (L4), a stable gutter (M3) and a readable footer logo in dark mode (D1). */
-html {
-  scrollbar-gutter: stable;
-}
+   content (L4) and a readable footer logo in dark mode (D1). */
 
 .rap-composer-actions {
   display: flex;

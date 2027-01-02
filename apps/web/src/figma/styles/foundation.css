@@ -161,9 +161,12 @@
 }
 
 /* ---- Global refinements ------------------------------------------------- */
-/* M3: no layout nudge when scrollbars appear. */
-html {
-  scrollbar-gutter: stable;
+/* M3: no layout nudge when scrollbars appear. Phones and tablets draw them over the page,
+   so a reserved strip there would only keep sheets and drawers off the screen edge. */
+@media (min-width: 1024px) {
+  html {
+    scrollbar-gutter: stable;
+  }
 }
 /* D2: native selects follow the theme instead of grey OS boxes. */
 select:not([multiple]) {
