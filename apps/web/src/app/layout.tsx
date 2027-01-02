@@ -49,6 +49,8 @@ import "@/figma/styles/projects-journey.css";
 import "@/figma/styles/code-journey.css";
 import "@/figma/styles/employer-journey.css";
 import "@/figma/styles/states-journey.css";
+import "@/figma/styles/heads-journey.css";
+import "@/figma/styles/welcome-journey.css";
 import "@/figma/styles/motion-journey.css";
 import { THEME_BOOT_SCRIPT } from "@/figma/theme_boot";
 import { Providers } from "./providers";

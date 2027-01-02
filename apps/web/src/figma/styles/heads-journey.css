@@ -1,0 +1,7 @@
+/* Page heads on phones (rap-ac-hero, used by TitleBand and the area heads): round on every corner like the cards
+   below them, and the drawing small and fully inside the head, beside the title instead of under it. */
+@media (max-width: 720px) {
+  :root:root:root .rap-ac-hero { border-radius: 28px; }
+  :root:root:root .rap-ac-hero > .rap-ac-art { position: absolute; top: 20px; right: 14px; z-index: -1; width: 78px; height: auto; opacity: 1; }
+  :root:root:root .rap-ac-hero:has(> .rap-ac-art) h1 { padding-right: 86px; overflow-wrap: anywhere; }
+}

@@ -173,10 +173,9 @@ def test_snapshot_percentiles_and_threshold():
     assert [yearly[k] for k in ("p25", "median", "p75")] == [10_006.75, 10_011.5, 10_016.25]
     assert yearly["levels"][0]["median"] == 10_011.5
     assert yearly["employers"] == [{"name": "A", "count": 20, "median": 10_011.5}]
-    assert celery_app.conf.beat_schedule["landing-snapshot"] == {
-        "task": "jobs.refresh_landing_snapshot",
-        "schedule": 21600,
-    }
+    entry = celery_app.conf.beat_schedule["landing-snapshot"]
+    assert entry["task"] == "jobs.refresh_landing_snapshot"
+    assert (entry["schedule"].hour, entry["schedule"].minute) == ({0, 6, 12, 18}, {10})
 
 
 @pytest.mark.asyncio
