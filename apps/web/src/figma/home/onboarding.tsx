@@ -303,22 +303,36 @@ export function Onboarding({ resume = false }: { resume?: boolean } = {}) {
                 text={skill}
                 onText={setSkill}
               />
-              {text("headline", "Professional headline", "I make complex products easy to use")}
-              <div>
-                <label className="rap-pj-label" htmlFor="ob-bio">
-                  About you
-                </label>
-                <textarea
-                  id="ob-bio"
-                  className={cx(inputCls, "h-auto py-2")}
-                  rows={4}
-                  maxLength={10000}
-                  value={data.bio}
-                  onChange={(e) => update("bio", e.target.value)}
-                />
-              </div>
-              {!!data.experience?.length && <ProfileHistory section="experience" rows={data.experience} />}
-              {!!data.education?.length && <ProfileHistory section="education" rows={data.education} />}
+              <label className="rap-pj-see-me">
+                <input type="checkbox" checked={data.isPublic} onChange={(e) => update("isPublic", e.target.checked)} />
+                <span>
+                  <strong>Show my profile in the public directory</strong>
+                  <span>Companies can find and invite you. Off: only people you contact see it.</span>
+                </span>
+              </label>
+            </section>
+            <section>
+              <details className="rap-profile-details" open={!knownNoProfile || !!imported}>
+                <summary>Headline, bio and experience</summary>
+                <div>
+                  {text("headline", "Professional headline", "I make complex products easy to use")}
+                  <div>
+                    <label className="rap-pj-label" htmlFor="ob-bio">
+                      About you
+                    </label>
+                    <textarea
+                      id="ob-bio"
+                      className={cx(inputCls, "h-auto py-2")}
+                      rows={4}
+                      maxLength={10000}
+                      value={data.bio}
+                      onChange={(e) => update("bio", e.target.value)}
+                    />
+                  </div>
+                  {!!data.experience?.length && <ProfileHistory section="experience" rows={data.experience} />}
+                  {!!data.education?.length && <ProfileHistory section="education" rows={data.education} />}
+                </div>
+              </details>
             </section>
             <section>
               <h2>The work you want</h2>
@@ -359,18 +373,11 @@ export function Onboarding({ resume = false }: { resume?: boolean } = {}) {
                   />
                 </div>
               </div>
-              <label className="rap-pj-see-me">
-                <input type="checkbox" checked={data.isPublic} onChange={(e) => update("isPublic", e.target.checked)} />
-                <span>
-                  <strong>Show my profile in the public directory</strong>
-                  <span>Companies can find and invite you. Off: only people you contact see it.</span>
-                </span>
-              </label>
             </section>
             <div className="rap-pj-bar">
               {error && <p role="alert">{error}</p>}
-              <button type="button" className="rap-pj-later" disabled={busy} onClick={() => visit("home")}>
-                Set up later
+              <button type="button" className="rap-pj-later" disabled={busy || reading} onClick={() => visit(takeReturnTo("home"))}>
+                {peekReturnTo()?.startsWith("jobdetail/") ? "Back to job" : "Set up later"}
               </button>
               <Btn type="submit" v="primary" disabled={busy || reading}>
                 {busy ? "Saving…" : "Save profile"}
