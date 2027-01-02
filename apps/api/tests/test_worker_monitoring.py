@@ -101,6 +101,17 @@ def test_signals_start_owner_monitors_not_broker_tasks(monkeypatch):
     )
 
 
+def test_slow_tasks_run_by_the_clock_so_a_release_never_skips_them():
+    from app.worker.celery_app import celery_app, every
+
+    for name, entry in celery_app.conf.beat_schedule.items():
+        if isinstance(entry["schedule"], int | float):
+            assert entry["schedule"] <= 600, name
+    assert every(15).minute == {0, 15, 30, 45}
+    assert (len(every(60).hour), every(60).minute) == (24, {10})
+    assert every(360).hour == {0, 6, 12, 18}
+
+
 async def test_write_heartbeat_uses_private_engine_real_queues_and_active_count(monkeypatch):
     from celery.worker import state
 
