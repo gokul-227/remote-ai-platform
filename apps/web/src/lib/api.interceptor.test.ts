@@ -32,7 +32,19 @@ describe("401 handling", () => {
     expect(refreshSession).toHaveBeenCalledTimes(1);
     expect(signOut).toHaveBeenCalled();
     expect(localStorage.getItem("remote_ai_platform_token")).toBeNull();
-    expect(window.location.hash).toBe("#login");
+    expect(window.location.hash).toBe("#login/ended");
+    expect(sessionStorage.getItem("rap-return-to")).toBe("jobs");
+  });
+
+  it("keeps the session when the renewal itself could not be reached", async () => {
+    for (const problem of [new TypeError("Failed to fetch"), Object.assign(new Error("busy"), { status: 503 })]) {
+      localStorage.setItem("remote_ai_platform_token", "expired");
+      refreshSession.mockRejectedValue(problem);
+      await expect(api.get("/auth/me")).rejects.toBeTruthy();
+      expect(localStorage.getItem("remote_ai_platform_token")).toBe("expired");
+      expect(window.location.hash).toBe("#jobs");
+    }
+    expect(signOut).not.toHaveBeenCalled();
   });
 
   it("shares one refresh between concurrent expired requests (AUTH-02)", async () => {

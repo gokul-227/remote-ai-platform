@@ -489,3 +489,5 @@ html:root .rap-public .rap-pub-discovery:has(> .rap-head-photo) nav.rap-pub-disc
 @media (max-width: 720px) { .rap-help details > p { padding: 0 18px 20px; } }
 @media (prefers-reduced-motion: reduce) { .rap-help details { transition: none; } }
 :root:root .rap-public .rap-help details > p { scroll-margin-block: 210px 16px; }
+
+.rap-auth-ended { margin-bottom: 16px; padding: 14px 16px; border-radius: 16px; font-weight: 600; color: #0a2f7a; background: #e3edff; }

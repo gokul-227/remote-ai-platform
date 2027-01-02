@@ -232,7 +232,8 @@ async def refresh_session(body: RefreshIn, _: None = Depends(_require_workos)) -
     try:
         tokens = await workos_client.refresh(body.refresh_token)
     except workos_client.WorkOSError as exc:
-        if exc.status < 500:
+        # A busy sign-in service (429) says nothing about the session: the app keeps it and retries.
+        if exc.status < 500 and exc.status != status.HTTP_429_TOO_MANY_REQUESTS:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Your session has ended. Please sign in again.",

@@ -275,6 +275,9 @@ export function AuthFlow({ route, go }: { route: string; go: (r: string) => void
               <>
                 {route === "login" && window.location.hash === "#login/deleted" &&
                   <p role="status">Your account has been deleted.</p>}
+                {route === "login" && window.location.hash === "#login/ended" && (
+                  <p role="status" className="rap-auth-ended">You were signed out. Sign in to go on where you were.</p>
+                )}
                 <h2>{join ? "Create your account" : recovery ? "Recover your account" : "Welcome back"}</h2>
                 <p className="mt-2 text-sm text-slate-500">
                   {join

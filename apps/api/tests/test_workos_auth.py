@@ -518,6 +518,10 @@ async def test_callback_and_refresh(client: AsyncClient, workos):
         "/api/v1/auth/workos/refresh", json={"refresh_token": "expired-refresh"}
     )
     assert expired.status_code == 401
+    # A busy sign-in service is not an ended session: the app must be able to tell them apart.
+    workos.fail_status = 429
+    busy = await client.post("/api/v1/auth/workos/refresh", json={"refresh_token": "some-refresh"})
+    assert busy.status_code == 503
 
 
 @pytest.mark.asyncio
